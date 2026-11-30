@@ -15,7 +15,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjUyIiBmaWxsPSIjYzgzNzFlIi8+CiAgPHJlY3QgeD0iOCIgeT0iMTk2IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjUyIiByeD0iMCIgZmlsbD0iI2EzMmExNCIgY2xpcC1wYXRoPSJ1cmwoI2MpIi8+CiAgPGNsaXBQYXRoIGlkPSJjIj48cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjUyIi8+PC9jbGlwUGF0aD4KICA8ZyBzdHJva2U9IiNmZmQ0MDAiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxsaW5lIHgxPSIxMjgiIHkxPSI4NiIgeDI9Ijc4IiB5Mj0iNDQiLz48bGluZSB4MT0iMTI4IiB5MT0iODYiIHgyPSIxMDMiIHkyPSIzMCIvPgogICAgPGxpbmUgeDE9IjEyOCIgeTE9Ijg2IiB4Mj0iMTI4IiB5Mj0iMjQiLz48bGluZSB4MT0iMTI4IiB5MT0iODYiIHgyPSIxNTMiIHkyPSIzMCIvPgogICAgPGxpbmUgeDE9IjEyOCIgeTE9Ijg2IiB4Mj0iMTc4IiB5Mj0iNDQiLz4KICA8L2c+CiAgPGNpcmNsZSBjeD0iMTI4IiBjeT0iODYiIHI9IjciIGZpbGw9IiNmZmQ0MDAiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNiwxMikiPgogICAgPHBhdGggZD0iTTExMiAxMTAgQzEwNCA5OSA5MyA5NSA4MSA5NSBDNjMgOTUgNTIgMTA1IDUyIDExOSBDNTIgMTUwIDExNCAxMzkgMTE0IDE2OCBDMTE0IDE4NCAxMDAgMTkzIDgyIDE5MyBDNjYgMTkzIDU0IDE4NiA0NyAxNzUiLz4KICAgIDxwb2x5bGluZSBwb2ludHM9IjE0MSw5OCAxNjgsMTkwIDE5NSw5OCIvPgogIDwvZz4KPC9zdmc+">
 
 <style>
@@ -720,10 +719,14 @@ const Core = (() => {
     const holes = [];
     for (const l of lines) {
       const t = l.it.sort((a, b) => a.x - b.x).map(i => i.s.trim()).filter(Boolean);
-      if (t.length >= 3 && isInt(t[0]) && isDec(t[1]) && isNum(t[t.length - 1])) {
-        const h = +t[0], L = num(t[1]), inc = num(t[t.length - 1]);
-        if (h >= 1 && h <= 60 && L > 0 && L < 80 && inc >= 0 && inc <= 90 && !holes.some(x => x.h === h))
-          holes.push({ h, L, inc });
+      const last = t[t.length - 1];
+      const sm = /^([+-]?)(\d+(?:[.,]\d+)?)\s*°?\s*([LRID])?$/i.exec(last || '');
+      if (t.length >= 3 && isInt(t[0]) && isDec(t[1]) && sm) {
+        const h = +t[0], L = num(t[1]), inc = (sm[1] === '-' ? -1 : 1) * num(sm[2]);
+        const side = sm[3] ? ({ L: 'L', I: 'L', R: 'R', D: 'R' })[sm[3].toUpperCase()] : null;
+        const signed = !!sm[1] || !!side;
+        if (h >= 1 && h <= 60 && L > 0 && L < 80 && inc >= -90 && inc <= 90 && !holes.some(x => x.h === h))
+          holes.push(signed ? { h, L, inc, side: side || 'L' } : { h, L, inc });
       }
     }
     // valores del rótulo
@@ -754,6 +757,11 @@ const Core = (() => {
 
   // ángulo de barrido (grados) para dibujar y ordenar del centro hacia afuera
   function sweep(holes) {
+    // formato con signo y lado (ej. -36L, +90, +80R): ángulo directo
+    if (holes.length && holes.some(x => x.side)) {
+      const phi = holes.map(x => x.side === 'R' ? 180 - x.inc : x.inc);
+      return { phi, leftStart: true };
+    }
     const inc = holes.map(x => x.inc), n = inc.length, phi = new Array(n);
     let m = 0;
     if (n && inc[0] < 45) { while (m + 1 < n && inc[m + 1] < inc[m]) m++; }
@@ -1136,7 +1144,7 @@ async function sectionCanvas(R, ringRes, idx, scale) {
       const txt = nameD(row.d) + ' · ' + row.ceb + 'c', col = row.d.tipo === 'PC' ? 'pc' : 'pl';
       const side = sw.leftStart ? (p < 90 ? 'left' : 'right') : 'right';
       if ((l.y - l.hgt) < minTop + 25 || Math.abs(p - 90) < 6) label(g, txt, cx - 2 * scale, yt - 4 * scale, scale, col, 'left', -60);
-      else if (!sw.leftStart && p < -15) label(g, txt, cx - 12 * scale, yb + 12 * scale, scale, col, 'left', 0);
+      else if (p < -15) label(g, txt, cx - 12 * scale, yb + 12 * scale, scale, col, 'left', 0);
       else if (side === 'left') label(g, txt, x0 - 4 * scale, yb, scale, col, 'right', 0);
       else label(g, txt, x1 + 4 * scale, yb, scale, col, 'left', 0);
     }
