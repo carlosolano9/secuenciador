@@ -1172,7 +1172,7 @@ function recompute() {
   renderDetail();
 }
 ['labor', 'nivel'].forEach(id => $('#' + id).addEventListener('input', e => { e.target.dataset.touched = '1'; }));
-window.SV = { S, ringById: id => ringById(id), recompute: () => recompute(), renderPick2: () => renderPick2() };
+window.SV = { planLines: (R, t) => planLines(R, t), planPage: (...a) => planPage(...a), band: () => BAND, S, ringById: id => ringById(id), recompute: () => recompute(), renderPick2: () => renderPick2() };
 $('#opts').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (tr) { S.sel = +tr.dataset.k; S.userSel = true; recompute(); } });
 $('#opts').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-k]'); if (tr) { S.sel = +tr.dataset.k; S.userSel = true; recompute(); } } });
 
@@ -1478,12 +1478,69 @@ $('#tpl').onclick = async () => {
   const wb = new ExcelJS.Workbook(); xTaladros(wb.addWorksheet('Taladros'));
   await saveFile('Taladros_para_secuenciar.xlsx', await xBuffer(wb));
 };
+
+/* ---------- secuencia en planta (como el croquis de campo) ---------- */
+function planLines(R, tag) {
+  return R.rings.map(rr => {
+    const r = ringById(rr.id), mine = R.rows.filter(x => x.ring === rr.name);
+    const by = new Map(mine.map(x => [x.h, x]));
+    const first = mine.length ? Math.min(...mine.map(x => x.d.ms)) : null;
+    return { name: rr.name, tag: tag || '', holes: r.holes.map(x => { const q = by.get(x.h); return q ? { h: x.h, on: true, d: q.d, ceb: q.ceb, first: q.d.ms === first } : { h: x.h, on: false }; }) };
+  });
+}
+function planPage(doc, lines, PH, title, sub) {
+  const W = 842, M = 30, L = 92, Rx = W - 70;
+  doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(title, M, 36);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(70); doc.text(sub, M, 52);
+  // cara libre y flecha de salida
+  const cx = W / 2, top = 74;
+  doc.setFillColor(255, 236, 110); doc.roundedRect(cx - 60, top - 11, 120, 16, 3, 3, 'F');
+  doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('CARA LIBRE', cx, top, { align: 'center' });
+  const yA = top + 10, yB = top + 34; doc.setDrawColor(200, 55, 30); doc.setLineWidth(1.6); doc.line(cx, yB, cx, yA + 5);
+  doc.setFillColor(200, 55, 30); doc.triangle(cx, yA, cx - 4.5, yA + 7, cx + 4.5, yA + 7, 'F');
+  const maxN = Math.max(...lines.map(l => l.holes.length)), dx = Math.min(34, (Rx - L) / Math.max(1, maxN - 1));
+  const y0 = top + 62, avail = PH - BAND - 44 - y0, dy = Math.min(78, avail / Math.max(1, lines.length - 1 || 1));
+  let prevTag = null;
+  lines.forEach((ln, li) => {
+    const y = y0 + li * (lines.length > 1 ? dy : 0), n = ln.holes.length, x0 = (L + Rx) / 2 - (n - 1) * dx / 2;
+    if (ln.tag && ln.tag !== prevTag && li > 0) { doc.setDrawColor(150); doc.setLineWidth(0.5); doc.setLineDashPattern([3, 3], 0); doc.line(M, y - dy / 2 + 4, W - M, y - dy / 2 + 4); doc.setLineDashPattern([], 0); }
+    prevTag = ln.tag;
+    doc.setFillColor(255, 245, 160); doc.rect(x0 - dx / 2, y + 5, (n - 1) * dx + dx, 11, 'F');
+    doc.setTextColor(200, 55, 30); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+    doc.text(ln.name, M, y + 4); doc.text(ln.name, W - M, y + 4, { align: 'right' });
+    if (ln.tag) { doc.setFontSize(7.5); doc.setTextColor(90); doc.setFont('helvetica', 'normal'); doc.text(ln.tag, M, y + 15); }
+    ln.holes.forEach((x, i) => {
+      const hx = x0 + i * dx;
+      if (!x.on) { doc.setDrawColor(170); doc.setLineWidth(0.7); doc.circle(hx, y, 2.6, 'S'); doc.setTextColor(160); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 24, { align: 'center' }); return; }
+      if (x.first) { doc.setFillColor(200, 55, 30); } else { doc.setFillColor(40); }
+      doc.circle(hx, y, 2.8, 'F');
+      const lab = (x.d.tipo === 'PC' ? 'MS ' : 'LP ') + x.d.serie;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
+      if (x.d.tipo === 'PL') { const w = doc.getTextWidth(lab) + 4; doc.setFillColor(255, 214, 0); doc.rect(hx - w / 2, y - 13, w, 8.5, 'F'); doc.setTextColor(17); }
+      else doc.setTextColor(200, 30, 30);
+      doc.text(lab, hx, y - 6.5, { align: 'center' });
+      doc.setTextColor(120, 70, 0); doc.setFontSize(7); doc.text(x.ceb + 'F', hx, y + 13.5, { align: 'center' });
+      doc.setTextColor(140); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 24, { align: 'center' });
+    });
+  });
+  // leyenda
+  const yl = PH - BAND + 6; doc.setFontSize(8.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(17);
+  let x = M; const put = (t, col) => { if (col) doc.setTextColor(...col); doc.text(t, x, yl); x += doc.getTextWidth(t) + 14; doc.setTextColor(17); };
+  doc.setFillColor(200, 55, 30); doc.circle(x + 3, yl - 3, 2.8, 'F'); x += 10; put('inicio de la fila');
+  doc.setFillColor(40); doc.circle(x + 3, yl - 3, 2.8, 'F'); x += 10; put('taladro cargado');
+  doc.setDrawColor(170); doc.circle(x + 3, yl - 3, 2.6, 'S'); x += 10; put('no se carga');
+  put('MS n = periodo corto (PC)', [200, 30, 30]);
+  doc.setFillColor(255, 214, 0); doc.rect(x - 2, yl - 8, 30, 10, 'F'); put('LP n'); x -= 10; put('= periodo largo (PL)');
+  put('nF = faneles (cebos) del taladro'); put('número gris = taladro');
+}
 $('#pdf').onclick = async () => {
   const R = S.results.find(r => r.k === S.sel && !r.fail); if (!R || !window.jspdf) return;
   busy(true);
   try {
     const PH = 595 + BAND, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, PH] });
     cargaPages(doc, R, PH);
+    doc.addPage([842, PH], 'landscape');
+    planPage(doc, planLines(R), PH, 'SECUENCIA EN PLANTA' + ($('#labor').value ? ' - ' + $('#labor').value.toUpperCase() : '') + ($('#nivel').value ? ' - ' + $('#nivel').value.toUpperCase() : ''), `Opción ${R.k}: ${R.rings.map(r => r.name).join(' > ')}  ·  la primera fila (arriba) es la más cercana a la cara libre  ·  máx. ${f1(R.mic)} kg por retardo`);
     for (const [i, rr] of R.rings.entries()) {
       const cv = await sectionCanvas(R, rr, i, 2.2);
       doc.addPage([842, PH], 'landscape');
