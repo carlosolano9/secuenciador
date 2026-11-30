@@ -112,7 +112,8 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       </select></label>
       <label class="f" id="echbox" style="display:none">Diagonal: cada fila<select id="ech"><option value="1">1 taladro atrás</option><option value="2" selected>2 taladros atrás</option><option value="3">3 taladros atrás</option></select></label>
       <label class="f" id="gapbox" style="display:none">Cada fila sale … tiempos después<input type="number" id="gap" value="2" min="1" max="6" step="1" style="width:5em"></label>
-      <label class="f">Faneles a usar<select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC (periodo corto)</option><option value="PL">Solo PL (periodo largo)</option></select></label>
+      <label class="f">Faneles a usar<select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC (periodo corto)</option><option value="PL">Solo PL (periodo largo)</option><option value="EL">Electrónico (tiempos programables)</option></select></label>
+      <span id="elbox" style="display:none;gap:10px" class="row"><label class="f">Electrónico: ms entre retardos<input type="number" id="eldt" value="25" min="8" step="1" style="width:6em"></label><label class="f">ms extra entre filas<input type="number" id="elrow" value="0" min="0" step="5" style="width:6em"></label></span>
       <label class="f">Taladros de piso: inclinación hasta (°)<input type="number" id="pisoang" value="5" step="1"></label>
       <label class="f" id="tolbox">Alternar de lado si el otro taladro mide al menos (%)<input type="number" id="tol" value="70" min="0" max="100" step="5"></label>
       <span class="note" style="align-self:flex-end" id="modenote"></span>
@@ -1122,7 +1123,7 @@ function cfg() {
   return { factor: +$('#factor').value || 2.574, maxPer: Math.max(1, +$('#maxper').value || 3), limit: +$('#limit').value || 50,
     mode: $('#cebmode').value, rule: { base: $('#cebbase').value, t2: +$('#t2').value, t3: +$('#t3').value, t4: +$('#t4').value } };
 }
-['ver', 'mode', 'gap', 'ech', 'tol', 'pisoang', 'ftype', 'heavy', 'factor', 'maxper', 'limit', 'cebmode', 'cebbase', 't2', 't3', 't4'].forEach(id => $('#' + id).addEventListener('change', () => recompute()));
+['ver', 'mode', 'gap', 'ech', 'eldt', 'elrow', 'tol', 'pisoang', 'ftype', 'heavy', 'factor', 'maxper', 'limit', 'cebmode', 'cebbase', 't2', 't3', 't4'].forEach(id => $('#' + id).addEventListener('change', () => recompute()));
 function renderDelays() {
   $('#dtab tbody').innerHTML = S.delays.map((d, i) => `<tr><td>${d.tipo}</td><td class="n">${d.serie}</td><td class="n"><input type="number" data-di="${i}" value="${d.ms}" aria-label="Tiempo ${d.tipo} ${d.serie}"></td><td><input type="checkbox" data-du="${i}" ${d.use ? 'checked' : ''} aria-label="Usar ${d.tipo} ${d.serie}"></td></tr>`).join('');
 }
@@ -1132,7 +1133,9 @@ $('#dtab').addEventListener('change', e => {
   if (t.dataset.du) S.delays[+t.dataset.du].use = t.checked;
   recompute();
 });
-const usable = () => { const t = $('#ftype').value; return Core.delaysFrom(S.delays.filter(d => d.use && (t === 'ambos' || d.tipo === t))); };
+const isEL = () => $('#ftype').value === 'EL';
+const elDt = () => Math.max(8, +$('#eldt').value || 25);
+const usable = () => { const t = $('#ftype').value; if (t === 'EL') return Array.from({ length: 800 }, (_, k) => ({ tipo: 'EL', serie: k + 1, ms: (k + 1) * elDt() })); return Core.delaysFrom(S.delays.filter(d => d.use && (t === 'ambos' || d.tipo === t))); };
 const cebOf = (x, c) => c.mode === 'Manual' && x.ceb != null ? x.ceb : x.cebPlan != null ? x.cebPlan : Core.ruleCebos(x.L, x.Lc, c.rule);
 const ringById = id => S.rings.find(r => r.id === id);
 // kg por metro propio de la fila cuando el diseño trae la carga por taladro (tabla resumen); si no, el factor general
@@ -1203,13 +1206,19 @@ $('#seq').addEventListener('change', e => {
 /* ---------- cálculo de opciones ---------- */
 function compute() {
   const c = cfg(), D = usable();
-  const rings = S.seq.map(id => { const r = ringById(id); return { name: r.name, id, start: r.start || null, dir: r.dir || null, tol: (+$('#tol').value || 0) / 100, holes: (pm => r.holes.filter(x => x.on).map(x => { const k = ringKgm(r) / c.factor; return { ...x, piso: pm[x.h], ceb: cebOf(x, c), LcR: x.Lc, Lc: x.Lc * k }; }))(pisoMap(r)) }; }).filter(r => r.holes.length);
+  const rings = S.seq.map(id => { const r = ringById(id); return { name: r.name, id, start: r.start || null, starts: r.starts || null, dir: r.dir || null, tol: (+$('#tol').value || 0) / 100, holes: (pm => r.holes.filter(x => x.on).map(x => { const k = ringKgm(r) / c.factor; return { ...x, piso: pm[x.h], ceb: cebOf(x, c), LcR: x.Lc, Lc: x.Lc * k }; }))(pisoMap(r)) }; }).filter(r => r.holes.length);
   const res = [];
   for (let k = 1; k <= rings.length; k++) {
     const sub = rings.slice(0, k), n = sub.reduce((a, r) => a + r.holes.length, 0);
     const p = modeVal() === 'croquis' ? Core.croquis(sub, D.length, c.factor, Math.max(1, +$('#gap').value || 2)) : n <= D.length * c.maxPer ? Core.plan(sub, D.length, c.factor, c.maxPer, modeVal(), (+$('#heavy').value > 0 ? +$('#heavy').value : Infinity), echVal()) : null;
     if (!p) { res.push({ k, rings: sub, n, fail: true }); continue; }
     p.rows.forEach(r => { r.d = D[r.slot]; r.kg = r.Lc * c.factor; r.Lc = r.LcR; });
+    if (isEL() && modeVal() === 'croquis') { // electrónico: los taladros que el croquis pone juntos salen uno tras otro dentro de su ventana
+      const g = {}; p.rows.forEach(r => (g[r.slot] = g[r.slot] || []).push(r)); const G = Math.max(...Object.values(g).map(a => a.length));
+      Object.values(g).forEach(a => a.forEach((r, j) => r.slot = r.slot * G + j)); p.rows.sort((a, b) => a.slot - b.slot);
+      p.used = Math.max(...p.rows.map(r => r.slot)) + 1; p.mic = Math.max(...p.rows.map(r => r.kg));
+    }
+    if (isEL()) { const ex = +$('#elrow').value || 0; p.rows.forEach(r => { const ri = sub.findIndex(q => q.name === r.ring); r.d = { tipo: 'EL', serie: r.slot + 1, ms: (r.slot + 1) * elDt() + Math.max(0, ri) * ex }; }); }
     const per = {}; p.rows.forEach(r => per[r.slot] = (per[r.slot] || 0) + r.kg);
     p.rows.forEach(r => r.kgd = per[r.slot]);
     res.push({ k, rings: sub, n, rows: p.rows, mic: p.mic, kg: p.rows.reduce((a, r) => a + r.kg, 0), fan: p.rows.reduce((a, r) => a + r.ceb, 0), dur: Math.max(...p.rows.map(r => r.d.ms)), used: p.used, maxIn: Math.max(...Object.values(p.rows.reduce((a, r) => (a[r.slot] = (a[r.slot] || 0) + 1, a), {}))) });
@@ -1218,9 +1227,10 @@ function compute() {
 }
 const MODE_TXT = { centro: 'centro del abanico hacia los lados', largo: 'desde el taladro más largo, luego el vecino más largo y alternando lado a lado (si el otro lado no es mucho más corto)', longitud: 'desde el taladro más largo, luego el que le sigue en longitud, hasta el menor', croquis: 'como el croquis TJ 135: inicios en la corona y a ~60° de cada lado al mismo tiempo, +1 tiempo por taladro, cada fila escalonada' };
 function recompute() {
-  $('#ftnote').textContent = usable().length + ' tiempos disponibles' + ($('#ftype').value === 'ambos' ? '' : ' (solo ' + $('#ftype').value + ')') + '. Con menos tiempos, más taladros comparten retardo.';
+  $('#ftnote').textContent = isEL() ? `Electrónico: un tiempo cada ${elDt()} ms; con "Máx. taladros por retardo" = 1 sale taladro por taladro.` : usable().length + ' tiempos disponibles' + ($('#ftype').value === 'ambos' ? '' : ' (solo ' + $('#ftype').value + ')') + '. Con menos tiempos, más taladros comparten retardo.';
   $('#tolbox').style.display = modeVal() === 'largo' ? '' : 'none';
   $('#gapbox').style.display = modeVal() === 'croquis' ? '' : 'none';
+  $('#elbox').style.display = isEL() ? 'flex' : 'none';
   $('#echbox').style.display = $('#ver').value === '2' ? '' : 'none'; $('#modebox').style.display = $('#ver').value === '3' ? 'none' : '';
   $('#modenote').textContent = modeVal() === 'largo' ? 'Ej.: con 70 %, si el taladro del otro lado mide menos del 70 % del que sigue en el lado actual, se continúa por el lado actual. En "Elegir taladros" puedes indicar otro taladro de inicio.' : '';
   renderSeq(); renderDelays();
@@ -1241,11 +1251,11 @@ window.SV = { planSvg: l => planSvg(l), planLines: (R, t) => planLines(R, t), pl
 $('#opts').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (tr) { S.sel = +tr.dataset.k; S.userSel = true; recompute(); } });
 $('#opts').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-k]'); if (tr) { S.sel = +tr.dataset.k; S.userSel = true; recompute(); } } });
 
-const nameD = d => (d.tipo === 'PC' ? 'MS ' : 'LP ') + d.serie;
+const nameD = d => d.tipo === 'EL' ? (d.serie === '' ? 'Electrónico' : d.ms + ' ms') : (d.tipo === 'PC' ? 'MS ' : 'LP ') + d.serie;
 const tagD = d => `<span class="tag ${d.tipo === 'PC' ? 'pc' : 'pl'}">${nameD(d)}</span>`;
 function conteo(rows) {
   const m = new Map();
-  rows.forEach(r => { const k = r.d.tipo + r.d.serie; const v = m.get(k) || { d: r.d, tal: 0, fan: 0 }; v.tal++; v.fan += r.ceb; m.set(k, v); });
+  rows.forEach(r => { const k = r.d.tipo === 'EL' ? 'EL' : r.d.tipo + r.d.serie; const v = m.get(k) || { d: r.d.tipo === 'EL' ? { tipo: 'EL', serie: '', ms: '' } : r.d, tal: 0, fan: 0 }; v.tal++; v.fan += r.ceb; m.set(k, v); });
   return [...m.values()].sort((a, b) => a.d.ms - b.d.ms);
 }
 let drawToken = 0;
@@ -1263,7 +1273,7 @@ function renderDetail() {
     R.rows.map(r => { const first = r.slot !== last; last = r.slot; return `<tr><td class="n">${first ? r.slot + 1 : ''}</td><td>${esc(r.ring)}</td><td class="n">${r.h}${r.added ? '*' : ''}</td><td class="n">${f2(r.L)}</td><td class="n">${f2(r.Lc)}</td><td class="n">${f1(r.kg)}</td><td class="n">${r.ceb}</td><td>${tagD(r.d)}</td><td class="n">${r.d.ms.toLocaleString('es-PE')}</td><td class="n">${first ? f1(r.kgd) : ''}</td></tr>`; }).join('') + '</tbody>';
   const C = conteo(R.rows);
   $('#ctab').innerHTML = `<thead><tr><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Taladros</th><th class="n">Faneles (cebos)</th></tr></thead><tbody>` + C.map(v => `<tr><td>${tagD(v.d)}</td><td class="n">${v.d.ms.toLocaleString('es-PE')}</td><td class="n">${v.tal}</td><td class="n">${v.fan}</td></tr>`).join('') +
-    `<tr><td><b>Total PC</b></td><td></td><td></td><td class="n"><b>${C.filter(v => v.d.tipo === 'PC').reduce((a, v) => a + v.fan, 0)}</b></td></tr><tr><td><b>Total PL</b></td><td></td><td></td><td class="n"><b>${C.filter(v => v.d.tipo === 'PL').reduce((a, v) => a + v.fan, 0)}</b></td></tr></tbody>`;
+    `<tr><td><b>Total PC</b></td><td></td><td></td><td class="n"><b>${C.filter(v => v.d.tipo === 'PC').reduce((a, v) => a + v.fan, 0)}</b></td></tr><tr><td><b>Total PL</b></td><td></td><td></td><td class="n"><b>${C.filter(v => v.d.tipo === 'PL').reduce((a, v) => a + v.fan, 0)}</b></td></tr>${C.some(v => v.d.tipo === 'EL') ? `<tr><td><b>Total electrónicos</b></td><td></td><td></td><td class="n"><b>${C.filter(v => v.d.tipo === 'EL').reduce((a, v) => a + v.fan, 0)}</b></td></tr>` : ''}</tbody>`;
   $('#plan').innerHTML = planSvg(planLines(R));
   drawSections(R, $('#secs'), ++drawToken);
 }
@@ -1416,13 +1426,14 @@ function cargaPages(doc, R, PH) {
     if (v.d.tipo === 'PL') { doc.setFillColor(255, 212, 0); doc.rect(cx, cy - 8.5, 40, 11, 'F'); doc.setTextColor(17); } else doc.setTextColor(212, 0, 0);
     doc.text(nameD(v.d), cx + 3, cy);
     doc.setTextColor(17); doc.setFont('helvetica', 'normal');
-    doc.text(`${v.d.ms.toLocaleString('es-PE')} ms`, cx + 100, cy, { align: 'right' });
+    if (v.d.ms !== '') doc.text(`${v.d.ms.toLocaleString('es-PE')} ms`, cx + 100, cy, { align: 'right' });
     doc.setFont('helvetica', 'bold'); doc.text(`${v.fan} Und.`, cx + 160, cy, { align: 'right' });
   });
   y += per * rowH + 8;
   const pc = C.filter(v => v.d.tipo === 'PC').reduce((a, v) => a + v.fan, 0), pl = C.filter(v => v.d.tipo === 'PL').reduce((a, v) => a + v.fan, 0);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(17);
-  doc.text(`Total: PC ${pc} Und. + PL ${pl} Und. = ${pc + pl} Und.`, M, y);
+  const el = C.filter(v => v.d.tipo === 'EL').reduce((a, v) => a + v.fan, 0);
+  doc.text(el ? `Total: ${el} detonadores electrónicos (uno por cebo), programados taladro por taladro según la tabla` : `Total: PC ${pc} Und. + PL ${pl} Und. = ${pc + pl} Und.`, M, y);
   y += 26; doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
   doc.text('Responsable de carguío: ____________________________     Supervisor: ____________________________     Fecha / guardia: ________________', M, Math.min(y, PH - 22));
 }
@@ -1520,11 +1531,12 @@ $('#xls').onclick = async () => {
   const wc = wb.addWorksheet('Cantidad de Faneles');
   xTitle(wc, titulo + ' · CANTIDAD DE FANELES (Und.)', 'Un fanel por cebo.', 3 + ok.length);
   xHeader(wc, 4, ['Fanel', 'Serie', 'Tiempo (ms)', ...ok.map(r => `Opción ${r.k}`)], [10, 8, 12, ...ok.map(() => 12)]);
-  const D = usable();
+  const D = isEL() ? [] : usable();
   D.forEach((d, i) => { const rw = xRow(wc, 5 + i, [nameD(d), d.serie, d.ms, ...ok.map(r => r.rows.filter(x => x.d === d).reduce((a, x) => a + x.ceb, 0) || '')], { fmt: { 2: '#,##0' }, center: [1, ...ok.map((_, q) => 3 + q)] }); xFanel(rw.getCell(1), d); });
   const t0 = 5 + D.length;
   xRow(wc, t0, ['Total PC', '', '', ...ok.map(r => r.rows.filter(x => x.d.tipo === 'PC').reduce((a, x) => a + x.ceb, 0))], { bold: true });
   xRow(wc, t0 + 1, ['Total PL', '', '', ...ok.map(r => r.rows.filter(x => x.d.tipo === 'PL').reduce((a, x) => a + x.ceb, 0))], { bold: true });
+  if (isEL()) xRow(wc, t0 + 1, ['Electrónicos', '', '', ...ok.map(r => r.fan)], { bold: true });
   xRow(wc, t0 + 2, ['TOTAL', '', '', ...ok.map(r => r.fan)], { bold: true, fill: XC.ok });
   wc.views = [{ state: 'frozen', ySplit: 4 }];
   xTaladros(wb.addWorksheet('Taladros'));
@@ -1565,10 +1577,10 @@ function planSvg(lines) {
       const hx = x0 + i * dx;
       s += `<text x="${hx}" y="${y + 31}" font-size="7.5" fill="#999" text-anchor="middle">${x.h}</text>`;
       if (!x.on) { s += `<circle cx="${hx}" cy="${y}" r="3.2" fill="none" stroke="#aaa"/>`; return; }
-      const lab = (x.d.tipo === 'PC' ? 'MS ' : 'LP ') + x.d.serie;
+      const lab = x.d.tipo === 'EL' ? String(x.d.ms) : (x.d.tipo === 'PC' ? 'MS ' : 'LP ') + x.d.serie;
       s += `<circle cx="${hx}" cy="${y}" r="3.6" fill="${x.first ? '#c8371e' : '#222'}"/>`;
       if (x.d.tipo === 'PL') s += `<rect x="${hx - 15}" y="${y - 17}" width="30" height="11" fill="#ffd600"/>`;
-      s += `<text x="${hx}" y="${y - 8}" font-size="9" font-weight="700" text-anchor="middle" fill="${x.d.tipo === 'PL' ? '#111' : '#c81e1e'}">${lab}</text>`;
+      s += `<text x="${hx}" y="${y - 8}" font-size="9" font-weight="700" text-anchor="middle" fill="${x.d.tipo === 'PL' ? '#111' : x.d.tipo === 'EL' ? '#1f5fbf' : '#c81e1e'}">${lab}</text>`;
       s += `<text x="${hx}" y="${y + 16}" font-size="9" font-weight="700" text-anchor="middle" fill="#784600">${x.ceb}F</text>`;
     });
   });
@@ -1609,10 +1621,10 @@ function planPage(doc, lines, PH, title, sub) {
       if (!x.on) { doc.setDrawColor(170); doc.setLineWidth(0.7); doc.circle(hx, y, 2.6, 'S'); doc.setTextColor(160); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 24, { align: 'center' }); return; }
       if (x.first) { doc.setFillColor(200, 55, 30); } else { doc.setFillColor(40); }
       doc.circle(hx, y, 2.8, 'F');
-      const lab = (x.d.tipo === 'PC' ? 'MS ' : 'LP ') + x.d.serie;
+      const lab = x.d.tipo === 'EL' ? String(x.d.ms) : (x.d.tipo === 'PC' ? 'MS ' : 'LP ') + x.d.serie;
       doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
       if (x.d.tipo === 'PL') { const w = doc.getTextWidth(lab) + 4; doc.setFillColor(255, 214, 0); doc.rect(hx - w / 2, y - 13, w, 8.5, 'F'); doc.setTextColor(17); }
-      else doc.setTextColor(200, 30, 30);
+      else if (x.d.tipo === 'EL') doc.setTextColor(31, 95, 191); else doc.setTextColor(200, 30, 30);
       doc.text(lab, hx, y - 6.5, { align: 'center' });
       doc.setTextColor(120, 70, 0); doc.setFontSize(7); doc.text(x.ceb + 'F', hx, y + 13.5, { align: 'center' });
       doc.setTextColor(140); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 24, { align: 'center' });
@@ -1626,7 +1638,8 @@ function planPage(doc, lines, PH, title, sub) {
   doc.setDrawColor(170); doc.circle(x + 3, yl - 3, 2.6, 'S'); x += 10; put('no se carga');
   put('MS n = periodo corto (PC)', [200, 30, 30]);
   doc.setFillColor(255, 214, 0); doc.rect(x - 2, yl - 8, 30, 10, 'F'); put('LP n'); x -= 10; put('= periodo largo (PL)');
-  put('nF = faneles (cebos) del taladro'); put('número gris = taladro');
+  if (lines.some(l => l.holes.some(x => x.on && x.d.tipo === 'EL'))) put('azul = ms del electrónico', [31, 95, 191]);
+  put('nF = cebos del taladro'); put('gris = n.° de taladro');
 }
 $('#pdf').onclick = async () => {
   const R = S.results.find(r => r.k === S.sel && !r.fail); if (!R || !window.jspdf) return;
@@ -1635,7 +1648,7 @@ $('#pdf').onclick = async () => {
     const PH = 595 + BAND, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, PH] });
     cargaPages(doc, R, PH);
     doc.addPage([842, PH], 'landscape');
-    planPage(doc, planLines(R), PH, 'SECUENCIA EN PLANTA' + ($('#labor').value ? ' - ' + $('#labor').value.toUpperCase() : '') + ($('#nivel').value ? ' - ' + $('#nivel').value.toUpperCase() : ''), `${VER_TXT[$('#ver').value]}  ·  Opción ${R.k}: ${R.rings.map(r => r.name).join(' > ')}  ·  la primera fila (arriba) es la más cercana a la cara libre  ·  máx. ${f1(R.mic)} kg por retardo`);
+    planPage(doc, planLines(R), PH, 'SECUENCIA EN PLANTA' + ($('#labor').value ? ' - ' + $('#labor').value.toUpperCase() : '') + ($('#nivel').value ? ' - ' + $('#nivel').value.toUpperCase() : ''), `${VER_TXT[$('#ver').value]}  ·  Opción ${R.k}: ${R.rings.map(r => r.name).join(' > ')}  ·  arriba: cara libre  ·  máx. ${f1(R.mic)} kg por retardo`);
     for (const [i, rr] of R.rings.entries()) {
       const cv = await sectionCanvas(R, rr, i, 2.2);
       doc.addPage([842, PH], 'landscape');
