@@ -844,6 +844,12 @@ const Core = (() => {
         const c = sw.phi.reduce((a, p, i) => a + p * w[i], 0) / w.reduce((a, b) => a + b, 0);
         rank = sw.phi.map((p, i) => Math.abs(p - c) + i * 1e-4);
       }
+      // sentido fijo en la fila (cara libre lateral): de un extremo al otro
+      if (r.dir === 'asc' || r.dir === 'desc') {
+        const n = r.holes.length; let s = r.start ? r.holes.findIndex(x => x.h === r.start) : -1;
+        if (r.dir === 'asc') { if (s < 0) s = 0; rank = r.holes.map((x, i) => i >= s ? i - s : n + (s - i)); }
+        else { if (s < 0) s = n - 1; rank = r.holes.map((x, i) => i <= s ? s - i : n + (i - s)); }
+      }
       // taladros de piso: siempre al final de la fila, del más alto al más bajo
       return { ...r, holes: r.holes.map((x, i) => ({ ...x, phi: sw.phi[i], rank: x.piso ? 1e6 - sw.phi[i] : rank[i] })) };
     });
@@ -954,7 +960,7 @@ async function loadXls(file) {
   if (hi < 0) throw new Error('no encontré las columnas Fila / Taladro / Longitud');
   const H = rows[hi].map(c => String(c).toLowerCase());
   const col = (...re) => H.findIndex(h => re.some(r => r.test(h)));
-  const cF = col(/^fila|secci|anillo/), cT = col(/^taladro|^tal/), cL = col(/perforad|^longitud/), cI = col(/inclin/), cC = col(/cargad/), cB = col(/cebo/), cU = col(/incluir|dispar/), cD = col(/dise/), cP = col(/^piso/), cS = col(/^inicio/);
+  const cF = col(/^fila|secci|anillo/), cT = col(/^taladro|^tal/), cL = col(/perforad|^longitud/), cI = col(/inclin/), cC = col(/cargad/), cB = col(/cebo/), cU = col(/incluir|dispar/), cD = col(/dise/), cP = col(/^piso/), cS = col(/^inicio/), cDir = col(/^sentido/);
   if (cF < 0 || cT < 0 || cL < 0) throw new Error('faltan columnas Fila, Taladro o Longitud');
   const F = { id: ++uid, name: file.name, kind: 'xls', n: 0 }, by = new Map();
   for (const r of rows.slice(hi + 1)) {
@@ -968,6 +974,7 @@ async function loadXls(file) {
     const pv = cP >= 0 ? String(r[cP]).trim().toUpperCase() : '';
     by.get(fila).holes.push({ h, L, inc, Lc: lc, ceb: cb, on, added: false, piso: pv === 'SI' ? true : pv === 'NO' ? false : null });
     if (cS >= 0 && String(r[cS]).trim().toUpperCase() === 'SI') by.get(fila).start = h;
+    if (cDir >= 0) { const dv = String(r[cDir]).trim().toUpperCase().replace(/\s/g, ''); if (dv === '1-N') by.get(fila).dir = 'asc'; else if (dv === 'N-1') by.get(fila).dir = 'desc'; }
   }
   const newRings = [...by.values()];
   newRings.forEach(r => { r.holes.sort((a, b) => a.h - b.h); S.rings.push(r); });
@@ -1014,11 +1021,11 @@ function renderSeq() {
   if (!S.seq.length) { $('#seq').innerHTML = '<div class="empty">Agrega las filas en el orden en que deben salir (la primera es la que está junto a la cara libre).</div>'; return; }
   $('#seq').innerHTML = S.seq.map((id, k) => {
     const r = ringById(id), on = r.holes.filter(x => x.on), kg = on.reduce((a, x) => a + x.Lc * c.factor, 0);
-    const body = open.has(id) ? `<div class="holes scroll"><div class="row" style="margin:4px 0 10px"><label class="f">Cargar solo los taladros<input type="text" data-sel="${id}" placeholder="ej. 6-11 o 1,3,5-8" style="min-width:170px"></label><button class="mini" data-apsel="${id}" style="align-self:flex-end">Aplicar</button><button class="mini ghost" data-all="${id}" style="align-self:flex-end">Todos</button><button class="mini ghost" data-none="${id}" style="align-self:flex-end">Ninguno</button>${$('#mode').value === 'largo' ? `<label class="f">Empezar por el taladro<input type="number" min="1" data-start="${id}" value="${r.start || ''}" placeholder="${longest(r)}" style="width:6em"></label>` : ''}</div><table><thead><tr><th>Disparar</th><th class="n">Taladro</th><th class="n">Long. perf. (m)</th><th class="n">Inclin. (°)</th><th class="n">Long. cargada (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Piso</th><th></th></tr></thead><tbody>` +
+    const body = open.has(id) ? `<div class="holes scroll"><div class="row" style="margin:4px 0 10px"><label class="f">Cargar solo los taladros<input type="text" data-sel="${id}" placeholder="ej. 6-11 o 1,3,5-8" style="min-width:170px"></label><button class="mini" data-apsel="${id}" style="align-self:flex-end">Aplicar</button><button class="mini ghost" data-all="${id}" style="align-self:flex-end">Todos</button><button class="mini ghost" data-none="${id}" style="align-self:flex-end">Ninguno</button><label class="f">Orden en esta fila<select data-dir="${id}"><option value="">Según criterio general</option><option value="asc" ${r.dir === 'asc' ? 'selected' : ''}>Un sentido: del 1 al último (cara libre lateral)</option><option value="desc" ${r.dir === 'desc' ? 'selected' : ''}>Un sentido: del último al 1 (cara libre lateral)</option></select></label>${($('#mode').value === 'largo' || r.dir) ? `<label class="f">Empezar por el taladro<input type="number" min="1" data-start="${id}" value="${r.start || ''}" placeholder="${r.dir === 'asc' ? (r.holes[0] || {}).h : r.dir === 'desc' ? (r.holes[r.holes.length - 1] || {}).h : longest(r)}" style="width:6em"></label>` : ''}</div><table><thead><tr><th>Disparar</th><th class="n">Taladro</th><th class="n">Long. perf. (m)</th><th class="n">Inclin. (°)</th><th class="n">Long. cargada (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Piso</th><th></th></tr></thead><tbody>` +
       (pm => r.holes.map((x, i) => `<tr class="${x.on ? '' : 'off'}"><td><input type="checkbox" data-r="${id}" data-i="${i}" data-k="on" ${x.on ? 'checked' : ''} aria-label="Disparar taladro ${x.h}"></td><td class="n">${x.h}${x.added ? ' <span class="tag pc">agregado</span>' : ''}</td><td class="n">${f2(x.L)}</td><td class="n">${x.inc}</td><td class="n"><input type="number" step="0.1" data-r="${id}" data-i="${i}" data-k="Lc" value="${x.Lc}" aria-label="Longitud cargada ${x.h}"></td><td class="n">${f1(x.Lc * c.factor)}</td><td class="n">${c.mode === 'Manual' ? `<input type="number" min="0" max="6" data-r="${id}" data-i="${i}" data-k="ceb" value="${cebOf(x, c)}" aria-label="Cebos ${x.h}">` : cebOf(x, c)}</td><td><input type="checkbox" data-r="${id}" data-i="${i}" data-k="piso" ${pm[x.h] ? 'checked' : ''} aria-label="Taladro de piso ${x.h}"></td><td>${x.added ? `<button class="mini ghost" data-del="${id}:${i}">Quitar</button>` : ''}</td></tr>`).join(''))(pisoMap(r)) +
       `</tbody></table><div class="row" style="margin-top:10px"><span class="note">Agregar taladro copiado de:</span><select data-cp="${id}" aria-label="Copiar taladro">${S.rings.map(q => q.holes.map(x => `<option value="${q.id}:${x.h}">${esc(q.name)} · tal. ${x.h} (${f2(x.L)} m, ${x.inc}°)</option>`).join('')).join('')}</select><button class="mini" data-addh="${id}">Agregar</button></div><div class="row" style="margin-top:8px"><span class="note">o taladro nuevo:</span><label class="f">Long. perf. (m)<input type="number" step="0.01" data-nl="${id}" style="width:6em"></label><label class="f">Inclin. (°)<input type="number" step="0.1" data-ni="${id}" style="width:5.5em"></label><label class="f">Long. carg. (m)<input type="number" step="0.01" data-nc="${id}" style="width:6em" placeholder="auto"></label><button class="mini" data-newh="${id}" style="align-self:flex-end">Agregar nuevo</button></div>` +
       (r.primersPlan ? `<p class="note">Según el plano: ${r.primersPlan} cebos, ${r.chargedLen} m cargados, ${r.chargedKg} kg.</p>` : '') + '</div>' : '';
-    return `<div class="ring"><header><span class="ord">${k + 1}</span><span class="nm">${esc(r.name)}</span><span class="meta">${esc(r.fname)}${r.page ? ' · pág. ' + r.page : ''} · ${on.length}/${r.holes.length} taladros · ${f1(kg)} kg</span>
+    return `<div class="ring"><header><span class="ord">${k + 1}</span><span class="nm">${esc(r.name)}</span><span class="meta">${r.dir ? '<b style="color:var(--brick)">' + (r.dir === 'asc' ? 'Sentido 1 → último' : 'Sentido último → 1') + '</b> · ' : ''}${esc(r.fname)}${r.page ? ' · pág. ' + r.page : ''} · ${on.length}/${r.holes.length} taladros · ${f1(kg)} kg</span>
       <button class="mini ghost" data-up="${k}" ${k ? '' : 'disabled'} aria-label="Subir">↑</button><button class="mini ghost" data-dn="${k}" ${k < S.seq.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>
       <button class="mini" data-tg="${id}">${open.has(id) ? 'Cerrar' : 'Elegir taladros'}</button><button class="mini ghost" data-rm="${k}" aria-label="Quitar fila">✕</button></header>${body}</div>`;
   }).join('');
@@ -1054,6 +1061,7 @@ $('#seq').addEventListener('click', e => {
 $('#seq').addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.start) { ringById(+t.dataset.start).start = parseInt(t.value) || null; recompute(); return; }
+  if (t.dataset.dir) { ringById(+t.dataset.dir).dir = t.value || null; recompute(); return; }
   if (!t.dataset.r) return;
   const x = ringById(+t.dataset.r).holes[+t.dataset.i];
   if (t.dataset.k === 'on') x.on = t.checked; else if (t.dataset.k === 'piso') x.piso = t.checked; else if (t.dataset.k === 'Lc') x.Lc = Math.max(0, +t.value || 0); else if (t.dataset.k === 'ceb') x.ceb = Math.max(0, parseInt(t.value) || 0);
@@ -1063,7 +1071,7 @@ $('#seq').addEventListener('change', e => {
 /* ---------- cálculo de opciones ---------- */
 function compute() {
   const c = cfg(), D = usable();
-  const rings = S.seq.map(id => { const r = ringById(id); return { name: r.name, id, start: r.start || null, tol: (+$('#tol').value || 0) / 100, holes: (pm => r.holes.filter(x => x.on).map(x => ({ ...x, piso: pm[x.h], ceb: cebOf(x, c) })))(pisoMap(r)) }; }).filter(r => r.holes.length);
+  const rings = S.seq.map(id => { const r = ringById(id); return { name: r.name, id, start: r.start || null, dir: r.dir || null, tol: (+$('#tol').value || 0) / 100, holes: (pm => r.holes.filter(x => x.on).map(x => ({ ...x, piso: pm[x.h], ceb: cebOf(x, c) })))(pisoMap(r)) }; }).filter(r => r.holes.length);
   const res = [];
   for (let k = 1; k <= rings.length; k++) {
     const sub = rings.slice(0, k), n = sub.reduce((a, r) => a + r.holes.length, 0);
@@ -1329,8 +1337,8 @@ function xFanel(cell, d) {
 }
 function xTaladros(ws) {
   const A = tplAoa();
-  xTitle(ws, A[0][0], A[1][0], 12);
-  xHeader(ws, 4, A[3], [8, 10, 26, 9, 12, 12, 12, 10, 10, 30, 9, 9]);
+  xTitle(ws, A[0][0], A[1][0], 13);
+  xHeader(ws, 4, A[3], [8, 10, 26, 9, 12, 12, 12, 10, 10, 30, 9, 9, 12]);
   let ringIdx = -1, last = null;
   A.slice(4).forEach((v, i) => { if (v[1] !== last) { ringIdx++; last = v[1]; }
     xRow(ws, 5 + i, v, { fill: XC.band[ringIdx % 4], fmt: { 4: '0.00', 6: '0.00' }, left: [2, 9], center: [0, 3, 5, 7] }); });
@@ -1388,11 +1396,11 @@ $('#xls').onclick = async () => {
 };
 function tplAoa() {
   // mismo formato que la hoja "Taladros" del Excel con macros (encabezado en la fila 4, datos desde la fila 5)
-  const c = cfg(), A = [['TALADROS A SECUENCIAR'], ['Copiar desde la fila 5 y pegar en la hoja Taladros de Secuenciador_Voladura.xlsm (columnas A a L).'], [],
-    ['Orden', 'Fila', 'Diseño', 'Taladro', 'Long. perforada (m)', 'Inclinación (°)', 'Long. cargada (m)', 'Cebos (manual)', 'Incluir (SI/NO)', 'Observación', 'Inicio (SI)', 'Piso (SI/NO)']];
+  const c = cfg(), A = [['TALADROS A SECUENCIAR'], ['Copiar desde la fila 5 y pegar en la hoja Taladros de Secuenciador_Voladura.xlsm (columnas A a M).'], [],
+    ['Orden', 'Fila', 'Diseño', 'Taladro', 'Long. perforada (m)', 'Inclinación (°)', 'Long. cargada (m)', 'Cebos (manual)', 'Incluir (SI/NO)', 'Observación', 'Inicio (SI)', 'Piso (SI/NO)', 'Sentido (1-N / N-1)']];
   S.seq.forEach((id, k) => { const r = ringById(id), pm = pisoMap(r);
-    r.holes.forEach(x => A.push([k + 1, r.name, r.fname, x.h, +f2(x.L), x.inc, +f2(x.Lc), cebOf(x, c), x.on ? 'SI' : 'NO', x.added ? 'Agregado' + (x.from && x.from !== 'nuevo' ? ' (copia de ' + x.from + ')' : '') : '', r.start === x.h ? 'SI' : '', pm[x.h] ? 'SI' : 'NO'])); });
-  if (A.length === 4) A.push([1, 'N 65P', 'Diseño ejemplo', 1, 17.4, 85, 15.6, 4, 'SI', '', '', 'NO']);
+    r.holes.forEach(x => A.push([k + 1, r.name, r.fname, x.h, +f2(x.L), x.inc, +f2(x.Lc), cebOf(x, c), x.on ? 'SI' : 'NO', x.added ? 'Agregado' + (x.from && x.from !== 'nuevo' ? ' (copia de ' + x.from + ')' : '') : '', r.start === x.h ? 'SI' : '', pm[x.h] ? 'SI' : 'NO', r.dir === 'asc' ? '1-N' : r.dir === 'desc' ? 'N-1' : ''])); });
+  if (A.length === 4) A.push([1, 'N 65P', 'Diseño ejemplo', 1, 17.4, 85, 15.6, 4, 'SI', '', '', 'NO', '']);
   return A;
 }
 $('#tpl').onclick = async () => {
