@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SV - Secuenciador de voladura</title>
-<link rel="manifest" href="manifest.webmanifest">
 <meta name="robots" content="noindex, nofollow">
 <meta name="googlebot" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#c8371e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -91,7 +91,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Cargar archivos">
       <strong>Arrastra aquí los PDF de AEGIS o el Excel de taladros</strong><br>
       <span class="note">o haz clic para elegirlos · PDF, XLSX, XLSM, CSV</span>
-      <input type="file" id="file" multiple accept=".pdf,.xlsx,.xlsm,.xls,.csv" hidden>
+      <input type="file" id="file" multiple accept=".pdf,.xlsx,.xlsm,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
     </div>
     <div class="chips" id="files"></div>
     <p class="note" id="libnote"></p>
@@ -901,9 +901,12 @@ async function handle(list) {
   busy(true);
   for (const file of list) {
     try {
-      if (/\.pdf$/i.test(file.name)) await loadPdf(file);
+      // detectar el tipo por contenido (en celulares el archivo a veces llega sin extensión)
+      const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+      const isPdf = (head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46) || file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      if (isPdf) await loadPdf(file);
       else await loadXls(file);
-    } catch (e) { S.files.push({ id: ++uid, name: file.name, err: String(e.message || e) }); }
+    } catch (e) { S.files.push({ id: ++uid, name: file.name, err: 'no se pudo leer (' + String(e.message || e) + ')' }); }
   }
   busy(false); renderFiles(); renderPick(); recompute();
 }
@@ -965,7 +968,7 @@ async function loadXls(file) {
   if (!S.seq.length) S.seq = newRings.map(r => r.id);
 }
 function renderFiles() {
-  $('#files').innerHTML = S.files.map(f => `<span class="chip">${esc(f.name)} · ${f.err ? '<span class="warn">' + esc(f.err) + '</span>' : f.n + ' filas'}</span>`).join('');
+  $('#files').innerHTML = S.files.map(f => `<span class="chip">${esc(f.name)} · ${f.err ? '<span class="warn">' + esc(f.err) + '</span>' : f.n ? f.n + ' filas' : '<span class="warn">0 filas: no encontré la tabla de taladros (Taladro / Longitud / Inclinación) en este PDF</span>'}</span>`).join('');
 }
 function renderPick() {
   const groups = S.files.filter(f => f.n).map(f => `<optgroup label="${esc(f.name)}">` + S.rings.filter(r => r.file === f.id).map(r => `<option value="${r.id}">${esc(r.name)} — ${r.holes.length} tal.${S.seq.includes(r.id) ? ' ✓' : ''}</option>`).join('') + '</optgroup>');
