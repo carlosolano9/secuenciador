@@ -106,6 +106,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
         <option value="longitud">Desde el más largo, luego el que le sigue, al menor</option>
       </select></label>
       <label class="f">Faneles a usar<select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC (periodo corto)</option><option value="PL">Solo PL (periodo largo)</option></select></label>
+      <label class="f">Filas seguidas con cara libre lateral<select id="ech"><option value="0">Una fila después de otra</option><option value="1">En diagonal, cada fila 1 taladro atrás</option><option value="2">En diagonal, cada fila 2 taladros atrás</option><option value="3">En diagonal, cada fila 3 taladros atrás</option></select></label>
       <label class="f">Taladros de piso: inclinación hasta (°)<input type="number" id="pisoang" value="5" step="1"></label>
       <label class="f" id="tolbox">Alternar de lado si el otro taladro mide al menos (%)<input type="number" id="tol" value="70" min="0" max="100" step="5"></label>
       <span class="note" style="align-self:flex-end" id="modenote"></span>
@@ -871,7 +872,7 @@ const Core = (() => {
 
   // rings: [{name, holes:[{h,L,Lc,inc,ceb,...}]}] solo taladros incluidos, en orden de salida
   // mode: 'centro' (centro del abanico hacia afuera), 'largo' (desde el taladro más largo, o el indicado, hacia los lados), 'longitud' (de mayor a menor longitud)
-  function plan(rings, nDelays, factor, maxPer = 3, mode = 'centro', heavy = Infinity) {
+  function plan(rings, nDelays, factor, maxPer = 3, mode = 'centro', heavy = Infinity, ech = 0) {
     rings = rings.map(r => {
       const sw = sweep(r.holes);
       let rank;
@@ -919,6 +920,21 @@ const Core = (() => {
       // taladros de piso: siempre al final de la fila, del más alto al más bajo
       return { ...r, holes: r.holes.map((x, i) => ({ ...x, phi: sw.phi[i], rank: x.piso ? 1e6 - elev(sw.phi[i]) + i * 1e-4 : rank[i] })) };
     });
+    // filas seguidas con cara libre lateral: salen en diagonal (escalonado), cada fila 'ech' posiciones después de la anterior
+    if (ech > 0) {
+      const lat = r => r.dir === 'asc' || r.dir === 'desc', out = [];
+      for (let i = 0; i < rings.length;) {
+        if (lat(rings[i])) {
+          let j = i; const blk = []; while (j < rings.length && lat(rings[j])) blk.push(rings[j++]);
+          if (blk.length > 1) {
+            out.push({ name: blk.map(b => b.name).join(' + '), holes: blk.flatMap((b, bi) => [...b.holes].sort((a, c) => a.rank - c.rank).map((x, k) => ({ ...x, ring: b.name, rank: x.piso ? 2e6 + bi * 1e3 + x.rank / 1e6 : k + ech * bi + bi * 1e-3 }))) });
+            i = j; continue;
+          }
+        }
+        out.push(rings[i]); i++;
+      }
+      rings = out;
+    }
     let best = new Map([[0, { mx: 0, sq: 0, ch: [] }]]);
     for (const r of rings) {
       const nb = new Map(); const cache = {};
@@ -938,7 +954,7 @@ const Core = (() => {
     for (const [u, st] of best) if (!k || st.mx < best.get(k).mx - 1e-9 || (Math.abs(st.mx - best.get(k).mx) < 1e-9 && (st.sq < best.get(k).sq || (st.sq === best.get(k).sq && u > k)))) k = u;
     const st = best.get(k);
     const rows = []; let d = 0;
-    st.ch.forEach((sl, ri) => sl.forEach(g => { g.h.sort((a, b) => a.rank - b.rank).forEach(x => rows.push({ ring: rings[ri].name, slot: d, ...x })); d++; }));
+    st.ch.forEach((sl, ri) => sl.forEach(g => { g.h.sort((a, b) => a.rank - b.rank).forEach(x => rows.push({ ring: rings[ri].name, slot: d, ...x, ...(x.ring ? { ring: x.ring } : {}) })); d++; }));
     return { rows, used: k, mic: st.mx };
   }
 
@@ -1065,7 +1081,7 @@ function cfg() {
   return { factor: +$('#factor').value || 2.574, maxPer: Math.max(1, +$('#maxper').value || 3), limit: +$('#limit').value || 50,
     mode: $('#cebmode').value, rule: { base: $('#cebbase').value, t2: +$('#t2').value, t3: +$('#t3').value, t4: +$('#t4').value } };
 }
-['mode', 'tol', 'pisoang', 'ftype', 'heavy', 'factor', 'maxper', 'limit', 'cebmode', 'cebbase', 't2', 't3', 't4'].forEach(id => $('#' + id).addEventListener('change', () => recompute()));
+['mode', 'ech', 'tol', 'pisoang', 'ftype', 'heavy', 'factor', 'maxper', 'limit', 'cebmode', 'cebbase', 't2', 't3', 't4'].forEach(id => $('#' + id).addEventListener('change', () => recompute()));
 function renderDelays() {
   $('#dtab tbody').innerHTML = S.delays.map((d, i) => `<tr><td>${d.tipo}</td><td class="n">${d.serie}</td><td class="n"><input type="number" data-di="${i}" value="${d.ms}" aria-label="Tiempo ${d.tipo} ${d.serie}"></td><td><input type="checkbox" data-du="${i}" ${d.use ? 'checked' : ''} aria-label="Usar ${d.tipo} ${d.serie}"></td></tr>`).join('');
 }
@@ -1146,7 +1162,7 @@ function compute() {
   const res = [];
   for (let k = 1; k <= rings.length; k++) {
     const sub = rings.slice(0, k), n = sub.reduce((a, r) => a + r.holes.length, 0);
-    const p = n <= D.length * c.maxPer ? Core.plan(sub, D.length, c.factor, c.maxPer, $('#mode').value, (+$('#heavy').value > 0 ? +$('#heavy').value : Infinity)) : null;
+    const p = n <= D.length * c.maxPer ? Core.plan(sub, D.length, c.factor, c.maxPer, $('#mode').value, (+$('#heavy').value > 0 ? +$('#heavy').value : Infinity), +$('#ech').value || 0) : null;
     if (!p) { res.push({ k, rings: sub, n, fail: true }); continue; }
     p.rows.forEach(r => { r.d = D[r.slot]; r.kg = r.Lc * c.factor; r.Lc = r.LcR; });
     const per = {}; p.rows.forEach(r => per[r.slot] = (per[r.slot] || 0) + r.kg);
