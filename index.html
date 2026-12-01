@@ -109,7 +109,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select>
     </div>
     <p class="note" style="margin:0 0 6px"><b>Elige la pestaña según tu voladura y deja lo que viene marcado como recomendado.</b> Solo cambia algo si quieres comparar.</p>
-    <table class="guide"><tr><td><b>Abanicos</b></td><td>Secciones radiales con cara libre adelante (lo normal: E34–E37, N65–N68…).</td></tr><tr><td><b>Zanja + abanicos</b></td><td>Hay una zanja o slot de taladros verticales que abre la cara libre (R51–R53 + R54).</td></tr><tr><td><b>Cara libre al costado</b></td><td>Filas que tienen la cara libre a un lado (E38–E40).</td></tr><tr><td><b>Croquis TJ 135</b></td><td>Solo para repetir la forma de tu croquis de campo con varios inicios.</td></tr></table>
+    <table class="guide"><tr><td><b>Abanicos</b></td><td>Secciones radiales con cara libre adelante (lo normal: E34–E37, N65–N68…).</td></tr><tr><td><b>Zanja + abanicos</b></td><td>Hay una zanja de taladros verticales que abre la cara libre (R51–R53 + R54).</td></tr><tr><td><b>Cara libre al costado</b></td><td>Filas que tienen la cara libre a un lado (E38–E40).</td></tr><tr><td><b>Croquis TJ 135</b></td><td>Solo para repetir la forma de tu croquis de campo con varios inicios.</td></tr></table>
     <div class="vtabs" role="tablist">
       <button type="button" class="vtab" data-v="1">Abanicos</button>
       <button type="button" class="vtab" data-v="4">Zanja + abanicos</button>
@@ -1206,7 +1206,7 @@ const cebOf = (x, c) => c.mode === 'Manual' && x.ceb != null ? x.ceb : x.cebPlan
 const ringById = id => S.rings.find(r => r.id === id);
 // kg por metro propio de la fila cuando el diseño trae la carga por taladro (tabla resumen); si no, el factor general
 const ringKgm = r => (r.holes.some(x => x.kgPlan != null) && r.chargedKg > 0 && r.chargedLen > 0) ? r.chargedKg / r.chargedLen : cfg().factor;
-const VER_TXT = { 1: 'Abanicos (radiales)', 4: 'Zanja (slot) y luego abanicos', 2: 'Filas con cara libre al costado', 3: 'Varias filas como el croquis TJ 135' };
+const VER_TXT = { 1: 'Abanicos (radiales)', 4: 'Zanja y luego abanicos', 2: 'Filas con cara libre al costado', 3: 'Varias filas como el croquis TJ 135' };
 const modeVal = () => $('#ver').value === '3' ? 'croquis' : $('#mode').value;
 const echVal = () => $('#ver').value === '4' ? $('#zform').value : $('#ver').value === '2' ? (['z', 'zp', 'zm'].includes($('#ech').value) ? $('#ech').value : (+$('#ech').value || 2)) : 0;
 const hasLx = r => r.holes.length && r.holes.every(x => x.lx != null);
@@ -1652,7 +1652,9 @@ function planSvg(lines) {
   const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:none;font-family:Helvetica,Arial,sans-serif">`;
   const cx = W / 2;
-  s += `<rect x="${cx - 55}" y="6" width="110" height="18" rx="4" fill="#ffec6e"/><text x="${cx}" y="19" font-size="11" font-weight="700" text-anchor="middle">CARA LIBRE</text><line x1="${cx}" y1="50" x2="${cx}" y2="32" stroke="#c8371e" stroke-width="2"/><path d="M${cx} 26 l-5 8 h10z" fill="#c8371e"/>`;
+  const isLatS = l => l.lat === 'asc' || l.lat === 'desc', zF = lines.length && isLatS(lines[0]), zI = zF ? lines.findIndex(l => !isLatS(l)) : -1;
+  if (!zF) s += `<rect x="${cx - 55}" y="6" width="110" height="18" rx="4" fill="#ffec6e"/><text x="${cx}" y="19" font-size="11" font-weight="700" text-anchor="middle">CARA LIBRE</text><line x1="${cx}" y1="50" x2="${cx}" y2="32" stroke="#c8371e" stroke-width="2"/><path d="M${cx} 26 l-5 8 h10z" fill="#c8371e"/>`;
+  if (zI > 0) { const yp = top + (zI - 1) * dy + 14, yb = yp + 30; s += `<rect x="${cx - 65}" y="${yb}" width="130" height="16" rx="4" fill="#ffec6e"/><text x="${cx}" y="${yb + 12}" font-size="10" font-weight="700" text-anchor="middle">CARA LIBRE (zanja)</text><line x1="${cx}" y1="${yb + 30}" x2="${cx}" y2="${yb + 22}" stroke="#c8371e" stroke-width="2"/><path d="M${cx} ${yb + 17} l-5 7 h10z" fill="#c8371e"/>`; }
   let prev = null;
   lines.forEach((ln, li) => {
     const y = top + li * dy + 14, n = ln.holes.length, x0 = cx - (n - 1) * dx / 2;
@@ -1692,13 +1694,22 @@ function planPage(doc, lines, PH, title, sub) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(70); doc.text(sub, M, 52);
   // cara libre y flecha de salida
   const cx = W / 2, top = 74;
-  doc.setFillColor(255, 236, 110); doc.roundedRect(cx - 60, top - 11, 120, 16, 3, 3, 'F');
-  doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('CARA LIBRE', cx, top, { align: 'center' });
-  const yA = top + 10, yB = top + 34; doc.setDrawColor(200, 55, 30); doc.setLineWidth(1.6); doc.line(cx, yB, cx, yA + 5);
-  doc.setFillColor(200, 55, 30); doc.triangle(cx, yA, cx - 4.5, yA + 7, cx + 4.5, yA + 7, 'F');
+  const isLat = l => l.lat === 'asc' || l.lat === 'desc', zFirst = lines.length && isLat(lines[0]), zi = zFirst ? lines.findIndex(l => !isLat(l)) : -1;
+  if (!zFirst) {
+    doc.setFillColor(255, 236, 110); doc.roundedRect(cx - 60, top - 11, 120, 16, 3, 3, 'F');
+    doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('CARA LIBRE', cx, top, { align: 'center' });
+    const yA = top + 10, yB = top + 34; doc.setDrawColor(200, 55, 30); doc.setLineWidth(1.6); doc.line(cx, yB, cx, yA + 5);
+    doc.setFillColor(200, 55, 30); doc.triangle(cx, yA, cx - 4.5, yA + 7, cx + 4.5, yA + 7, 'F');
+  }
   const maxN = Math.max(...lines.map(l => l.holes.length)), dx = Math.min(34, (Rx - L) / Math.max(1, maxN - 1));
   const y0 = top + 62, avail = PH - BAND - 44 - y0, dy = Math.min(78, avail / Math.max(1, lines.length - 1 || 1));
   let prevTag = null;
+  if (zi > 0) { // la zanja es la cara libre del abanico: el rótulo va entre la zanja y el abanico
+    const yp = y0 + (zi - 1) * dy, yn = y0 + zi * dy, yb = yp + 30 + Math.max(0, (dy - 78) / 2);
+    doc.setFillColor(255, 236, 110); doc.roundedRect(cx - 60, yb, 120, 15, 3, 3, 'F');
+    doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text('CARA LIBRE (zanja)', cx, yb + 10.5, { align: 'center' });
+    doc.setDrawColor(200, 55, 30); doc.setLineWidth(1.6); doc.line(cx, yn - 15, cx, yb + 21); doc.setFillColor(200, 55, 30); doc.triangle(cx, yb + 16, cx - 4.5, yb + 23, cx + 4.5, yb + 23, 'F');
+  }
   lines.forEach((ln, li) => {
     const y = y0 + li * (lines.length > 1 ? dy : 0), n = ln.holes.length, x0 = (L + Rx) / 2 - (n - 1) * dx / 2;
     if (ln.tag && ln.tag !== prevTag && li > 0) { doc.setDrawColor(150); doc.setLineWidth(0.5); doc.setLineDashPattern([3, 3], 0); doc.line(M, y - dy / 2 + 4, W - M, y - dy / 2 + 4); doc.setLineDashPattern([], 0); }
