@@ -110,7 +110,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
         <option value="largo" selected>Desde el más largo, luego vecino más largo y lado a lado</option>
         <option value="longitud">Desde el más largo, luego el que le sigue, al menor</option>
       </select></label>
-      <label class="f" id="echbox" style="display:none">Filas con cara libre lateral<select id="ech"><option value="1">Diagonal: cada fila 1 taladro atrás</option><option value="2" selected>Diagonal: cada fila 2 taladros atrás</option><option value="3">Diagonal: cada fila 3 taladros atrás</option><option value="z">Zanja: por columnas, fila del medio y luego los lados, uno por uno (si no alcanza, laterales juntos al final)</option><option value="zp">Zanja: por columnas, la fila del medio abre y los lados salen juntos</option></select></label>
+      <label class="f" id="echbox" style="display:none">Filas con cara libre lateral<select id="ech"><option value="1">Diagonal: cada fila 1 taladro atrás</option><option value="2" selected>Diagonal: cada fila 2 taladros atrás</option><option value="3">Diagonal: cada fila 3 taladros atrás</option><option value="z">Zanja: por columnas, fila del medio y luego los lados, uno por uno (si no alcanza, laterales juntos al final)</option><option value="zp">Zanja: por columnas, la fila del medio abre y los lados salen juntos</option><option value="zm">Zanja mixta: primera mitad uno por uno, segunda mitad los lados juntos</option></select></label>
       <label class="f" id="gapbox" style="display:none">Cada fila sale … tiempos después<input type="number" id="gap" value="2" min="1" max="6" step="1" style="width:5em"></label>
       <label class="f">Faneles a usar<select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC (periodo corto)</option><option value="PL">Solo PL (periodo largo)</option><option value="EL">Electrónico (tiempos programables)</option></select></label>
       <span id="elbox" style="display:none;gap:10px" class="row"><label class="f">Electrónico: ms entre retardos<input type="number" id="eldt" value="25" min="8" step="1" style="width:6em"></label><label class="f">ms extra entre filas<input type="number" id="elrow" value="0" min="0" step="5" style="width:6em"></label></span>
@@ -1014,7 +1014,8 @@ const Core = (() => {
     const ord = block.map(r => { const hs = [...r.holes]; if (hs.every(x => x.lx != null)) hs.sort((a, b) => (a.lx - b.lx) * (r.dir === 'desc' ? -1 : 1)); else if (r.dir === 'desc') hs.reverse(); return hs; });
     const nc = Math.max(...ord.map(o => o.length)), cols = [];
     for (let ci = 0; ci < nc; ci++) cols.push(zo.filter(bi => ord[bi][ci]).map(bi => ({ ring: block[bi].name, x: ord[bi][ci] })));
-    const colGroups = cols.map(cl => mode === 'par' ? [cl.slice(0, 1), cl.slice(1)].filter(g => g.length) : cl.map(m => [m]));
+    const half = Math.ceil(nc / 2);
+    const colGroups = cols.map((cl, ci) => mode === 'par' || (mode === 'mixta' && ci >= half) ? [cl.slice(0, 1), cl.slice(1)].filter(g => g.length) : cl.map(m => [m]));
     let total = colGroups.reduce((a, g) => a + g.length, 0);
     for (let ci = nc - 1; ci >= 0 && total > nDelays; ci--) {
       const g = colGroups[ci]; if (g.length < 3) continue;
@@ -1168,7 +1169,7 @@ const ringById = id => S.rings.find(r => r.id === id);
 const ringKgm = r => (r.holes.some(x => x.kgPlan != null) && r.chargedKg > 0 && r.chargedLen > 0) ? r.chargedKg / r.chargedLen : cfg().factor;
 const VER_TXT = { 1: 'Versión 1 · optimizada fila por fila', 2: 'Versión 2 · optimizada + diagonal o zanja en filas con cara libre lateral', 3: 'Versión 3 · como el croquis TJ 135' };
 const modeVal = () => $('#ver').value === '3' ? 'croquis' : $('#mode').value;
-const echVal = () => $('#ver').value === '2' ? (($('#ech').value === 'z' || $('#ech').value === 'zp') ? $('#ech').value : (+$('#ech').value || 2)) : 0;
+const echVal = () => $('#ver').value === '2' ? (['z', 'zp', 'zm'].includes($('#ech').value) ? $('#ech').value : (+$('#ech').value || 2)) : 0;
 const hasLx = r => r.holes.length && r.holes.every(x => x.lx != null);
 const edgeHole = r => { const hs = r.holes.filter(x => x.on); if (!hs.length) return null; if (hasLx(r)) return hs.reduce((b, x) => (r.dir === 'asc' ? x.lx < b.lx : x.lx > b.lx) ? x : b); return r.dir === 'asc' ? hs[0] : hs[hs.length - 1]; };
 const pisoMap = r => { const sw = Core.sweep(r.holes), lim = +$('#pisoang').value, m = {}; r.holes.forEach((x, i) => m[x.h] = x.piso ?? ((sw.geo ? Core.elev(sw.phi[i]) : sw.phi[i]) <= lim)); return m; };
@@ -1237,12 +1238,12 @@ function compute() {
   for (let k = 1; k <= rings.length; k++) {
     const sub = rings.slice(0, k), n = sub.reduce((a, r) => a + r.holes.length, 0);
     const latR = r => r && (r.dir === 'asc' || r.dir === 'desc');
-    if ((echVal() === 'z' || echVal() === 'zp') && k < rings.length && latR(rings[k - 1]) && latR(rings[k])) continue; // la zanja (slot) se dispara completa, nunca en partes
+    if (['z', 'zp', 'zm'].includes(echVal()) && k < rings.length && latR(rings[k - 1]) && latR(rings[k])) continue; // la zanja (slot) se dispara completa, nunca en partes
     const latS = r => r && (r.dir === 'asc' || r.dir === 'desc'), zm = echVal();
     let p;
-    if ((zm === 'z' || zm === 'zp') && latS(sub[0]) && modeVal() !== 'croquis') {
+    if (['z', 'zp', 'zm'].includes(zm) && latS(sub[0]) && modeVal() !== 'croquis') {
       let j = 0; while (j < sub.length && latS(sub[j])) j++;
-      const z = Core.zanja(sub.slice(0, j), D.length, c.factor, zm === 'zp' ? 'par' : 'uno');
+      const z = Core.zanja(sub.slice(0, j), D.length, c.factor, zm === 'zp' ? 'par' : zm === 'zm' ? 'mixta' : 'uno');
       if (!z) p = null;
       else if (j === sub.length) p = z;
       else {
