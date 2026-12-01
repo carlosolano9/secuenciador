@@ -57,7 +57,7 @@ tr.off td{color:var(--soft);text-decoration:line-through}
 tr.click{cursor:pointer}
 .scroll{overflow-x:auto}
 .tag{display:inline-block;font-weight:700;font-size:13px;padding:1px 7px;border-radius:3px;white-space:nowrap}
-.qn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--brick);color:#fff;font-size:11px;font-weight:700;margin-right:6px}details.more{margin:4px 0 8px}details.more summary{cursor:pointer;color:#555;font-size:13px}.tag.pc{color:#fff;background:var(--brick)}.tag.el{color:#fff;background:#1f5fbf}.tag.pl{color:#111;background:var(--yel);border:1px solid #9a8000}
+.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.vtab{background:#fff;color:#222;border:1px solid #ccc;border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px;font-weight:600}.vtab.on{background:var(--brick);color:#fff;border-color:var(--brick)}.vpanel{border:1px solid #ccc;border-radius:0 8px 8px 8px;padding:10px 14px 12px;margin-bottom:8px;background:#fff}.vpanel .note{margin:0 0 8px}.qn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--brick);color:#fff;font-size:11px;font-weight:700;margin-right:6px}details.more{margin:4px 0 8px}details.more summary{cursor:pointer;color:#555;font-size:13px}.tag.pc{color:#fff;background:var(--brick)}.tag.el{color:#fff;background:#1f5fbf}.tag.pl{color:#111;background:var(--yel);border:1px solid #9a8000}
 .rec{color:var(--ok);font-weight:700;font-size:13px;white-space:nowrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .kpis div{background:var(--panel);padding:12px 14px}.kpis b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1}.kpis span{font-size:13px;color:var(--soft)}
@@ -99,26 +99,38 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
   <section class="panel" id="p2">
     <h2><b>2</b> Filas a disparar, en orden desde la cara libre</h2>
     <p class="note" style="margin-top:-6px">En cada fila, el botón <b>Elegir taladros</b> permite indicar qué taladros se cargan (por ejemplo "6-11") y agregar taladros nuevos.</p>
-    <div class="row" style="margin-bottom:6px;align-items:flex-start">
-      <label class="f"><span><span class="qn">1</span>¿Qué vas a disparar?</span><select id="ver">
-        <option value="1">Abanicos (radiales)</option>
-        <option value="4">Zanja (slot) y luego abanicos</option>
-        <option value="2">Filas con cara libre al costado</option>
-        <option value="3">Varias filas como el croquis TJ 135</option>
-      </select></label>
-      <span id="zbox" class="row" style="display:none;gap:10px"><label class="f"><span><span class="qn">2</span>¿Cómo sale la zanja?</span><select id="zform"><option value="z">Uno por uno</option><option value="zm">Mixta</option><option value="zp">La fila del medio abre</option></select></label><label class="f">Cara libre de la zanja<select id="zside"><option value="asc">Izquierda</option><option value="desc">Derecha</option></select></label></span>
-      <label class="f" id="echbox" style="display:none"><span><span class="qn">2</span>¿Cuánto se atrasa cada fila?</span><select id="ech"><option value="1">1 taladro</option><option value="2" selected>2 taladros</option><option value="3">3 taladros</option></select></label>
-      <label class="f" id="gapbox" style="display:none"><span><span class="qn">2</span>Tiempos entre filas</span><input type="number" id="gap" value="2" min="1" max="6" step="1" style="width:5em"></label>
-      <label class="f" id="modebox"><span><span class="qn" id="modeq">2</span>¿Por dónde empieza cada abanico?</span><select id="mode">
-        <option value="v">En V: desde la corona</option>
-        <option value="largo" selected>Desde el más largo, lado a lado</option>
-        <option value="centro">Desde el centro del abanico</option>
-        <option value="longitud">Del más largo al más corto</option>
-      </select></label>
-      <label class="f"><span><span class="qn" id="ftq">3</span>¿Qué faneles?</span><select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select></label>
-      <span id="elbox" style="display:none;gap:10px" class="row"><label class="f">ms entre retardos<input type="number" id="eldt" value="25" min="8" step="1" style="width:6em"></label><label class="f">ms extra entre filas<input type="number" id="elrow" value="0" min="0" step="5" style="width:6em"></label></span>
+    <div id="canon" hidden>
+      <select id="ver"><option value="1">1</option><option value="4">4</option><option value="2">2</option><option value="3">3</option></select>
+      <select id="mode"><option value="v">v</option><option value="largo" selected>largo</option><option value="centro">centro</option><option value="longitud">longitud</option></select>
+      <select id="zform"><option value="z">z</option><option value="zm">zm</option><option value="zp">zp</option></select>
+      <select id="zside"><option value="asc">asc</option><option value="desc">desc</option></select>
+      <select id="ech"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+      <input type="number" id="gap" value="2">
+      <select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select>
     </div>
-    <p class="note" id="verhelp" style="margin:0 0 6px"></p>
+    <div class="vtabs" role="tablist">
+      <button type="button" class="vtab" data-v="1">Abanicos</button>
+      <button type="button" class="vtab" data-v="4">Zanja + abanicos</button>
+      <button type="button" class="vtab" data-v="2">Cara libre al costado</button>
+      <button type="button" class="vtab" data-v="3">Croquis TJ 135</button>
+    </div>
+    <div class="vpanel" data-v="1">
+      <p class="note">Cada abanico sale completo antes del siguiente. El secuenciador reparte los faneles para la menor carga por retardo.</p>
+      <div class="row"><label class="f">Orden en cada abanico<select data-b="mode"><option value="v">En V: desde la corona</option><option value="largo">Desde el más largo, lado a lado</option><option value="centro">Desde el centro del abanico</option><option value="longitud">Del más largo al más corto</option></select></label><label class="f">Faneles<select data-b="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select></label></div>
+    </div>
+    <div class="vpanel" data-v="4" hidden>
+      <p class="note">Primero la zanja completa, columna por columna desde la cara libre (fila del medio y luego los lados); después los abanicos. Las filas con todos sus taladros verticales se toman como zanja.</p>
+      <div class="row"><label class="f">Cómo sale la zanja<select data-b="zform"><option value="z">Uno por uno (menos vibración)</option><option value="zm">Mixta (término medio)</option><option value="zp">La fila del medio abre (permite abanicos en el mismo disparo)</option></select></label><label class="f">Cara libre de la zanja<select data-b="zside"><option value="asc">Izquierda</option><option value="desc">Derecha</option></select></label><label class="f">Orden en los abanicos<select data-b="mode"><option value="v">En V: desde la corona</option><option value="largo">Desde el más largo, lado a lado</option><option value="centro">Desde el centro del abanico</option><option value="longitud">Del más largo al más corto</option></select></label><label class="f">Faneles<select data-b="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select></label></div>
+    </div>
+    <div class="vpanel" data-v="2" hidden>
+      <p class="note">Las filas a las que pongas sentido fijo (Elegir taladros → Orden en esta fila) salen en diagonal desde la cara libre del costado; las demás, como abanicos.</p>
+      <div class="row"><label class="f">Atraso de cada fila<select data-b="ech"><option value="1">1 taladro</option><option value="2" selected>2 taladros</option><option value="3">3 taladros</option></select></label><label class="f">Orden en los abanicos<select data-b="mode"><option value="v">En V: desde la corona</option><option value="largo">Desde el más largo, lado a lado</option><option value="centro">Desde el centro del abanico</option><option value="longitud">Del más largo al más corto</option></select></label><label class="f">Faneles<select data-b="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select></label></div>
+    </div>
+    <div class="vpanel" data-v="3" hidden>
+      <p class="note">Varios inicios a la vez (corona y unos 60° a cada lado), +1 tiempo por taladro y cada fila escalonada. Los inicios se cambian en Elegir taladros.</p>
+      <div class="row"><label class="f">Tiempos entre filas<input type="number" data-b="gap" value="2" min="1" max="6" step="1" style="width:5em"></label><label class="f">Faneles<select data-b="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select></label></div>
+    </div>
+    <span id="elbox" style="display:none;gap:10px;margin-top:6px" class="row"><label class="f">Electrónico: ms entre retardos<input type="number" id="eldt" value="25" min="8" step="1" style="width:6em"></label><label class="f">ms extra entre filas<input type="number" id="elrow" value="0" min="0" step="5" style="width:6em"></label></span>
     <details class="more"><summary>Más ajustes</summary>
       <div class="row" style="margin-top:8px">
         <label class="f">Taladros de piso: inclinación hasta (°)<input type="number" id="pisoang" value="5" step="1"></label>
@@ -1159,6 +1171,21 @@ function cfg() {
   return { factor: +$('#factor').value || 2.574, maxPer: Math.max(1, +$('#maxper').value || 3), limit: +$('#limit').value || 50,
     mode: $('#cebmode').value, rule: { base: $('#cebbase').value, t2: +$('#t2').value, t3: +$('#t3').value, t4: +$('#t4').value } };
 }
+
+// cada versión con sus propias opciones: los paneles guardan sus valores y los pasan a los controles internos
+function syncPanel(v) {
+  const p = document.querySelector(`.vpanel[data-v="${v}"]`); if (!p) return;
+  p.querySelectorAll('[data-b]').forEach(c => { $('#' + c.dataset.b).value = c.value; });
+}
+function showVer(v) {
+  $('#ver').value = v;
+  document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.vpanel').forEach(p => p.hidden = p.dataset.v !== v);
+  syncPanel(v); recompute();
+}
+document.querySelectorAll('.vpanel [data-b]').forEach(c => { const b = c.dataset.b; if ($('#' + b)) c.value = $('#' + b).value; c.addEventListener('change', () => { $('#' + b).value = c.value; recompute(); }); });
+document.querySelectorAll('.vtab').forEach(b => b.addEventListener('click', () => showVer(b.dataset.v)));
+document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('on', b.dataset.v === $('#ver').value));
 ['ver', 'zform', 'zside', 'zang', 'mode', 'gap', 'ech', 'eldt', 'elrow', 'tol', 'pisoang', 'ftype', 'heavy', 'factor', 'maxper', 'limit', 'cebmode', 'cebbase', 't2', 't3', 't4'].forEach(id => $('#' + id).addEventListener('change', () => recompute()));
 function renderDelays() {
   $('#dtab tbody').innerHTML = S.delays.map((d, i) => `<tr><td>${d.tipo}</td><td class="n">${d.serie}</td><td class="n"><input type="number" data-di="${i}" value="${d.ms}" aria-label="Tiempo ${d.tipo} ${d.serie}"></td><td><input type="checkbox" data-du="${i}" ${d.use ? 'checked' : ''} aria-label="Usar ${d.tipo} ${d.serie}"></td></tr>`).join('');
@@ -1261,7 +1288,9 @@ function compute() {
       else {
         const rest = sub.slice(j), nr = rest.reduce((a, r) => a + r.holes.length, 0), left = D.length - z.used;
         const q = left > 0 && nr <= left * c.maxPer ? Core.plan(rest, left, c.factor, c.maxPer, modeVal() === 'v' ? 'largo' : modeVal(), (+$('#heavy').value > 0 ? +$('#heavy').value : Infinity), 0) : null;
-        if (!q) p = null; else { q.rows.forEach(r => r.slot += z.used); p = { rows: [...z.rows, ...q.rows], used: z.used + q.used, mic: Math.max(z.mic, q.mic) }; }
+        // si no alcanza con los límites del paso 3, se permite hasta 4 taladros por retardo en los abanicos (sin la regla de pesados)
+        const q2 = q || (left > 0 && nr <= left * Math.max(4, c.maxPer) ? Core.plan(rest, left, c.factor, Math.max(4, c.maxPer), modeVal() === 'v' ? 'largo' : modeVal(), Infinity, 0) : null);
+        if (!q2) p = null; else { const q = q2; q.rows.forEach(r => r.slot += z.used); p = { rows: [...z.rows, ...q.rows], used: z.used + q.used, mic: Math.max(z.mic, q.mic) }; }
       }
     } else p = modeVal() === 'croquis' ? Core.croquis(sub, D.length, c.factor, Math.max(1, +$('#gap').value || 2)) : n <= D.length * c.maxPer ? Core.plan(sub, D.length, c.factor, c.maxPer, modeVal() === 'v' ? 'largo' : modeVal(), (+$('#heavy').value > 0 ? +$('#heavy').value : Infinity), echVal()) : null;
     if (!p) { res.push({ k, rings: sub, n, fail: true }); continue; }
@@ -1282,11 +1311,7 @@ const MODE_TXT = { centro: 'centro del abanico hacia los lados', largo: 'desde e
 function recompute() {
   $('#ftnote').textContent = isEL() ? `Electrónico: un tiempo cada ${elDt()} ms; con "Máx. taladros por retardo" = 1 sale taladro por taladro.` : usable().length + ' tiempos disponibles' + ($('#ftype').value === 'ambos' ? '' : ' (solo ' + $('#ftype').value + ')') + '. Con menos tiempos, más taladros comparten retardo.';
   $('#tolbox').style.display = modeVal() === 'largo' ? '' : 'none';
-  $('#gapbox').style.display = modeVal() === 'croquis' ? '' : 'none';
   $('#elbox').style.display = isEL() ? 'flex' : 'none';
-  { const v = $('#ver').value, H = { 1: 'Cada abanico sale completo antes del siguiente; el secuenciador reparte los faneles para la menor carga por retardo.', 4: 'Primero la zanja completa, columna por columna desde la cara libre (fila del medio y luego los lados); después los abanicos. ' + ({ z: 'Uno por uno: menos vibración; los abanicos van en otro disparo.', zm: 'Mixta: la primera mitad uno por uno y luego los lados juntos; término medio.', zp: 'La fila del medio abre: mejor apertura y deja tiempos para sacar los abanicos en el mismo disparo.' })[$('#zform').value], 2: 'Las filas que marques con sentido fijo (Elegir taladros → Orden en esta fila) salen en diagonal desde la cara libre del costado.', 3: 'Varios inicios a la vez (corona y unos 60° a cada lado), +1 tiempo por taladro y cada fila escalonada.' };
-    $('#verhelp').textContent = H[v] || ''; $('#modebox').style.display = v === '3' ? 'none' : ''; $('#modeq').textContent = v === '1' ? '2' : '3'; $('#ftq').textContent = (v === '1' || v === '3') ? '3' : '4'; }
-  $('#echbox').style.display = $('#ver').value === '2' ? '' : 'none'; $('#zbox').style.display = $('#ver').value === '4' ? 'flex' : 'none'; $('#modebox').style.display = $('#ver').value === '3' ? 'none' : '';
   $('#modenote').textContent = modeVal() === 'largo' ? 'Ej.: con 70 %, si el taladro del otro lado mide menos del 70 % del que sigue en el lado actual, se continúa por el lado actual. En "Elegir taladros" puedes indicar otro taladro de inicio.' : '';
   renderSeq(); renderDelays();
   S.results = compute();
