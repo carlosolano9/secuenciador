@@ -1308,6 +1308,7 @@ function compute() {
     p.rows.forEach(r => r.kgd = per[r.slot]);
     res.push({ k, rings: sub, n, rows: p.rows, mic: p.mic, kg: p.rows.reduce((a, r) => a + r.kg, 0), fan: p.rows.reduce((a, r) => a + r.ceb, 0), dur: Math.max(...p.rows.map(r => r.d.ms)), used: p.used, maxIn: Math.max(...Object.values(p.rows.reduce((a, r) => (a[r.slot] = (a[r.slot] || 0) + 1, a), {}))) });
   }
+  res.forEach((r, i) => r.num = i + 1);
   return res;
 }
 const MODE_TXT = { centro: 'centro del abanico hacia los lados', largo: 'desde el taladro más largo, luego el vecino más largo y alternando lado a lado (si el otro lado no es mucho más corto)', longitud: 'desde el taladro más largo, luego el que le sigue en longitud, hasta el menor', v: 'en V desde la corona alternando lado a lado', croquis: 'como el croquis TJ 135: inicios en la corona y a ~60° de cada lado al mismo tiempo, +1 tiempo por taladro, cada fila escalonada' };
@@ -1324,8 +1325,8 @@ function recompute() {
   if (!S.userSel || !S.results.find(r => r.k === S.sel && !r.fail)) { S.sel = recK ?? null; S.userSel = false; }
   if (!S.results.length) { $('#opts').innerHTML = '<div class="empty">Agrega al menos una fila.</div>'; $('#p5').hidden = true; return; }
   $('#opts').innerHTML = `<div class="scroll"><table><thead><tr><th>Opción</th><th>Hasta la fila</th><th class="n">Taladros</th><th class="n">Carga (kg)</th><th class="n">Máx. por retardo (kg)</th><th class="n">Taladros por retardo</th><th class="n">Faneles</th><th></th></tr></thead><tbody>` +
-    S.results.map(r => r.fail ? `<tr><td>${r.k}</td><td>${esc(r.rings[0].name)} → ${esc(r.rings[r.k - 1].name)}${$('#ver').value === '4' ? (r.rows && r.rows.some(x => !r.rings.find(q => q.name === x.ring && (q.dir === 'asc' || q.dir === 'desc'))) ? ' <span class="note">(zanja + abanicos, un solo disparo)</span>' : ' <span class="note">(solo la zanja)</span>') : ''}</td><td class="n">${r.n}</td><td colspan="5" class="warn">${$('#ver').value === '4' && ['z', 'zm'].includes($('#zform').value) ? `No alcanzan los ${usable().length} tiempos para la zanja y las radiales en un solo disparo. Usa la forma "La fila del medio abre" o dispara las radiales aparte.` : modeVal() === 'croquis' ? `No alcanzan los retardos (${usable().length} tiempos) para este patrón. Usa PC y PL, baja los tiempos entre filas o divide la voladura.` : `No alcanzan los retardos (${usable().length} tiempos) sin juntar taladros cargados de más de ${$('#heavy').value} kg o más de ${c.maxPer} taladros por retardo. Conviene dividir la voladura.`}</td></tr>` :
-      `<tr class="click ${r.k === S.sel ? 'sel' : ''}" data-k="${r.k}" tabindex="0"><td><b>${r.k}</b></td><td>${esc(r.rings[0].name)} → ${esc(r.rings[r.k - 1].name)}${$('#ver').value === '4' ? (r.rows && r.rows.some(x => !r.rings.find(q => q.name === x.ring && (q.dir === 'asc' || q.dir === 'desc'))) ? ' <span class="note">(zanja + abanicos, un solo disparo)</span>' : ' <span class="note">(solo la zanja)</span>') : ''}</td><td class="n">${r.n}</td><td class="n">${Math.round(r.kg).toLocaleString('es-PE')}</td><td class="n"><b class="${r.mic > c.limit ? 'warn' : ''}">${f1(r.mic)}</b></td><td class="n">hasta ${r.maxIn}</td><td class="n">${r.fan}</td><td>${r.k === recK ? '<span class="rec">Recomendada</span>' : ''}</td></tr>`).join('') +
+    S.results.map(r => r.fail ? `<tr><td>${r.num}</td><td>${esc(r.rings[0].name)} → ${esc(r.rings[r.k - 1].name)}${$('#ver').value === '4' ? (r.rows && r.rows.some(x => !r.rings.find(q => q.name === x.ring && (q.dir === 'asc' || q.dir === 'desc'))) ? ' <span class="note">(zanja + abanicos, un solo disparo)</span>' : ' <span class="note">(solo la zanja)</span>') : ''}</td><td class="n">${r.n}</td><td colspan="5" class="warn">${$('#ver').value === '4' && ['z', 'zm'].includes($('#zform').value) ? `No alcanzan los ${usable().length} tiempos para la zanja y las radiales en un solo disparo. Usa la forma "La fila del medio abre" o dispara las radiales aparte.` : modeVal() === 'croquis' ? `No alcanzan los retardos (${usable().length} tiempos) para este patrón. Usa PC y PL, baja los tiempos entre filas o divide la voladura.` : `No alcanzan los retardos (${usable().length} tiempos) sin juntar taladros cargados de más de ${$('#heavy').value} kg o más de ${c.maxPer} taladros por retardo. Conviene dividir la voladura.`}</td></tr>` :
+      `<tr class="click ${r.k === S.sel ? 'sel' : ''}" data-k="${r.k}" tabindex="0"><td><b>${r.num}</b></td><td>${esc(r.rings[0].name)} → ${esc(r.rings[r.k - 1].name)}${$('#ver').value === '4' ? (r.rows && r.rows.some(x => !r.rings.find(q => q.name === x.ring && (q.dir === 'asc' || q.dir === 'desc'))) ? ' <span class="note">(zanja + abanicos, un solo disparo)</span>' : ' <span class="note">(solo la zanja)</span>') : ''}</td><td class="n">${r.n}</td><td class="n">${Math.round(r.kg).toLocaleString('es-PE')}</td><td class="n"><b class="${r.mic > c.limit ? 'warn' : ''}">${f1(r.mic)}</b></td><td class="n">hasta ${r.maxIn}</td><td class="n">${r.fan}</td><td>${r.k === recK ? '<span class="rec">Recomendada</span>' : ''}</td></tr>`).join('') +
     `</tbody></table></div><p class="note">${ok.some(r => r.mic <= c.limit) ? `Recomendada: la opción que avanza más filas sin pasar de ${c.limit} kg por retardo.` : `Ninguna opción baja de ${c.limit} kg por retardo; se marca la primera, que es la de menor carga.`} Haz clic en una opción para ver su secuencia.${$('#ver').value === '4' ? ' <b>Zanja:</b> no aparecen opciones que corten la zanja porque se dispara completa. Para sacar los abanicos en un segundo disparo, quita las filas de la zanja y deja solo los abanicos.' : ''}</p>`;
   renderDetail();
 }
@@ -1349,7 +1350,7 @@ function renderDetail() {
   const r0 = ringById(R.rings[0].id);
   if (!$('#labor').dataset.touched) $('#labor').value = (r0 && r0.labor) || '';
   if (!$('#nivel').dataset.touched) $('#nivel').value = (r0 && r0.nivel) || '';
-  $('#optname').textContent = `${VER_TXT[$('#ver').value]} · Opción ${R.k}: ${R.rings[0].name} → ${R.rings[R.k - 1].name} · salida ${MODE_TXT[modeVal()]}`;
+  $('#optname').textContent = `${VER_TXT[$('#ver').value]} · Opción ${R.num}: ${R.rings[0].name} → ${R.rings[R.k - 1].name} · salida ${MODE_TXT[modeVal()]}`;
   $('#kpis').innerHTML = [[R.n, 'taladros'], [Math.round(R.kg).toLocaleString('es-PE') + ' kg', 'carga total'], [f1(R.mic) + ' kg', 'máx. por retardo'], [R.used, 'retardos usados'], [R.fan, 'faneles'], [(R.dur / 1000).toFixed(1) + ' s', 'duración']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
   let last = -1;
   $('#stab').innerHTML = `<thead><tr><th class="n">Retardo</th><th>Fila</th><th class="n">Taladro</th><th class="n">Long. perf. (m)</th><th class="n">Long. carg. (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Carga por retardo (kg)</th></tr></thead><tbody>` +
@@ -1404,7 +1405,7 @@ function legend(g, cv, R, ringRes, idx, k, r) {
   g.save(); g.fillStyle = '#fff'; g.fillRect(0, y0, cv.width, BAND * k);
   g.strokeStyle = '#111'; g.lineWidth = 0.8 * k; g.beginPath(); g.moveTo(14 * k, y0 + 2 * k); g.lineTo(cv.width - 14 * k, y0 + 2 * k); g.stroke();
   g.fillStyle = '#111'; g.font = `bold ${10 * k}px Helvetica, Arial`;
-  const t1 = `OPCIÓN ${R.k}: ${R.rings[0].name} → ${R.rings[R.k - 1].name}   ·   Fila ${idx + 1} de ${R.k}: ${ringRes.name}`;
+  const t1 = `OPCIÓN ${R.num}: ${R.rings[0].name} → ${R.rings[R.k - 1].name}   ·   Fila ${idx + 1} de ${R.k}: ${ringRes.name}`;
   g.fillText(t1, 18 * k, y);
   let x = 18 * k + g.measureText(t1).width + 24 * k;
   if (R.rows.some(q => q.d.tipo === 'EL')) {
@@ -1459,7 +1460,7 @@ function cargaPages(doc, R, PH) {
     { // fila de salida con flechas
       let x = M; const y0 = 54;
       const put = t => { doc.text(t, x, y0); x += doc.getTextWidth(t); };
-      put(`Opción ${R.k}:  `);
+      put(`Opción ${R.num}:  `);
       R.rings.forEach((r, i) => {
         put(r.name);
         if (i < R.rings.length - 1) {
@@ -1540,7 +1541,7 @@ const saveFile = async (filename, data) => {
 };
 const stamp = () => new Date().toISOString().slice(0, 10);
 function aoaSeq(R) {
-  const A = [[`Opción ${R.k}: ${R.rings[0].name} → ${R.rings[R.k - 1].name}`], [`Taladros: ${R.n} · Carga: ${f1(R.kg)} kg · Máx. por retardo: ${f1(R.mic)} kg · Faneles: ${R.fan}`], [],
+  const A = [[`Opción ${R.num}: ${R.rings[0].name} → ${R.rings[R.k - 1].name}`], [`Taladros: ${R.n} · Carga: ${f1(R.kg)} kg · Máx. por retardo: ${f1(R.mic)} kg · Faneles: ${R.fan}`], [],
     ['N° retardo', 'Fila', 'Taladro', 'Agregado', 'Long. perforada (m)', 'Inclinación (°)', 'Long. cargada (m)', 'Carga (kg)', 'Cebos', 'Tipo Fanel', 'N° serie', 'Etiqueta', 'Tiempo (ms)', 'Carga por retardo (kg)']];
   R.rows.forEach(r => A.push([r.slot + 1, r.ring, r.h, r.added ? 'Sí' : '', +f2(r.L), r.inc, +f2(r.Lc), +f1(r.kg), r.ceb, r.d.tipo, r.d.serie, nameD(r.d), r.d.ms, +f1(r.kgd)]));
   return A;
@@ -1593,14 +1594,14 @@ $('#xls').onclick = async () => {
   xHeader(ws, 4, ['Opción', 'Filas (orden de salida)', 'Taladros', 'Carga (kg)', 'Máx. por retardo (kg)', 'Faneles', 'Duración (ms)', ''], [9, 46, 10, 12, 14, 10, 12, 16]);
   const recK = (ok.filter(r => r.mic <= c.limit).pop() || ok[0] || {}).k;
   S.results.forEach((r, i) => {
-    if (r.fail) { const rw = xRow(ws, 5 + i, [r.k, r.rings.map(x => x.name).join(' → '), r.n, 'No alcanzan los retardos: dividir la voladura', '', '', '', ''], { left: [1, 3] }); ws.mergeCells(5 + i, 4, 5 + i, 8); rw.getCell(4).font = { name: 'Arial', size: 10, color: { argb: XC.pc } }; return; }
-    const rw = xRow(ws, 5 + i, [r.k, r.rings.map(x => x.name).join(' → '), r.n, +f1(r.kg), +f1(r.mic), r.fan, r.dur, r.k === recK ? 'RECOMENDADA' : ''], { left: [1], center: [0, 2, 5], fill: r.k === recK ? XC.ok : null, fmt: { 3: '#,##0.0', 4: '0.0', 6: '#,##0' }, bold: r.k === recK });
+    if (r.fail) { const rw = xRow(ws, 5 + i, [r.num, r.rings.map(x => x.name).join(' → '), r.n, 'No alcanzan los retardos: dividir la voladura', '', '', '', ''], { left: [1, 3] }); ws.mergeCells(5 + i, 4, 5 + i, 8); rw.getCell(4).font = { name: 'Arial', size: 10, color: { argb: XC.pc } }; return; }
+    const rw = xRow(ws, 5 + i, [r.num, r.rings.map(x => x.name).join(' → '), r.n, +f1(r.kg), +f1(r.mic), r.fan, r.dur, r.k === recK ? 'RECOMENDADA' : ''], { left: [1], center: [0, 2, 5], fill: r.k === recK ? XC.ok : null, fmt: { 3: '#,##0.0', 4: '0.0', 6: '#,##0' }, bold: r.k === recK });
     if (r.mic > c.limit) rw.getCell(5).font = { name: 'Arial', size: 10, bold: true, color: { argb: XC.pc } };
   });
   // Opciones
   ok.forEach(R => {
-    const w = wb.addWorksheet(`Opción ${R.k}`);
-    xTitle(w, `${titulo} · OPCIÓN ${R.k}`, `${R.rings.map(x => x.name).join(' → ')} (orden de salida) · Taladros: ${R.n} · Carga: ${f1(R.kg)} kg · Máx. por retardo: ${f1(R.mic)} kg · Faneles: ${R.fan}`, 12);
+    const w = wb.addWorksheet(`Opción ${R.num}`);
+    xTitle(w, `${titulo} · OPCIÓN ${R.num}`, `${R.rings.map(x => x.name).join(' → ')} (orden de salida) · Taladros: ${R.n} · Carga: ${f1(R.kg)} kg · Máx. por retardo: ${f1(R.mic)} kg · Faneles: ${R.fan}`, 12);
     xHeader(w, 4, ['Fila', 'Taladro', 'Retardo', 'Long. perf. (m)', 'Long. carg. (m)', 'Carga (kg)', 'Cebos', 'Fanel', 'Tiempo (ms)', 'Kg por retardo', 'Piso', 'Observación'], [9, 9, 9, 12, 12, 11, 8, 10, 12, 13, 7, 34]);
     let last = -1, ringIdx = -1, lastRing = null;
     R.rows.forEach((r, i) => { const first = r.slot !== last; last = r.slot; if (r.ring !== lastRing) { ringIdx++; lastRing = r.ring; }
@@ -1618,7 +1619,7 @@ $('#xls').onclick = async () => {
   // Conteo
   const wc = wb.addWorksheet('Cantidad de Faneles');
   xTitle(wc, titulo + ' · CANTIDAD DE FANELES (Und.)', 'Un fanel por cebo.', 3 + ok.length);
-  xHeader(wc, 4, ['Fanel', 'Serie', 'Tiempo (ms)', ...ok.map(r => `Opción ${r.k}`)], [10, 8, 12, ...ok.map(() => 12)]);
+  xHeader(wc, 4, ['Fanel', 'Serie', 'Tiempo (ms)', ...ok.map(r => `Opción ${r.num}`)], [10, 8, 12, ...ok.map(() => 12)]);
   const D = isEL() ? [] : usable();
   D.forEach((d, i) => { const rw = xRow(wc, 5 + i, [nameD(d), d.serie, d.ms, ...ok.map(r => r.rows.filter(x => x.d === d).reduce((a, x) => a + x.ceb, 0) || '')], { fmt: { 2: '#,##0' }, center: [1, ...ok.map((_, q) => 3 + q)] }); xFanel(rw.getCell(1), d); });
   const t0 = 5 + D.length;
@@ -1754,13 +1755,13 @@ $('#pdf').onclick = async () => {
     const PH = 595 + BAND, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, PH] });
     cargaPages(doc, R, PH);
     doc.addPage([842, PH], 'landscape');
-    planPage(doc, planLines(R), PH, 'SECUENCIA EN PLANTA' + ($('#labor').value ? ' - ' + $('#labor').value.toUpperCase() : '') + ($('#nivel').value ? ' - ' + $('#nivel').value.toUpperCase() : ''), `${VER_TXT[$('#ver').value]}  ·  Opción ${R.k}: ${R.rings.map(r => r.name).join(' > ')}  ·  arriba: cara libre  ·  máx. ${f1(R.mic)} kg por retardo`);
+    planPage(doc, planLines(R), PH, 'SECUENCIA EN PLANTA' + ($('#labor').value ? ' - ' + $('#labor').value.toUpperCase() : '') + ($('#nivel').value ? ' - ' + $('#nivel').value.toUpperCase() : ''), `${VER_TXT[$('#ver').value]}  ·  Opción ${R.num}: ${R.rings.map(r => r.name).join(' > ')}  ·  arriba: cara libre  ·  máx. ${f1(R.mic)} kg por retardo`);
     for (const [i, rr] of R.rings.entries()) {
       const cv = await sectionCanvas(R, rr, i, 2.2);
       doc.addPage([842, PH], 'landscape');
       doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 842, PH);
     }
-    await saveFile(`Campo_Opcion${R.k}_${R.rings[0].name.replace(/\s/g, '')}-${R.rings[R.k - 1].name.replace(/\s/g, '')}.pdf`, doc.output('arraybuffer'));
+    await saveFile(`Campo_Opcion${R.num}_${R.rings[0].name.replace(/\s/g, '')}-${R.rings[R.k - 1].name.replace(/\s/g, '')}.pdf`, doc.output('arraybuffer'));
   } finally { busy(false); }
 };
 
