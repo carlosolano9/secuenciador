@@ -1073,7 +1073,7 @@ async function loadPdf(file) {
     if (r.chargedLen && r.chargedKg && !r.holes.some(x => x.kgPlan != null)) kgm.push(r.chargedKg / r.chargedLen);
     S.rings.push({ id: ++uid, name: r.name || ('Pág. ' + p), labor: r.labor || laborFromName(file.name), nivel: r.nivel, file: F.id, fname: file.name, page: p, W: vp.width, H: vp.height, labels: r.labels,
       chargedLen: r.chargedLen, chargedKg: r.chargedKg, primersPlan: r.primersPlan,
-      holes: r.holes.map((x, i) => ({ ...x, Lc: lc[i], ceb: x.cebPlan ?? null, lx: r.labels && r.labels[x.h] ? r.labels[x.h].x : null, on: !(x.kgPlan != null && x.Lc === 0), added: false })) });
+      holes: r.holes.map((x, i) => ({ ...x, Lc: lc[i], ceb: x.cebPlan ?? null, lx: r.labels && r.labels[x.h] ? r.labels[x.h].x : null, on: !(lc[i] <= 0), added: false })) });
     F.n++;
   }
   if (kgm.length) { kgm.sort((a, b) => a - b); $('#factor').value = kgm[kgm.length >> 1].toFixed(3); }
