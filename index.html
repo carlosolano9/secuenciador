@@ -771,7 +771,7 @@ const Core = (() => {
     const holes = [];
     for (const l of lines) {
       const t = l.it.sort((a, b) => a.x - b.x).map(i => i.s.trim()).filter(Boolean);
-      const last = t[t.length - 1];
+      const last = t[2];
       const sm = /^([+-]?)(\d+(?:[.,]\d+)?)\s*°?\s*([LRID])?$/i.exec(last || '');
       if (t.length >= 3 && isInt(t[0]) && isDec(t[1]) && sm) {
         const h = +t[0], L = num(t[1]), inc = (sm[1] === '-' ? -1 : 1) * num(sm[2]);
