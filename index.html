@@ -110,7 +110,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
         <option value="largo" selected>Desde el más largo, luego vecino más largo y lado a lado</option>
         <option value="longitud">Desde el más largo, luego el que le sigue, al menor</option>
       </select></label>
-      <label class="f" id="echbox" style="display:none">Filas con cara libre lateral<select id="ech"><option value="1">Diagonal: cada fila 1 taladro atrás</option><option value="2" selected>Diagonal: cada fila 2 taladros atrás</option><option value="3">Diagonal: cada fila 3 taladros atrás</option><option value="z">Zanja por columnas: fila del medio, adelante, atrás</option></select></label>
+      <label class="f" id="echbox" style="display:none">Filas con cara libre lateral<select id="ech"><option value="1">Diagonal: cada fila 1 taladro atrás</option><option value="2" selected>Diagonal: cada fila 2 taladros atrás</option><option value="3">Diagonal: cada fila 3 taladros atrás</option><option value="z">Zanja: por columnas, fila del medio y luego los lados, uno por uno (si no alcanza, laterales juntos al final)</option><option value="zp">Zanja: por columnas, la fila del medio abre y los lados salen juntos</option></select></label>
       <label class="f" id="gapbox" style="display:none">Cada fila sale … tiempos después<input type="number" id="gap" value="2" min="1" max="6" step="1" style="width:5em"></label>
       <label class="f">Faneles a usar<select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC (periodo corto)</option><option value="PL">Solo PL (periodo largo)</option><option value="EL">Electrónico (tiempos programables)</option></select></label>
       <span id="elbox" style="display:none;gap:10px" class="row"><label class="f">Electrónico: ms entre retardos<input type="number" id="eldt" value="25" min="8" step="1" style="width:6em"></label><label class="f">ms extra entre filas<input type="number" id="elrow" value="0" min="0" step="5" style="width:6em"></label></span>
@@ -1003,13 +1003,36 @@ const Core = (() => {
     return { rows, used, mic: Math.max(...Object.values(per)) };
   }
 
+
+  // zanja (slot) de filas paralelas con cara libre lateral: por columnas desde la cara libre;
+  // en cada columna sale primero la fila del medio y luego las de los lados.
+  // mode 'uno': cada taladro en su retardo; si no alcanzan los tiempos, en las últimas columnas salen juntos los laterales (lados opuestos de la abertura).
+  // mode 'par': la fila del medio abre y los laterales salen juntos en el retardo siguiente.
+  function zanja(block, nDelays, factor, mode = 'uno') {
+    const nb = block.length, mid = (nb - 1) / 2;
+    const zo = block.map((b, bi) => bi).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
+    const ord = block.map(r => { const hs = [...r.holes]; if (hs.every(x => x.lx != null)) hs.sort((a, b) => (a.lx - b.lx) * (r.dir === 'desc' ? -1 : 1)); else if (r.dir === 'desc') hs.reverse(); return hs; });
+    const nc = Math.max(...ord.map(o => o.length)), cols = [];
+    for (let ci = 0; ci < nc; ci++) cols.push(zo.filter(bi => ord[bi][ci]).map(bi => ({ ring: block[bi].name, x: ord[bi][ci] })));
+    const colGroups = cols.map(cl => mode === 'par' ? [cl.slice(0, 1), cl.slice(1)].filter(g => g.length) : cl.map(m => [m]));
+    let total = colGroups.reduce((a, g) => a + g.length, 0);
+    for (let ci = nc - 1; ci >= 0 && total > nDelays; ci--) {
+      const g = colGroups[ci]; if (g.length < 3) continue;
+      const merged = [g[0], g.slice(1).flat()]; total -= g.length - merged.length; colGroups[ci] = merged;
+    }
+    if (total > nDelays) return null;
+    const rows = []; let s = 0, mic = 0;
+    colGroups.forEach(gs => gs.forEach(g => { let kg = 0; g.forEach(m => { rows.push({ ring: m.ring, slot: s, ...m.x, ring: m.ring }); kg += m.x.Lc * factor; }); mic = Math.max(mic, kg); s++; }));
+    return { rows, used: s, mic };
+  }
+
   function delaysFrom(table) { // table: [{tipo,serie,ms}] -> tiempos únicos ordenados, sin 0
     const seen = new Set(), out = [];
     [...table].filter(d => d.ms > 0).sort((a, b) => a.ms - b.ms || (a.tipo === 'PC' ? -1 : 1)).forEach(d => { if (!seen.has(d.ms)) { seen.add(d.ms); out.push(d); } });
     return out;
   }
   const elev = phi => Math.asin(Math.max(-1, Math.min(1, Math.sin(phi * Math.PI / 180)))) * 180 / Math.PI;
-  return { parsePage, sweep, estimateLc, ruleCebos, part, plan, croquis, croquisStarts, delaysFrom, elev };
+  return { parsePage, sweep, estimateLc, ruleCebos, part, plan, zanja, croquis, croquisStarts, delaysFrom, elev };
 })();
 
 
@@ -1145,7 +1168,7 @@ const ringById = id => S.rings.find(r => r.id === id);
 const ringKgm = r => (r.holes.some(x => x.kgPlan != null) && r.chargedKg > 0 && r.chargedLen > 0) ? r.chargedKg / r.chargedLen : cfg().factor;
 const VER_TXT = { 1: 'Versión 1 · optimizada fila por fila', 2: 'Versión 2 · optimizada + diagonal o zanja en filas con cara libre lateral', 3: 'Versión 3 · como el croquis TJ 135' };
 const modeVal = () => $('#ver').value === '3' ? 'croquis' : $('#mode').value;
-const echVal = () => $('#ver').value === '2' ? ($('#ech').value === 'z' ? 'z' : (+$('#ech').value || 2)) : 0;
+const echVal = () => $('#ver').value === '2' ? (($('#ech').value === 'z' || $('#ech').value === 'zp') ? $('#ech').value : (+$('#ech').value || 2)) : 0;
 const hasLx = r => r.holes.length && r.holes.every(x => x.lx != null);
 const edgeHole = r => { const hs = r.holes.filter(x => x.on); if (!hs.length) return null; if (hasLx(r)) return hs.reduce((b, x) => (r.dir === 'asc' ? x.lx < b.lx : x.lx > b.lx) ? x : b); return r.dir === 'asc' ? hs[0] : hs[hs.length - 1]; };
 const pisoMap = r => { const sw = Core.sweep(r.holes), lim = +$('#pisoang').value, m = {}; r.holes.forEach((x, i) => m[x.h] = x.piso ?? ((sw.geo ? Core.elev(sw.phi[i]) : sw.phi[i]) <= lim)); return m; };
@@ -1214,8 +1237,20 @@ function compute() {
   for (let k = 1; k <= rings.length; k++) {
     const sub = rings.slice(0, k), n = sub.reduce((a, r) => a + r.holes.length, 0);
     const latR = r => r && (r.dir === 'asc' || r.dir === 'desc');
-    if (echVal() === 'z' && k < rings.length && latR(rings[k - 1]) && latR(rings[k])) continue; // la zanja (slot) se dispara completa, nunca en partes
-    const p = modeVal() === 'croquis' ? Core.croquis(sub, D.length, c.factor, Math.max(1, +$('#gap').value || 2)) : n <= D.length * c.maxPer ? Core.plan(sub, D.length, c.factor, c.maxPer, modeVal(), (+$('#heavy').value > 0 ? +$('#heavy').value : Infinity), echVal()) : null;
+    if ((echVal() === 'z' || echVal() === 'zp') && k < rings.length && latR(rings[k - 1]) && latR(rings[k])) continue; // la zanja (slot) se dispara completa, nunca en partes
+    const latS = r => r && (r.dir === 'asc' || r.dir === 'desc'), zm = echVal();
+    let p;
+    if ((zm === 'z' || zm === 'zp') && latS(sub[0]) && modeVal() !== 'croquis') {
+      let j = 0; while (j < sub.length && latS(sub[j])) j++;
+      const z = Core.zanja(sub.slice(0, j), D.length, c.factor, zm === 'zp' ? 'par' : 'uno');
+      if (!z) p = null;
+      else if (j === sub.length) p = z;
+      else {
+        const rest = sub.slice(j), nr = rest.reduce((a, r) => a + r.holes.length, 0), left = D.length - z.used;
+        const q = left > 0 && nr <= left * c.maxPer ? Core.plan(rest, left, c.factor, c.maxPer, modeVal(), (+$('#heavy').value > 0 ? +$('#heavy').value : Infinity), 0) : null;
+        if (!q) p = null; else { q.rows.forEach(r => r.slot += z.used); p = { rows: [...z.rows, ...q.rows], used: z.used + q.used, mic: Math.max(z.mic, q.mic) }; }
+      }
+    } else p = modeVal() === 'croquis' ? Core.croquis(sub, D.length, c.factor, Math.max(1, +$('#gap').value || 2)) : n <= D.length * c.maxPer ? Core.plan(sub, D.length, c.factor, c.maxPer, modeVal(), (+$('#heavy').value > 0 ? +$('#heavy').value : Infinity), echVal()) : null;
     if (!p) { res.push({ k, rings: sub, n, fail: true }); continue; }
     p.rows.forEach(r => { r.d = D[r.slot]; r.kg = r.Lc * c.factor; r.Lc = r.LcR; });
     if (isEL() && modeVal() === 'croquis') { // electrónico: los taladros que el croquis pone juntos salen uno tras otro dentro de su ventana
