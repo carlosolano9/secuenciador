@@ -102,7 +102,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="row" style="margin-bottom:10px">
       <label class="f">Versión de secuencia<select id="ver">
         <option value="1">Versión 1 · Optimizada fila por fila</option>
-        <option value="2">Versión 2 · Optimizada + diagonal en filas con cara libre lateral</option>
+        <option value="2">Versión 2 · Optimizada + diagonal o zanja en filas con cara libre lateral</option>
         <option value="3">Versión 3 · Como el croquis TJ 135 (varios inicios, filas escalonadas)</option>
       </select></label>
       <label class="f" id="modebox">Orden dentro de cada fila<select id="mode">
@@ -110,7 +110,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
         <option value="largo" selected>Desde el más largo, luego vecino más largo y lado a lado</option>
         <option value="longitud">Desde el más largo, luego el que le sigue, al menor</option>
       </select></label>
-      <label class="f" id="echbox" style="display:none">Diagonal: cada fila<select id="ech"><option value="1">1 taladro atrás</option><option value="2" selected>2 taladros atrás</option><option value="3">3 taladros atrás</option></select></label>
+      <label class="f" id="echbox" style="display:none">Filas con cara libre lateral<select id="ech"><option value="1">Diagonal: cada fila 1 taladro atrás</option><option value="2" selected>Diagonal: cada fila 2 taladros atrás</option><option value="3">Diagonal: cada fila 3 taladros atrás</option><option value="z">Zanja por columnas: fila del medio, adelante, atrás</option></select></label>
       <label class="f" id="gapbox" style="display:none">Cada fila sale … tiempos después<input type="number" id="gap" value="2" min="1" max="6" step="1" style="width:5em"></label>
       <label class="f">Faneles a usar<select id="ftype"><option value="ambos">PC y PL</option><option value="PC">Solo PC (periodo corto)</option><option value="PL">Solo PL (periodo largo)</option><option value="EL">Electrónico (tiempos programables)</option></select></label>
       <span id="elbox" style="display:none;gap:10px" class="row"><label class="f">Electrónico: ms entre retardos<input type="number" id="eldt" value="25" min="8" step="1" style="width:6em"></label><label class="f">ms extra entre filas<input type="number" id="elrow" value="0" min="0" step="5" style="width:6em"></label></span>
@@ -928,13 +928,16 @@ const Core = (() => {
       return { ...r, holes: r.holes.map((x, i) => ({ ...x, phi: sw.phi[i], rank: x.piso ? 1e6 - elev(sw.phi[i]) + i * 1e-4 : rank[i] })) };
     });
     // filas seguidas con cara libre lateral: salen en diagonal (escalonado), cada fila 'ech' posiciones después de la anterior
-    if (ech > 0) {
+    if (ech === 'z' || ech > 0) {
       const lat = r => r.dir === 'asc' || r.dir === 'desc', out = [];
       for (let i = 0; i < rings.length;) {
         if (lat(rings[i])) {
           let j = i; const blk = []; while (j < rings.length && lat(rings[j])) blk.push(rings[j++]);
           if (blk.length > 1) {
-            out.push({ name: blk.map(b => b.name).join(' + '), holes: blk.flatMap((b, bi) => [...b.holes].sort((a, c) => a.rank - c.rank).map((x, k) => ({ ...x, ring: b.name, rank: x.piso ? 2e6 + bi * 1e3 + x.rank / 1e6 : k + ech * bi + bi * 1e-3 }))) });
+            // zanja: por columnas; en cada columna sale primero la fila del medio, luego la de adelante y la de atrás
+            const nb = blk.length, mid = (nb - 1) / 2;
+            const zo = blk.map((b, bi) => bi).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b), zr = []; zo.forEach((bi, j) => zr[bi] = j);
+            out.push({ name: blk.map(b => b.name).join(' + '), holes: blk.flatMap((b, bi) => [...b.holes].sort((a, c) => a.rank - c.rank).map((x, k) => ({ ...x, ring: b.name, rank: x.piso ? 2e6 + bi * 1e3 + x.rank / 1e6 : ech === 'z' ? k * nb + zr[bi] : k + ech * bi + bi * 1e-3 }))) });
             i = j; continue;
           }
         }
@@ -1140,9 +1143,9 @@ const cebOf = (x, c) => c.mode === 'Manual' && x.ceb != null ? x.ceb : x.cebPlan
 const ringById = id => S.rings.find(r => r.id === id);
 // kg por metro propio de la fila cuando el diseño trae la carga por taladro (tabla resumen); si no, el factor general
 const ringKgm = r => (r.holes.some(x => x.kgPlan != null) && r.chargedKg > 0 && r.chargedLen > 0) ? r.chargedKg / r.chargedLen : cfg().factor;
-const VER_TXT = { 1: 'Versión 1 · optimizada fila por fila', 2: 'Versión 2 · optimizada + diagonal en filas con cara libre lateral', 3: 'Versión 3 · como el croquis TJ 135' };
+const VER_TXT = { 1: 'Versión 1 · optimizada fila por fila', 2: 'Versión 2 · optimizada + diagonal o zanja en filas con cara libre lateral', 3: 'Versión 3 · como el croquis TJ 135' };
 const modeVal = () => $('#ver').value === '3' ? 'croquis' : $('#mode').value;
-const echVal = () => $('#ver').value === '2' ? (+$('#ech').value || 2) : 0;
+const echVal = () => $('#ver').value === '2' ? ($('#ech').value === 'z' ? 'z' : (+$('#ech').value || 2)) : 0;
 const hasLx = r => r.holes.length && r.holes.every(x => x.lx != null);
 const edgeHole = r => { const hs = r.holes.filter(x => x.on); if (!hs.length) return null; if (hasLx(r)) return hs.reduce((b, x) => (r.dir === 'asc' ? x.lx < b.lx : x.lx > b.lx) ? x : b); return r.dir === 'asc' ? hs[0] : hs[hs.length - 1]; };
 const pisoMap = r => { const sw = Core.sweep(r.holes), lim = +$('#pisoang').value, m = {}; r.holes.forEach((x, i) => m[x.h] = x.piso ?? ((sw.geo ? Core.elev(sw.phi[i]) : sw.phi[i]) <= lim)); return m; };
