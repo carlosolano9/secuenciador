@@ -1515,7 +1515,7 @@ function cargaPages(doc, R, PH) {
     if (v.d.tipo === 'PL') { doc.setFillColor(255, 212, 0); doc.rect(cx, cy - 8.5, 40, 11, 'F'); doc.setTextColor(17); } else doc.setTextColor(212, 0, 0);
     doc.text(nameD(v.d), cx + 3, cy);
     doc.setTextColor(17); doc.setFont('helvetica', 'normal');
-    doc.setFont('helvetica', 'bold'); doc.text(`${v.fan} Und.`, cx + 160, cy, { align: 'right' });
+    doc.setFont('helvetica', 'bold'); doc.text(`${v.fan} Und.`, cx + 78, cy, { align: 'right' });
   });
   y += per * rowH + 8;
   const pc = C.filter(v => v.d.tipo === 'PC').reduce((a, v) => a + v.fan, 0), pl = C.filter(v => v.d.tipo === 'PL').reduce((a, v) => a + v.fan, 0);
