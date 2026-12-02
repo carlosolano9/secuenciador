@@ -88,6 +88,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 #vsecs .chip{font-size:13px;padding:2px 9px;cursor:pointer;user-select:none}
 #vsecs .chip.off{opacity:.45;text-decoration:line-through}
 #vsecs .chip.slot{border-style:dashed;cursor:default}
+.vdel{gap:5px;margin-top:6px}.vdel .chip{cursor:pointer;user-select:none;font-size:13px;padding:2px 8px;display:inline-flex;gap:5px;align-items:baseline;border-radius:4px;font-weight:700}
+.vdel .chip small{font-weight:400;color:var(--soft);font-size:11.5px}
+.vdel .chip.pc{color:#d40000;border-color:#d40000}.vdel .chip.pl{background:#ffd400;color:#111;border-color:#b89a00}.vdel .chip.pl small{color:#5a4b00}
+.vdel .chip.off{background:transparent;color:var(--soft);border-color:var(--line);text-decoration:line-through;font-weight:400}
+.vdel .chip.used{box-shadow:0 0 0 2px var(--ink)}
+.vdel .brk{flex-basis:100%;height:0}
 </style>
 </head>
 <body>
@@ -260,8 +266,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <label class="f">… hasta la sección N°<input type="number" id="vnf" value="8" min="0" step="1"></label>
       <label class="f">Después, entre secciones (ms)<input type="number" id="vgr2" value="200" min="25" step="25"></label>
       <label class="f">Primer tiempo (ms)<input type="number" id="vt0" value="100" min="25" step="25"></label>
-      <label class="f">Faneles<select id="vft"><option value="ambos">MS y LP</option><option value="PC">Solo MS</option><option value="PL">Solo LP</option></select></label>
       <label class="f">Secciones por disparo<select id="vmax"><option value="0">Las máximas que entren</option></select></label>
+    </div>
+    <div style="margin-top:12px">
+      <div class="row" style="gap:8px;align-items:baseline"><b style="font-size:15px">Retardos que se usan</b><span class="note">clic para quitar o volver a poner un retardo · borde negro: los que usa el disparo elegido</span>
+        <span style="flex:1"></span><button type="button" class="ghost mini" data-vd="all">Todos</button><button type="button" class="ghost mini" data-vd="PC">Solo MS</button><button type="button" class="ghost mini" data-vd="PL">Solo LP</button><button type="button" class="ghost mini" data-vd="none">Ninguno</button></div>
+      <div class="chips vdel" id="vdel"></div>
     </div>
     <p class="note" id="vrule">Cada taladro lleva su propio número de fanel (no se repite en el disparo). Los tiempos son mínimos: si la serie no tiene ese tiempo exacto se usa el siguiente.</p>
     <div id="vsecs"></div>
@@ -1845,7 +1855,7 @@ $('#pdf').onclick = async () => {
 };
 
 /* ================= VETAS (taladros paralelos por sección) ================= */
-const V = { name: '', secs: [], named: true, first: 1, last: 1, blasts: [], sel: 0, labor: '', nivel: '' };
+const V = { delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d })), name: '', secs: [], named: true, first: 1, last: 1, blasts: [], sel: 0, labor: '', nivel: '' };
 function setMode(m) {
   document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $('#mCuerpo').hidden = m !== 'cuerpo'; $('#mVeta').hidden = m !== 'veta';
@@ -1926,7 +1936,7 @@ function vStartOpts() {
 }
 ['#vpre', '#vfirst', '#vstep'].forEach(id => $(id).addEventListener('input', () => { const v = $('#vstart').value; vName(); vStartOpts(); $('#vstart').value = v; vCompute(); }));
 $('#vdir').onchange = () => { vStartOpts(); vCompute(); };
-['#vstart', '#vhord', '#vpiso', '#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0', '#vft', '#vmax'].forEach(id => $(id).addEventListener('change', () => { if (id !== '#vmax') V.sel = 0; vCompute(id === '#vmax'); }));
+['#vstart', '#vhord', '#vpiso', '#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0', '#vmax'].forEach(id => $(id).addEventListener('change', () => { if (id !== '#vmax') V.sel = 0; vCompute(id === '#vmax'); }));
 ['#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0'].forEach(id => $(id).addEventListener('input', () => vCompute()));
 
 
@@ -1943,7 +1953,16 @@ function vHoleOrder(s, ord) {
   if (ord === 'techo') return tag.reverse();
   const byH = tag.sort((a, b) => a.h - b.h); return ord === 'desc' ? byH.reverse() : byH;
 }
-const vDelays = () => { const t = $('#vft').value; return Core.delaysFrom(S.delays.filter(d => d.use && d.ms > 0 && (t === 'ambos' || d.tipo === t))); };
+const vDelays = () => Core.delaysFrom(V.delays.filter(d => d.use));
+try { const sv = JSON.parse(localStorage.getItem('sv-vdel') || 'null'); if (Array.isArray(sv)) V.delays.forEach(d => d.use = sv.includes(d.tipo + d.serie)); } catch (e) {}
+const vSaveDel = () => { try { localStorage.setItem('sv-vdel', JSON.stringify(V.delays.filter(d => d.use).map(d => d.tipo + d.serie))); } catch (e) {} };
+function vRenderDel() {
+  const used = new Set((V.blasts[V.sel] ? V.blasts[V.sel].rows : []).map(r => r.d.tipo + r.d.serie));
+  $('#vdel').innerHTML = V.delays.map((d, i) => (i && d.tipo !== V.delays[i - 1].tipo ? '<span class="brk"></span>' : '') +
+    `<span class="chip ${d.tipo === 'PC' ? 'pc' : 'pl'}${d.use ? '' : ' off'}${used.has(d.tipo + d.serie) ? ' used' : ''}" data-i="${i}" title="${d.use ? 'Clic para no usarlo' : 'Clic para usarlo'}">${nameD(d)}<small>${d.ms.toLocaleString('es-PE')}</small></span>`).join('');
+  $('#vdel').querySelectorAll('.chip').forEach(c => c.onclick = () => { const d = V.delays[+c.dataset.i]; d.use = !d.use; vSaveDel(); V.sel = 0; vCompute(); });
+}
+document.querySelectorAll('[data-vd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.vd; V.delays.forEach(d => d.use = k === 'all' || d.tipo === k); vSaveDel(); V.sel = 0; vCompute(); });
 const vP = () => ({ t0: Math.max(1, +$('#vt0').value || 100), gh: Math.max(0, +$('#vgh').value || 0), g1: Math.max(0, +$('#vgr1').value || 0), nf: Math.max(0, +$('#vnf').value || 0), g2: Math.max(0, +$('#vgr2').value || 0), ord: $('#vhord').value });
 // asigna a cada taladro el primer fanel libre que cumpla el tiempo mínimo; null si no alcanzan
 function vFit(secs, D, P) {
@@ -1963,6 +1982,7 @@ function vFit(secs, D, P) {
 }
 function vCompute(keepSel) {
   const box = $('#vblasts');
+  vRenderDel();
   if (!V.secs.length) { box.innerHTML = '<div class="empty">Carga el diseño de la veta.</div>'; $('#vp4').hidden = true; return; }
   const D = vDelays(), P = vP(), c = cfg(), fac = c.factor;
   const all = vOrder(), st = +$('#vstart').value || 0;
@@ -1995,6 +2015,7 @@ function vCompute(keepSel) {
     if (ex) { const der = pisoDer(ex), lat = vLateral(ex), pz = der ? lat[lat.length - 1] : lat[0];
       $('#vpisonote').textContent = ($('#vpiso').value === 'auto' ? (ex.incTxt ? `Inclinación ${ex.incTxt}: ` : 'Sin inclinación con lado (R/L) en el plano: ') : '') + `la caja piso queda al lado ${der ? 'derecho' : 'izquierdo'} de la vista en sección (en ${ex.name} es el taladro ${pz.h}). Si no es así, elígelo a mano.`; } }
   $('#vrule').innerHTML = `Cada taladro lleva su propio número de fanel (no se repite en el disparo): con estos tiempos entran <b>${maxHoles(D, P)} taladros</b> como máximo por disparo. Los tiempos son mínimos: si la serie no tiene ese tiempo exacto se usa el siguiente (en LP los saltos son de 500–600 ms).`;
+  if (!D.length) err = 'Elige al menos un retardo.';
   if (!blasts.length) { box.innerHTML = `<div class="empty">${esc(err || 'No hay secciones para disparar.')}</div>`; $('#vp4').hidden = true; return; }
   if (!keepSel || V.sel >= blasts.length) V.sel = Math.min(V.sel, blasts.length - 1);
   box.innerHTML = (err ? `<p class="warn">${esc(err)}</p>` : '') + `<div class="scroll"><table><thead><tr><th>Disparo</th><th>Secciones</th><th class="n">N° secc.</th><th class="n">Taladros</th><th>Primer fanel</th><th>Último fanel</th><th class="n">Faneles</th><th class="n">Máx. kg por retardo</th></tr></thead><tbody>${
@@ -2002,6 +2023,7 @@ function vCompute(keepSel) {
     <p class="note">Cada disparo usa la cara libre que deja el anterior y vuelve a empezar desde ${esc(nameD(blasts[0].rows[0].d))}. Clic en un disparo para ver su secuencia.</p>`;
   box.querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { V.sel = +tr.dataset.k; vCompute(true); });
   vRender();
+  vRenderDel();
 }
 function maxHoles(D, P) { let n = 0, prev = null, k = 0; for (;;) { const need = prev == null ? P.t0 : prev + P.gh; while (k < D.length && D[k].ms < need) k++; if (k >= D.length) return n; prev = D[k++].ms; n++; } }
 function vTitle(b) { return [($('#vlabor').value || '').trim(), ($('#vnivel').value || '').trim()].filter(Boolean).join(' - ').toUpperCase(); }
@@ -2146,7 +2168,7 @@ function vSummary(doc) {
   doc.text(['SECUENCIAMIENTO DE VETA', T].filter(Boolean).join(' - '), M, 38);
   const P = vP();
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-  doc.text(`${V.blasts.length} disparos · tiempos mínimos: ${P.gh} ms entre taladros de la misma sección, ${P.g1} ms entre secciones hasta la ${P.nf}ª y luego ${P.g2} ms · Fanel ${$('#vft').selectedOptions[0].text} · un fanel distinto por taladro`, M, 56);
+  doc.text(`${V.blasts.length} disparos · tiempos mínimos: ${P.gh} ms entre taladros de la misma sección, ${P.g1} ms entre secciones hasta la ${P.nf}ª y luego ${P.g2} ms · retardos: ${(() => { const u = V.delays.filter(d => d.use); const n = V.delays.filter(d => !d.use); return !n.length ? 'todos los MS y LP' : n.length <= u.length ? 'todos menos ' + n.map(nameD).join(', ') : u.map(nameD).join(', '); })()} · un fanel distinto por taladro`, M, 56);
   const cols = [['Disparo', 50, 'r'], ['Secciones', 120, 'l'], ['N° secciones', 70, 'r'], ['Taladros', 60, 'r'], ['Primer fanel', 80, 'c'], ['Último fanel', 80, 'c'], ['Último (ms)', 70, 'r'], ['Faneles', 60, 'r'], ['Carga (kg)', 66, 'r'], ['Máx. kg por retardo', 96, 'r']];
   let x = M, y = 82;
   doc.setFillColor(31, 78, 120); doc.rect(M, y - 9.5, cols.reduce((a, q) => a + q[1], 0), 14, 'F');
@@ -2177,6 +2199,7 @@ async function vPdf(all) {
 $('#vpdf1').onclick = () => vPdf(false);
 $('#vpdfall').onclick = () => vPdf(true);
 ['#vlabor', '#vnivel'].forEach(id => $(id).addEventListener('input', () => {}));
+vRenderDel();
 window.SV.V = V; window.SV.vCompute = vCompute; window.SV.vPdf = vPdf;
 
 renderDelays(); renderPick(); recompute();
