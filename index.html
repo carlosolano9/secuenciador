@@ -260,14 +260,18 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <label class="f">Caja piso en la vista en sección<select id="vpiso"><option value="auto">Automático (por la inclinación)</option><option value="der">Lado derecho</option><option value="izq">Lado izquierdo</option></select></label>
       <span class="note" id="vpisonote" style="align-self:flex-end;flex-basis:100%"></span>
     </div>
-    <div class="row" style="margin-top:10px">
-      <label class="f">Entre taladros de la misma sección (ms)<input type="number" id="vgh" value="100" min="25" step="25"></label>
+    <h3 style="margin:16px 0 6px;font-size:16px">Tiempos: elige una de las 3 recomendaciones</h3>
+    <div class="scroll" id="vrec"><p class="note">Carga el diseño para ver las recomendaciones.</p></div>
+    <details style="margin-top:8px"><summary>Cambiar los tiempos a mano</summary>
+    <div class="row" style="margin-top:6px">
+      <label class="f">Entre taladros de la misma sección (ms)<input type="number" id="vgh" value="50" min="25" step="25"></label>
       <label class="f">Entre secciones (ms)<input type="number" id="vgr1" value="100" min="25" step="25"></label>
       <label class="f">… hasta la sección N°<input type="number" id="vnf" value="8" min="0" step="1"></label>
       <label class="f">Después, entre secciones (ms)<input type="number" id="vgr2" value="200" min="25" step="25"></label>
       <label class="f">Primer tiempo (ms)<input type="number" id="vt0" value="25" min="25" step="25"></label>
       <label class="f">Secciones por disparo<select id="vmax"><option value="0">Las máximas que entren</option></select></label>
     </div>
+    </details>
     <div style="margin-top:12px">
       <div class="row" style="gap:8px;align-items:baseline"><b style="font-size:15px">Retardos que se usan</b><span class="note">clic para quitar o volver a poner un retardo · borde negro: los que usa el disparo elegido</span>
         <span style="flex:1"></span><button type="button" class="ghost mini" data-vd="all">Todos</button><button type="button" class="ghost mini" data-vd="PC">Solo MS</button><button type="button" class="ghost mini" data-vd="PL">Solo LP</button><button type="button" class="ghost mini" data-vd="none">Ninguno</button></div>
@@ -1917,7 +1921,7 @@ async function vLoad(file) {
     V.hasSlot = si >= 0;
     $('#vdir').innerHTML = V.hasSlot ? '<option value="1">Alejándose del slot</option><option value="-1">Hacia el slot (al revés)</option>' : '<option value="1">Como vienen las páginas</option><option value="-1">Al revés</option>';
     $('#vdir').value = '1';
-    vStartOpts();
+    vStartOpts(); V.autoRec = true; V.sel = 0;
     const ns = secs.filter(s => s.slot).length;
     $('#vfiles').innerHTML = `<span class="chip">${esc(file.name)} · ${secs.length - ns} secciones${ns ? ` · slot ${secs.filter(s => s.slot).map(s => esc(s.name)).join(', ')} no se carga` : ''}</span>`;
     vCompute();
@@ -1980,6 +1984,44 @@ function vFit(secs, D, P) {
   }
   return rows;
 }
+
+function vBuild(list, D, P, maxS) {
+  const blasts = []; let i = 0, err = '';
+  while (i < list.length) {
+    let j = i + 1, best = null;
+    while (j <= list.length && (!maxS || j - i <= maxS)) { const r = vFit(list.slice(i, j), D, P); if (!r) break; best = { secs: list.slice(i, j), rows: r }; j++; }
+    if (!best) { err = `La sección ${list[i].name} (${list[i].holes.length} taladros) no entra con estos tiempos.`; break; }
+    blasts.push(best); i += best.secs.length;
+  }
+  return { blasts, err };
+}
+// 3 recomendaciones: 50, 75 y 100 ms entre taladros; 100 ms entre secciones (200 desde la 9ª); el primer tiempo que deja más secciones
+const VREC = [50, 75, 100];
+function vRecs(list, D, P) {
+  const starts = D.filter(d => d.ms <= 100).map(d => d.ms);
+  return VREC.map((gh, k) => {
+    let best = null;
+    for (const t0 of starts) {
+      const Q = { ...P, gh, g1: 100, nf: 8, g2: 200, t0 }, r = vBuild(list, D, Q, 0);
+      if (r.err || !r.blasts.length) continue;
+      const sc = [-r.blasts.length, r.blasts[0].secs.length, gh >= 100 ? (t0 === gh ? 1 : 0) : -t0];
+      if (!best || sc[0] > best.sc[0] || (sc[0] === best.sc[0] && (sc[1] > best.sc[1] || (sc[1] === best.sc[1] && sc[2] > best.sc[2])))) best = { k, gh, t0, sc, r, d0: D.find(d => d.ms === t0) };
+    }
+    return best;
+  }).filter(Boolean);
+}
+const vRecName = () => { const P = vP(), i = (V.recs || []).findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === 100 && P.nf === 8 && P.g2 === 200); return i < 0 ? 'Tiempos personalizados' : 'Opción ' + (i + 1); };
+function vApplyRec(rc) { $('#vgh').value = rc.gh; $('#vt0').value = rc.t0; $('#vgr1').value = 100; $('#vnf').value = 8; $('#vgr2').value = 200; }
+function vRecRender(list, D, P) {
+  const R = vRecs(list, D, P); V.recs = R;
+  if (V.autoRec && R.length) { V.autoRec = false; vApplyRec(R[0]); vCompute(); return true; }
+  const cur = R.findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === 100 && P.nf === 8 && P.g2 === 200);
+  const nS = list.length;
+  $('#vrec').innerHTML = !R.length ? '' : `<table><thead><tr><th>Recomendación</th><th class="n">Entre taladros</th><th class="n">Entre secciones</th><th>Empezar en</th><th class="n">Disparos</th><th class="n">Secciones en el 1° disparo</th><th class="n">Secciones por disparo (prom.)</th><th></th></tr></thead><tbody>${
+    R.map((rc, i) => `<tr class="click${i === cur ? ' sel' : ''}" data-r="${i}"><td><b>Opción ${i + 1}</b>${i === 0 ? ' <span class="rec">recomendada</span>' : ''}</td><td class="n">${rc.gh} ms</td><td class="n">100 ms*</td><td>${tagD(rc.d0)} ${rc.t0} ms</td><td class="n">${rc.r.blasts.length}</td><td class="n">${rc.r.blasts[0].secs.length}</td><td class="n">${f1(nS / rc.r.blasts.length)}</td><td>${i === cur ? '<b>en uso</b>' : '<button type="button" class="ghost mini">Usar</button>'}</td></tr>`).join('')}</tbody></table>
+    <p class="note" style="margin:4px 0 0">* 100 ms entre secciones hasta la 8ª y 200 ms después. Para cada opción se probó empezar en cada MS hasta 100 ms y se dejó el que da menos disparos.${cur < 0 ? ' <b>Ahora estás usando tiempos personalizados.</b>' : ''}</p>`;
+  $('#vrec').querySelectorAll('tr[data-r]').forEach(tr => tr.onclick = () => { vApplyRec(R[+tr.dataset.r]); V.sel = 0; vCompute(); });
+}
 function vCompute(keepSel) {
   const box = $('#vblasts');
   vRenderDel();
@@ -1994,13 +2036,8 @@ function vCompute(keepSel) {
   $('#vsecs').querySelectorAll('.chip[data-p]').forEach(ch => ch.onclick = () => { const s = V.secs.find(q => q.page === +ch.dataset.p); s.on = !s.on; vCompute(true); });
   const list = all.slice(st).filter(s => s.on && s.holes.length);
   const maxS = +$('#vmax').value || 0;
-  const blasts = []; let i = 0, err = '';
-  while (i < list.length) {
-    let j = i + 1, best = null;
-    while (j <= list.length && (!maxS || j - i <= maxS)) { const r = vFit(list.slice(i, j), D, P); if (!r) break; best = { secs: list.slice(i, j), rows: r }; j++; }
-    if (!best) { err = `La sección ${list[i].name} (${list[i].holes.length} taladros) no entra con estos tiempos.`; break; }
-    blasts.push(best); i += best.secs.length;
-  }
+  let { blasts, err } = vBuild(list, D, P, maxS);
+  if (vRecRender(list, D, P)) return;
   blasts.forEach((b, n) => {
     b.num = n + 1; b.rows.forEach(r => { r.kg = r.Lc * fac; r.ceb = Core.ruleCebos(r.L, r.Lc, c.rule); });
     b.n = b.rows.length; b.fan = b.rows.reduce((a, r) => a + r.ceb, 0); b.kg = b.rows.reduce((a, r) => a + r.kg, 0);
@@ -2115,7 +2152,7 @@ function vPages(doc, b, first) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
     doc.text(`Secciones ${b.secs[0].name} a ${b.secs[b.secs.length - 1].name} (${b.secs.length})   ·   Taladros: ${b.n}, cada uno con su propio fanel   ·   Carga total: ${f1(b.kg)} kg   ·   Máx. por retardo: ${f1(b.mic)} kg   ·   Faneles: ${b.fan}   ·   Factor: ${c.factor} kg/m`, M, 54);
     const P = vP();
-    doc.text(`${P.ord === 'piso' ? 'Cada sección: primero caja piso, al final caja techo · ' : P.ord === 'techo' ? 'Cada sección: primero caja techo · ' : ''}Tiempos mínimos: ${P.gh} ms entre taladros de la misma sección · ${P.g1} ms entre secciones hasta la ${P.nf}ª · luego ${P.g2} ms`, M, 67);
+    doc.text(`${P.ord === 'piso' ? 'Cada sección: primero caja piso, al final caja techo · ' : P.ord === 'techo' ? 'Cada sección: primero caja techo · ' : ''}${vRecName()}: ${P.gh} ms entre taladros de la misma sección · ${P.g1} ms entre secciones hasta la ${P.nf}ª · luego ${P.g2} ms`, M, 67);
     doc.text(`Cara libre: ${b.num === 1 && V.hasSlot ? 'slot (no se carga)' : 'la que deja el disparo ' + (b.num - 1)}`, M, 80);
     let x = M, y = 96;
     doc.setFillColor(31, 78, 120); doc.rect(M, y - 9.5, cols.reduce((a, q) => a + q[1], 0), 14, 'F');
@@ -2168,7 +2205,7 @@ function vSummary(doc) {
   doc.text(['SECUENCIAMIENTO DE VETA', T].filter(Boolean).join(' - '), M, 38);
   const P = vP();
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-  doc.text(`${V.blasts.length} disparos · tiempos mínimos: ${P.gh} ms entre taladros de la misma sección, ${P.g1} ms entre secciones hasta la ${P.nf}ª y luego ${P.g2} ms · retardos: ${(() => { const u = V.delays.filter(d => d.use); const n = V.delays.filter(d => !d.use); return !n.length ? 'todos los MS y LP' : n.length <= u.length ? 'todos menos ' + n.map(nameD).join(', ') : u.map(nameD).join(', '); })()} · un fanel distinto por taladro`, M, 56);
+  doc.text(`${vRecName()} · ${V.blasts.length} disparos · tiempos mínimos: ${P.gh} ms entre taladros de la misma sección, ${P.g1} ms entre secciones hasta la ${P.nf}ª y luego ${P.g2} ms · retardos: ${(() => { const u = V.delays.filter(d => d.use); const n = V.delays.filter(d => !d.use); return !n.length ? 'todos los MS y LP' : n.length <= u.length ? 'todos menos ' + n.map(nameD).join(', ') : u.map(nameD).join(', '); })()} · un fanel distinto por taladro`, M, 56);
   const cols = [['Disparo', 50, 'r'], ['Secciones', 120, 'l'], ['N° secciones', 70, 'r'], ['Taladros', 60, 'r'], ['Primer fanel', 80, 'c'], ['Último fanel', 80, 'c'], ['Último (ms)', 70, 'r'], ['Faneles', 60, 'r'], ['Carga (kg)', 66, 'r'], ['Máx. kg por retardo', 96, 'r']];
   let x = M, y = 82;
   doc.setFillColor(31, 78, 120); doc.rect(M, y - 9.5, cols.reduce((a, q) => a + q[1], 0), 14, 'F');
