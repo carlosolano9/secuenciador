@@ -267,7 +267,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <label class="f">Entre taladros de la misma sección (ms)<input type="number" id="vgh" value="50" min="25" step="25"></label>
       <label class="f">Entre secciones (ms)<input type="number" id="vgr1" value="100" min="25" step="25"></label>
       <label class="f">… hasta la sección N°<input type="number" id="vnf" value="8" min="0" step="1"></label>
-      <label class="f">Después, entre secciones (ms)<input type="number" id="vgr2" value="200" min="25" step="25"></label>
+      <label class="f">Después, entre secciones (ms)<input type="number" id="vgr2" value="100" min="25" step="25"></label>
       <label class="f">Primer tiempo (ms)<input type="number" id="vt0" value="25" min="25" step="25"></label>
       <label class="f">Secciones por disparo<select id="vmax"><option value="0">Las máximas que entren</option></select></label>
     </div>
@@ -1998,28 +1998,30 @@ function vBuild(list, D, P, maxS) {
 // 3 recomendaciones: 50, 75 y 100 ms entre taladros; 100 ms entre secciones (200 desde la 9ª); el primer tiempo que deja más secciones
 const VREC = [50, 75, 100];
 function vRecs(list, D, P) {
-  const starts = D.filter(d => d.ms <= 100).map(d => d.ms);
+  const starts = D.filter(d => d.ms <= 300).map(d => d.ms);
   return VREC.map((gh, k) => {
-    let best = null;
+    let best = null; const all = [];
     for (const t0 of starts) {
-      const Q = { ...P, gh, g1: 100, nf: 8, g2: 200, t0 }, r = vBuild(list, D, Q, 0);
+      const Q = { ...P, gh, g1: 100, nf: 8, g2: 100, t0 }, r = vBuild(list, D, Q, 0);
       if (r.err || !r.blasts.length) continue;
+      all.push({ t0, nb: r.blasts.length, f: r.blasts[0].secs.length });
       const sc = [-r.blasts.length, r.blasts[0].secs.length, gh >= 100 ? (t0 === gh ? 1 : 0) : -t0];
       if (!best || sc[0] > best.sc[0] || (sc[0] === best.sc[0] && (sc[1] > best.sc[1] || (sc[1] === best.sc[1] && sc[2] > best.sc[2])))) best = { k, gh, t0, sc, r, d0: D.find(d => d.ms === t0) };
     }
+    if (best) best.alt = all.filter(a => a.nb === best.r.blasts.length && a.f === best.r.blasts[0].secs.length).map(a => D.find(d => d.ms === a.t0));
     return best;
   }).filter(Boolean);
 }
-const vRecName = () => { const P = vP(), i = (V.recs || []).findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === 100 && P.nf === 8 && P.g2 === 200); return i < 0 ? 'Tiempos personalizados' : 'Opción ' + (i + 1); };
-function vApplyRec(rc) { $('#vgh').value = rc.gh; $('#vt0').value = rc.t0; $('#vgr1').value = 100; $('#vnf').value = 8; $('#vgr2').value = 200; }
+const vRecName = () => { const P = vP(), i = (V.recs || []).findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === 100 && P.g2 === 100); return i < 0 ? 'Tiempos personalizados' : 'Opción ' + (i + 1); };
+function vApplyRec(rc) { $('#vgh').value = rc.gh; $('#vt0').value = rc.t0; $('#vgr1').value = 100; $('#vnf').value = 8; $('#vgr2').value = 100; }
 function vRecRender(list, D, P) {
   const R = vRecs(list, D, P); V.recs = R;
   if (V.autoRec && R.length) { V.autoRec = false; vApplyRec(R[0]); vCompute(); return true; }
-  const cur = R.findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === 100 && P.nf === 8 && P.g2 === 200);
+  const cur = R.findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === 100 && P.g2 === 100);
   const nS = list.length;
-  $('#vrec').innerHTML = !R.length ? '' : `<table><thead><tr><th>Recomendación</th><th class="n">Entre taladros</th><th class="n">Entre secciones</th><th>Empezar en</th><th class="n">Disparos</th><th class="n">Secciones en el 1° disparo</th><th class="n">Secciones por disparo (prom.)</th><th></th></tr></thead><tbody>${
-    R.map((rc, i) => `<tr class="click${i === cur ? ' sel' : ''}" data-r="${i}"><td><b>Opción ${i + 1}</b>${i === 0 ? ' <span class="rec">recomendada</span>' : ''}</td><td class="n">${rc.gh} ms</td><td class="n">100 ms*</td><td>${tagD(rc.d0)} ${rc.t0} ms</td><td class="n">${rc.r.blasts.length}</td><td class="n">${rc.r.blasts[0].secs.length}</td><td class="n">${f1(nS / rc.r.blasts.length)}</td><td>${i === cur ? '<b>en uso</b>' : '<button type="button" class="ghost mini">Usar</button>'}</td></tr>`).join('')}</tbody></table>
-    <p class="note" style="margin:4px 0 0">* 100 ms entre secciones hasta la 8ª y 200 ms después. Para cada opción se probó empezar en cada MS hasta 100 ms y se dejó el que da menos disparos.${cur < 0 ? ' <b>Ahora estás usando tiempos personalizados.</b>' : ''}</p>`;
+  $('#vrec').innerHTML = !R.length ? '' : `<table><thead><tr><th>Recomendación</th><th class="n">Entre taladros</th><th class="n">Entre secciones</th><th>Empezar en</th><th>Igual de bueno empezar en</th><th class="n">Disparos</th><th class="n">Secciones en el 1° disparo</th><th class="n">Secciones por disparo (prom.)</th><th></th></tr></thead><tbody>${
+    R.map((rc, i) => `<tr class="click${i === cur ? ' sel' : ''}" data-r="${i}"><td><b>Opción ${i + 1}</b>${i === 0 ? ' <span class="rec">recomendada</span>' : ''}</td><td class="n">${rc.gh} ms</td><td class="n">100 ms</td><td>${tagD(rc.d0)} ${rc.t0} ms</td><td class="note">${rc.alt.length < 2 ? 'solo este' : rc.alt.every((d, i) => !i || (d.tipo === rc.alt[i - 1].tipo && d.serie === rc.alt[i - 1].serie + 1)) ? nameD(rc.alt[0]) + ' a ' + nameD(rc.alt[rc.alt.length - 1]) : rc.alt.map(nameD).join(', ')}</td><td class="n">${rc.r.blasts.length}</td><td class="n">${rc.r.blasts[0].secs.length}</td><td class="n">${f1(nS / rc.r.blasts.length)}</td><td>${i === cur ? '<b>en uso</b>' : '<button type="button" class="ghost mini">Usar</button>'}</td></tr>`).join('')}</tbody></table>
+    <p class="note" style="margin:4px 0 0">Para cada opción se probó empezar en cada retardo hasta 300 ms y se dejó el que da menos disparos y más secciones en el 1° disparo; la columna de al lado muestra los otros inicios que dan lo mismo.${cur < 0 ? ' <b>Ahora estás usando tiempos personalizados.</b>' : ''}</p>`;
   $('#vrec').querySelectorAll('tr[data-r]').forEach(tr => tr.onclick = () => { vApplyRec(R[+tr.dataset.r]); V.sel = 0; vCompute(); });
 }
 function vCompute(keepSel) {
