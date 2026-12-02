@@ -250,7 +250,9 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="row">
       <label class="f">Empezar en la sección<select id="vstart" style="min-width:9em"></select></label>
       <label class="f">Avanzar hacia<select id="vdir"><option value="1">el otro extremo (alejándose del slot)</option><option value="-1">el lado contrario</option></select></label>
-      <label class="f">Orden en cada sección<select id="vhord"><option value="asc">Taladro 1, 2, 3…</option><option value="desc">Del último al 1</option></select></label>
+      <label class="f">Orden en cada sección<select id="vhord"><option value="piso" selected>Primero caja piso, al final caja techo (recomendado)</option><option value="techo">Primero caja techo</option><option value="asc">Taladro 1, 2, 3…</option><option value="desc">Del último al 1</option></select></label>
+      <label class="f">Caja piso en la vista en sección<select id="vpiso"><option value="auto">Automático (por la inclinación)</option><option value="der">Lado derecho</option><option value="izq">Lado izquierdo</option></select></label>
+      <span class="note" id="vpisonote" style="align-self:flex-end;flex-basis:100%"></span>
     </div>
     <div class="row" style="margin-top:10px">
       <label class="f">Entre taladros de la misma sección (ms)<input type="number" id="vgh" value="100" min="25" step="25"></label>
@@ -1878,8 +1880,9 @@ async function vLoad(file) {
       if (!nivel && r.nivel) nivel = r.nivel;
       if (!veta) { const mv = txt.match(/\bVETA\s+[A-Z0-9][A-Z0-9-]*/i); if (mv) veta = mv[0].toUpperCase(); }
       const slot = /\bAgujero\b/i.test(txt) || r.holes.length >= 6;
-      secs.push({ page: p, tname: m ? m[1].replace(/\s+/g, '').toUpperCase() : null, slot, on: true,
-        holes: r.holes.map((x, i) => ({ h: x.h, L: x.L, inc: x.inc, Lc: lc[i] })).sort((a, b) => a.h - b.h) });
+      const mi = txt.match(/([+-])\s?\d+(?:\.\d+)?\s*([RL])\b/);
+      secs.push({ page: p, tname: m ? m[1].replace(/\s+/g, '').toUpperCase() : null, slot, on: true, sg: mi ? mi[1] : '', lr: mi ? mi[2].toUpperCase() : '', incTxt: mi ? mi[0].replace(/\s/g, '') : '',
+        holes: r.holes.map((x, i) => ({ h: x.h, L: x.L, inc: x.inc, Lc: lc[i], lx: r.labels && r.labels[x.h] ? r.labels[x.h].x : null })).sort((a, b) => a.h - b.h) });
     }
     if (!secs.length) throw new Error('no encontré tablas de taladros en el PDF');
     V.name = file.name; V.secs = secs;
@@ -1923,22 +1926,36 @@ function vStartOpts() {
 }
 ['#vpre', '#vfirst', '#vstep'].forEach(id => $(id).addEventListener('input', () => { const v = $('#vstart').value; vName(); vStartOpts(); $('#vstart').value = v; vCompute(); }));
 $('#vdir').onchange = () => { vStartOpts(); vCompute(); };
-['#vstart', '#vhord', '#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0', '#vft', '#vmax'].forEach(id => $(id).addEventListener('change', () => { if (id !== '#vmax') V.sel = 0; vCompute(id === '#vmax'); }));
+['#vstart', '#vhord', '#vpiso', '#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0', '#vft', '#vmax'].forEach(id => $(id).addEventListener('change', () => { if (id !== '#vmax') V.sel = 0; vCompute(id === '#vmax'); }));
 ['#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0'].forEach(id => $(id).addEventListener('input', () => vCompute()));
 
+
+// caja piso / caja techo: con la inclinación de la vista en sección (+ sube, − baja; R inclinado a la derecha, L a la izquierda)
+const pisoDer = s => { const v = $('#vpiso').value; if (v === 'der') return true; if (v === 'izq') return false; return s.sg && s.lr ? (s.sg === '+') === (s.lr === 'R') : false; };
+function vLateral(s) { // taladros de izquierda a derecha en la vista en sección
+  const hs = s.holes.slice(), lx = hs.every(x => x.lx != null && x.lx > 0) && new Set(hs.map(x => Math.round(x.lx))).size === hs.length;
+  return lx ? hs.sort((a, b) => a.lx - b.lx) : hs.sort((a, b) => a.h - b.h);
+}
+function vHoleOrder(s, ord) {
+  const lat = vLateral(s), fromPiso = pisoDer(s) ? [...lat].reverse() : lat, n = fromPiso.length;
+  const tag = fromPiso.map((x, i) => ({ ...x, caja: n < 2 ? '' : i === 0 ? 'Piso' : i === n - 1 ? 'Techo' : 'Medio', lat: n - 1 - i }));
+  if (ord === 'piso') return tag;
+  if (ord === 'techo') return tag.reverse();
+  const byH = tag.sort((a, b) => a.h - b.h); return ord === 'desc' ? byH.reverse() : byH;
+}
 const vDelays = () => { const t = $('#vft').value; return Core.delaysFrom(S.delays.filter(d => d.use && d.ms > 0 && (t === 'ambos' || d.tipo === t))); };
 const vP = () => ({ t0: Math.max(1, +$('#vt0').value || 100), gh: Math.max(0, +$('#vgh').value || 0), g1: Math.max(0, +$('#vgr1').value || 0), nf: Math.max(0, +$('#vnf').value || 0), g2: Math.max(0, +$('#vgr2').value || 0), ord: $('#vhord').value });
 // asigna a cada taladro el primer fanel libre que cumpla el tiempo mínimo; null si no alcanzan
 function vFit(secs, D, P) {
   let k = 0, prev = null; const rows = [];
   for (let si = 0; si < secs.length; si++) {
-    const hs = secs[si].holes.slice(); if (P.ord === 'desc') hs.reverse();
+    const hs = vHoleOrder(secs[si], P.ord);
     for (let hi = 0; hi < hs.length; hi++) {
       const need = prev == null ? P.t0 : prev + (hi > 0 ? P.gh : (si < P.nf ? P.g1 : P.g2));
       while (k < D.length && D[k].ms < need) k++;
       if (k >= D.length) return null;
       const d = D[k++];
-      rows.push({ sec: secs[si].name, si, h: hs[hi].h, L: hs[hi].L, inc: hs[hi].inc, Lc: hs[hi].Lc, d, gap: prev == null ? null : d.ms - prev, first: hi === 0 });
+      rows.push({ sec: secs[si].name, si, h: hs[hi].h, caja: hs[hi].caja, lat: hs[hi].lat, L: hs[hi].L, inc: hs[hi].inc, Lc: hs[hi].Lc, d, gap: prev == null ? null : d.ms - prev, first: hi === 0 });
       prev = d.ms;
     }
   }
@@ -1974,7 +1991,9 @@ function vCompute(keepSel) {
   const mx = blasts.length ? Math.max(...blasts.map(b => b.secs.length)) : 0, cur = $('#vmax').value;
   $('#vmax').innerHTML = '<option value="0">Las máximas que entren' + (mx ? ` (${mx})` : '') + '</option>' + Array.from({ length: Math.max(0, (maxS || mx) - 1) }, (_, k) => `<option value="${k + 1}">${k + 1}</option>`).join('');
   $('#vmax').value = [...$('#vmax').options].some(o => o.value === cur) ? cur : '0';
-  const nMS = D.filter(d => d.tipo === 'PC').length;
+  { const ex = list.find(s => s.holes.length > 1) || list[0];
+    if (ex) { const der = pisoDer(ex), lat = vLateral(ex), pz = der ? lat[lat.length - 1] : lat[0];
+      $('#vpisonote').textContent = ($('#vpiso').value === 'auto' ? (ex.incTxt ? `Inclinación ${ex.incTxt}: ` : 'Sin inclinación con lado (R/L) en el plano: ') : '') + `la caja piso queda al lado ${der ? 'derecho' : 'izquierdo'} de la vista en sección (en ${ex.name} es el taladro ${pz.h}). Si no es así, elígelo a mano.`; } }
   $('#vrule').innerHTML = `Cada taladro lleva su propio número de fanel (no se repite en el disparo): con estos tiempos entran <b>${maxHoles(D, P)} taladros</b> como máximo por disparo. Los tiempos son mínimos: si la serie no tiene ese tiempo exacto se usa el siguiente (en LP los saltos son de 500–600 ms).`;
   if (!blasts.length) { box.innerHTML = `<div class="empty">${esc(err || 'No hay secciones para disparar.')}</div>`; $('#vp4').hidden = true; return; }
   if (!keepSel || V.sel >= blasts.length) V.sel = Math.min(V.sel, blasts.length - 1);
@@ -1992,8 +2011,8 @@ function vRender() {
   $('#vname').textContent = `Disparo ${b.num}: ${b.secs[0].name} → ${b.secs[b.secs.length - 1].name}`;
   $('#vkpis').innerHTML = [[b.secs.length, 'secciones'], [b.n, 'taladros (uno por fanel)'], [b.fan, 'faneles'], [f1(b.kg), 'kg en total'], [f1(b.mic), 'kg máx. por retardo'], [b.dur.toLocaleString('es-PE'), 'ms hasta el último']].map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
   vPlanCanvas($('#vplan'), b, 1.5);
-  $('#vtab').innerHTML = `<thead><tr><th class="n">Orden</th><th>Sección</th><th class="n">Taladro</th><th class="n">Long. perf. (m)</th><th class="n">Incl. (°)</th><th class="n">Long. carg. (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Desde el anterior (ms)</th></tr></thead><tbody>${
-    b.rows.map((r, i) => `<tr${r.first && i ? ' style="border-top:2px solid var(--ink)"' : ''}><td class="n">${i + 1}</td><td>${r.first ? '<b>' + esc(r.sec) + '</b>' : ''}</td><td class="n">${r.h}</td><td class="n">${f2(r.L)}</td><td class="n">${r.inc}</td><td class="n">${f2(r.Lc)}</td><td class="n">${f1(r.kg)}</td><td class="n">${r.ceb}</td><td>${tagD(r.d)}</td><td class="n">${r.d.ms.toLocaleString('es-PE')}</td><td class="n">${r.gap == null ? '' : r.gap}</td></tr>`).join('')}</tbody>`;
+  $('#vtab').innerHTML = `<thead><tr><th class="n">Orden</th><th>Sección</th><th class="n">Taladro</th><th>Caja</th><th class="n">Long. perf. (m)</th><th class="n">Incl. (°)</th><th class="n">Long. carg. (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Desde el anterior (ms)</th></tr></thead><tbody>${
+    b.rows.map((r, i) => `<tr${r.first && i ? ' style="border-top:2px solid var(--ink)"' : ''}><td class="n">${i + 1}</td><td>${r.first ? '<b>' + esc(r.sec) + '</b>' : ''}</td><td class="n">${r.h}</td><td>${r.caja}</td><td class="n">${f2(r.L)}</td><td class="n">${r.inc}</td><td class="n">${f2(r.Lc)}</td><td class="n">${f1(r.kg)}</td><td class="n">${r.ceb}</td><td>${tagD(r.d)}</td><td class="n">${r.d.ms.toLocaleString('es-PE')}</td><td class="n">${r.gap == null ? '' : r.gap}</td></tr>`).join('')}</tbody>`;
   const C = conteo(b.rows);
   $('#vctab').innerHTML = `<thead><tr><th>Serie</th><th class="n">Tiempo (ms)</th><th class="n">Taladros</th><th class="n">Faneles (Und.)</th></tr></thead><tbody>${C.map(v => `<tr><td>${tagD(v.d)}</td><td class="n">${v.d.ms.toLocaleString('es-PE')}</td><td class="n">${v.tal}</td><td class="n">${v.fan}</td></tr>`).join('')}</tbody>`;
 }
@@ -2013,7 +2032,8 @@ function vPlanCanvas(cv, b, sc) {
   // veta
   ctx.fillStyle = '#f4efe4'; ctx.fillRect(x0 - 30, yT, x1 - x0 + 40, yB - yT);
   ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.moveTo(x0 - 30, yB); ctx.lineTo(x1 + 10, yB); ctx.stroke();
-  font('italic', 17); ctx.fillStyle = '#8a7a5c'; ctx.textAlign = 'right'; ctx.fillText('VETA', x1 + 8, yB + 22);
+  font('bold', 17); ctx.fillStyle = '#6b5a3a'; ctx.textAlign = 'right'; ctx.fillText('CAJA TECHO', x1 + 6, yT + 24); ctx.fillText('CAJA PISO', x1 + 6, yB - 12);
+  ctx.strokeStyle = '#6b5a3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.stroke();
   // cara libre
   ctx.save(); ctx.beginPath(); ctx.rect(40, yT, 110, yB - yT); ctx.clip();
   ctx.fillStyle = '#fde3dc'; ctx.fillRect(40, yT, 110, yB - yT);
@@ -2027,7 +2047,7 @@ function vPlanCanvas(cv, b, sc) {
   // posiciones
   const pos = new Map();
   b.secs.forEach((s, i) => {
-    const x = x0 + dx * (i + 0.5), rows = b.rows.filter(r => r.si === i), hs = [...rows].sort((p, q) => p.h - q.h), m = hs.length, gy = Math.min(190, (yB - yT - 80) / Math.max(1, m));
+    const x = x0 + dx * (i + 0.5), rows = b.rows.filter(r => r.si === i), hs = [...rows].sort((p, q) => p.lat - q.lat), m = hs.length, gy = Math.min(190, (yB - yT - 80) / Math.max(1, m));
     ctx.strokeStyle = '#c9c0ae'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(x, yT + 4); ctx.lineTo(x, yB - 4); ctx.stroke(); ctx.setLineDash([]);
     font('bold', Math.min(24, dx * 0.3)); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.fillText(s.name, x, yT - 14);
     hs.forEach((r, j) => pos.set(r, { x, y: yc + (j - (m - 1) / 2) * gy - 14 }));
@@ -2066,15 +2086,16 @@ function vPlanCanvas(cv, b, sc) {
 function vPages(doc, b, first) {
   const W = 842, PH = 595, M = 30, rowH = 12.5, c = cfg();
   const T = vTitle(b);
-  const cols = [['Orden', 40, 'r'], ['Sección', 56, 'l'], ['Taladro', 46, 'r'], ['Long. perf. (m)', 70, 'r'], ['Incl. (°)', 46, 'r'], ['Long. carg. (m)', 70, 'r'], ['Carga (kg)', 58, 'r'], ['Cebos', 44, 'r'], ['Fanel', 54, 'c'], ['Tiempo (ms)', 62, 'r'], ['Desde el anterior (ms)', 96, 'r']];
+  const cols = [['Orden', 40, 'r'], ['Sección', 56, 'l'], ['Taladro', 46, 'r'], ['Caja', 46, 'l'], ['Long. perf. (m)', 70, 'r'], ['Incl. (°)', 46, 'r'], ['Long. carg. (m)', 70, 'r'], ['Carga (kg)', 58, 'r'], ['Cebos', 44, 'r'], ['Fanel', 54, 'c'], ['Tiempo (ms)', 62, 'r'], ['Desde el anterior (ms)', 96, 'r']];
   const head = (cont) => {
     doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
     doc.text(['DISEÑO DE CARGUÍO', T, `DISPARO ${b.num}`].filter(Boolean).join(' - ') + (cont ? ' (continuación)' : ''), M, 38);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
     doc.text(`Secciones ${b.secs[0].name} a ${b.secs[b.secs.length - 1].name} (${b.secs.length})   ·   Taladros: ${b.n}, cada uno con su propio fanel   ·   Carga total: ${f1(b.kg)} kg   ·   Máx. por retardo: ${f1(b.mic)} kg   ·   Faneles: ${b.fan}   ·   Factor: ${c.factor} kg/m`, M, 54);
     const P = vP();
-    doc.text(`Tiempos mínimos: ${P.gh} ms entre taladros de la misma sección · ${P.g1} ms entre secciones hasta la ${P.nf}ª · luego ${P.g2} ms · cara libre: ${b.num === 1 && V.hasSlot ? 'slot (no se carga)' : 'la que deja el disparo ' + (b.num - 1)}`, M, 67);
-    let x = M, y = 84;
+    doc.text(`${P.ord === 'piso' ? 'Cada sección: primero caja piso, al final caja techo · ' : P.ord === 'techo' ? 'Cada sección: primero caja techo · ' : ''}Tiempos mínimos: ${P.gh} ms entre taladros de la misma sección · ${P.g1} ms entre secciones hasta la ${P.nf}ª · luego ${P.g2} ms`, M, 67);
+    doc.text(`Cara libre: ${b.num === 1 && V.hasSlot ? 'slot (no se carga)' : 'la que deja el disparo ' + (b.num - 1)}`, M, 80);
+    let x = M, y = 96;
     doc.setFillColor(31, 78, 120); doc.rect(M, y - 9.5, cols.reduce((a, q) => a + q[1], 0), 14, 'F');
     doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
     cols.forEach(([t, w, a]) => { doc.text(t, a === 'r' ? x + w - 4 : a === 'c' ? x + w / 2 : x + 4, y, { align: a === 'r' ? 'right' : a === 'c' ? 'center' : 'left' }); x += w; });
@@ -2085,11 +2106,11 @@ function vPages(doc, b, first) {
   b.rows.forEach((r, i) => {
     if (y > PH - 40) { doc.addPage([W, PH], 'landscape'); y = head(true); doc.setFontSize(8.5); }
     if (r.first && i) { doc.setDrawColor(17); doc.setLineWidth(0.8); doc.line(M, y - 9, M + cols.reduce((a, q) => a + q[1], 0), y - 9); }
-    const vals = [String(i + 1), r.first ? r.sec : '', String(r.h), f2(r.L), String(r.inc), f2(r.Lc), f1(r.kg), String(r.ceb), nameD(r.d), r.d.ms.toLocaleString('es-PE'), r.gap == null ? '' : String(r.gap)];
+    const vals = [String(i + 1), r.first ? r.sec : '', String(r.h), r.caja, f2(r.L), String(r.inc), f2(r.Lc), f1(r.kg), String(r.ceb), nameD(r.d), r.d.ms.toLocaleString('es-PE'), r.gap == null ? '' : String(r.gap)];
     let x = M;
     cols.forEach(([t, w, a], k) => {
-      doc.setFont('helvetica', k === 8 || k === 7 || (k === 1) ? 'bold' : 'normal'); doc.setTextColor(17);
-      if (k === 8) { if (r.d.tipo === 'PL') { doc.setFillColor(255, 212, 0); doc.rect(x + 6, y - 8.5, w - 12, 11, 'F'); } else doc.setTextColor(212, 0, 0); }
+      doc.setFont('helvetica', k === 9 || k === 8 || (k === 1) ? 'bold' : 'normal'); doc.setTextColor(17);
+      if (k === 9) { if (r.d.tipo === 'PL') { doc.setFillColor(255, 212, 0); doc.rect(x + 6, y - 8.5, w - 12, 11, 'F'); } else doc.setTextColor(212, 0, 0); }
       doc.text(vals[k], a === 'r' ? x + w - 4 : a === 'c' ? x + w / 2 : x + 4, y, { align: a === 'r' ? 'right' : a === 'c' ? 'center' : 'left' });
       x += w;
     });
