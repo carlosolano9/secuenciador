@@ -302,6 +302,8 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="kpis" id="vkpis" style="margin-top:12px"></div>
     <h2 style="margin-top:20px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· la flecha gris sigue el orden de salida</span></h2>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="vplan" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
+    <h2 style="margin-top:20px;font-size:18px">Tiempos entre secciones <span class="note" style="font-weight:400">· verde: de sección a sección · azul: entre taladros de la misma sección</span></h2>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="vplan2" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     <div class="scroll" style="margin-top:16px"><table id="vtab"></table></div>
     <h2 style="margin-top:20px;font-size:18px">Cantidad de faneles</h2>
     <div class="scroll"><table id="vctab"></table></div>
@@ -2072,6 +2074,7 @@ function vRender() {
   $('#vname').textContent = `Disparo ${b.num}: ${b.secs[0].name} → ${b.secs[b.secs.length - 1].name}`;
   $('#vkpis').innerHTML = [[b.secs.length, 'secciones'], [b.n, 'taladros (uno por fanel)'], [b.fan, 'faneles'], [f1(b.kg), 'kg en total'], [f1(b.mic), 'kg máx. por retardo'], [b.dur.toLocaleString('es-PE'), 'ms hasta el último']].map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
   vPlanCanvas($('#vplan'), b, 1.5);
+  vPlanCanvas($('#vplan2'), b, 1.5, true);
   $('#vtab').innerHTML = `<thead><tr><th class="n">Orden</th><th>Sección</th><th class="n">Taladro</th><th>Caja</th><th class="n">Long. perf. (m)</th><th class="n">Incl. (°)</th><th class="n">Long. carg. (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Desde el anterior (ms)</th></tr></thead><tbody>${
     b.rows.map((r, i) => `<tr${r.first && i ? ' style="border-top:2px solid var(--ink)"' : ''}><td class="n">${i + 1}</td><td>${r.first ? '<b>' + esc(r.sec) + '</b>' : ''}</td><td class="n">${r.h}</td><td>${r.caja}</td><td class="n">${f2(r.L)}</td><td class="n">${r.inc}</td><td class="n">${f2(r.Lc)}</td><td class="n">${f1(r.kg)}</td><td class="n">${r.ceb}</td><td>${tagD(r.d)}</td><td class="n">${r.d.ms.toLocaleString('es-PE')}</td><td class="n">${r.gap == null ? '' : r.gap}</td></tr>`).join('')}</tbody>`;
   const C = conteo(b.rows);
@@ -2079,7 +2082,7 @@ function vRender() {
 }
 
 /* plano en planta (esquema): cara libre a la izquierda, secciones en orden de salida */
-function vPlanCanvas(cv, b, sc) {
+function vPlanCanvas(cv, b, sc, gaps) {
   const W = 1500, H = 860, ctx = cv.getContext('2d');
   cv.width = W * sc; cv.height = H * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
@@ -2087,7 +2090,7 @@ function vPlanCanvas(cv, b, sc) {
   const font = (w, s) => ctx.font = `${w} ${s}px Helvetica, Arial, sans-serif`;
   // título
   ctx.fillStyle = '#111'; font('bold', 28); ctx.textAlign = 'left';
-  ctx.fillText(`Disparo ${b.num}: ${b.secs[0].name} → ${b.secs[n - 1].name}`, 30, 46);
+  ctx.fillText(`Disparo ${b.num}: ${b.secs[0].name} → ${b.secs[n - 1].name}${gaps ? ' · tiempos entre secciones' : ''}`, 30, 46);
   font('normal', 20); ctx.fillStyle = '#444';
   ctx.fillText(`${n} secciones · ${b.n} taladros, cada uno con su propio fanel · de ${nameD(b.rows[0].d)} (${b.rows[0].d.ms} ms) a ${nameD(b.rows[b.n - 1].d)} (${b.dur.toLocaleString('es-PE')} ms)`, 30, 78);
   // veta
@@ -2134,6 +2137,27 @@ function vPlanCanvas(cv, b, sc) {
     font('bold', Math.min(20, tw * 0.27)); ctx.fillStyle = pl ? '#111' : '#d40000'; ctx.textAlign = 'center'; ctx.fillText(nameD(r.d), x, y + 37);
     font('normal', Math.min(17, tw * 0.22)); ctx.fillStyle = '#333'; ctx.fillText(r.d.ms.toLocaleString('es-PE') + ' ms', x, y + 62);
   });
+  if (gaps) {
+    const pill = (txt, x, y, col, size) => { font('bold', size); const w = ctx.measureText(txt).width + 14, h = size + 10; ctx.fillStyle = '#fff'; ctx.fillRect(x - w / 2, y - h / 2, w, h); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x - w / 2, y - h / 2, w, h); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 1); ctx.textBaseline = 'alphabetic'; };
+    const GR = '#17803a', BL = '#1f5fbf', yg = yB - 62;
+    b.rows.forEach((r, k) => {
+      if (!k || r.gap == null) return;
+      const a = pos.get(b.rows[k - 1]), c = pos.get(r);
+      if (r.first) { // de sección a sección
+        const xa = a.x + 4, xb = c.x - 4;
+        ctx.strokeStyle = GR; ctx.fillStyle = GR; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(xa, yg); ctx.lineTo(xb - 8, yg); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xb, yg); ctx.lineTo(xb - 10, yg - 6); ctx.lineTo(xb - 10, yg + 6); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(xa, yg - 9); ctx.lineTo(xa, yg + 9); ctx.stroke();
+        pill('+' + r.gap + ' ms', (a.x + c.x) / 2, yg - 26, GR, Math.min(17, dx * 0.2));
+      } else pill('+' + r.gap, (a.x + c.x) / 2, (a.y + c.y) / 2 + 14, BL, Math.min(16, dx * 0.19));
+    });
+    const sg = [...new Set(b.rows.filter((r, k) => k && r.first).map(r => r.gap))], hg = [...new Set(b.rows.filter((r, k) => k && !r.first).map(r => r.gap))];
+    font('bold', 17); ctx.textAlign = 'left'; ctx.fillStyle = GR; ctx.fillText('verde: de sección a sección', 30, 112);
+    ctx.fillStyle = BL; ctx.fillText('azul: entre taladros de la misma sección', 330, 112);
+    font('normal', 17); ctx.fillStyle = '#444';
+    ctx.fillText(`(del último taladro de una sección al primero de la siguiente, en ms)`, 720, 112);
+  }
   // sentido y leyenda
   const ya = yB + 60; ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(x0, ya); ctx.lineTo(x0 + 260, ya); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x0 + 272, ya); ctx.lineTo(x0 + 256, ya - 8); ctx.lineTo(x0 + 256, ya + 8); ctx.closePath(); ctx.fill();
@@ -2200,6 +2224,13 @@ function vPages(doc, b, first) {
   doc.addImage(cv.toDataURL('image/png'), 'PNG', (W - iw) / 2, 50, iw, ihh);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(60);
   doc.text('Esquema en planta sin escala: la cara libre a la izquierda y las secciones en el orden en que salen. Cada taladro lleva su propio número de fanel; no se repite ningún número en el disparo.', M, 50 + ihh + 16);
+  doc.addPage([W, PH], 'landscape');
+  doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
+  doc.text(['TIEMPOS ENTRE SECCIONES', T, `DISPARO ${b.num}`].filter(Boolean).join(' - '), M, 38);
+  const cv2 = vPlanCanvas(document.createElement('canvas'), b, 2, true);
+  doc.addImage(cv2.toDataURL('image/png'), 'PNG', (W - iw) / 2, 50, iw, ihh);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(60);
+  doc.text('Verde: de una sección a la siguiente (del último taladro al primero de la siguiente). Azul: entre taladros de la misma sección. En la serie LP los saltos son de 500 a 600 ms.', M, 50 + ihh + 16);
 }
 function vSummary(doc) {
   const W = 842, M = 30, T = vTitle();
