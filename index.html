@@ -259,6 +259,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <label class="f">Empezar en la sección<select id="vstart" style="min-width:9em"></select></label>
       <label class="f">Avanzar hacia<select id="vdir"><option value="1">el otro extremo (alejándose del slot)</option><option value="-1">el lado contrario</option></select></label>
       <label class="f">Orden en cada sección<select id="vhord"><option value="piso" selected>Primero caja piso, al final caja techo (recomendado)</option><option value="techo">Primero caja techo</option><option value="asc">Taladro 1, 2, 3…</option><option value="desc">Del último al 1</option></select></label>
+      <label class="f">En el plano, la caja techo va<select id="vtecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
       <label class="f">Caja piso en la vista en sección<select id="vpiso"><option value="auto">Automático (por la inclinación)</option><option value="der">Lado derecho</option><option value="izq">Lado izquierdo</option></select></label>
       <span class="note" id="vpisonote" style="align-self:flex-end;flex-basis:100%"></span>
     </div>
@@ -332,6 +333,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <div style="display:flex;flex-direction:column;gap:10px">
         <label class="f">Labor<input id="mlab" type="text" placeholder="TJ 710 Nv 21" style="min-width:220px"></label>
         <label class="f">Distancia del sismógrafo a la última fila (m)<input id="mdist" type="number" min="0" step="1" style="width:8em"></label>
+        <label class="f">En el plano, la caja techo va<select id="mtecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
         <label class="f">El primer número de cada fila es<select id="mfirst"><option value="piso">el taladro de la caja piso</option><option value="techo">el taladro de la caja techo</option></select></label>
         <label class="f">La 1ª llegada de la onda corresponde a (ms)<input id="moff" type="number" step="5" style="width:8em" placeholder="auto"></label>
         <span class="note" style="max-width:340px">Vacío = el tiempo del primer retardo (el sismógrafo se dispara con el primer taladro).</span>
@@ -2091,6 +2093,7 @@ function vCompute(keepSel) {
   if (vRecRender(list, D, P)) return;
   blasts.forEach((b, n) => {
     b.num = n + 1; b.rows.forEach(r => { r.kg = r.Lc * fac; r.ceb = Core.ruleCebos(r.L, r.Lc, c.rule); });
+    b.techoAbajo = $('#vtecho').value === 'abajo';
     b.n = b.rows.length; b.fan = b.rows.reduce((a, r) => a + r.ceb, 0); b.kg = b.rows.reduce((a, r) => a + r.kg, 0);
     b.mic = Math.max(...b.rows.map(r => r.kg)); b.dur = b.rows[b.rows.length - 1].d.ms;
   });
@@ -2143,8 +2146,9 @@ function vPlanCanvas(cv, b, sc, gaps) {
   // veta
   ctx.fillStyle = '#f4efe4'; ctx.fillRect(x0 - 30, yT, x1 - x0 + 40, yB - yT);
   ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.moveTo(x0 - 30, yB); ctx.lineTo(x1 + 10, yB); ctx.stroke();
-  font('bold', 17); ctx.fillStyle = '#6b5a3a'; ctx.textAlign = 'right'; ctx.fillText('CAJA TECHO', x1 + 6, yT + 24); ctx.fillText('CAJA PISO', x1 + 6, yB - 12);
-  ctx.strokeStyle = '#6b5a3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.stroke();
+  font('bold', 17); ctx.fillStyle = '#6b5a3a'; ctx.textAlign = 'right'; const tAb = !!b.techoAbajo, yTe = tAb ? yB : yT;
+  ctx.fillText(tAb ? 'CAJA PISO' : 'CAJA TECHO', x1 + 6, yT + 24); ctx.fillText(tAb ? 'CAJA TECHO' : 'CAJA PISO', x1 + 6, yB - 12);
+  ctx.strokeStyle = '#6b5a3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0 - 30, yTe); ctx.lineTo(x1 + 10, yTe); ctx.stroke();
   // cara libre
   ctx.save(); ctx.beginPath(); ctx.rect(40, yT, 110, yB - yT); ctx.clip();
   ctx.fillStyle = '#fde3dc'; ctx.fillRect(40, yT, 110, yB - yT);
@@ -2158,7 +2162,7 @@ function vPlanCanvas(cv, b, sc, gaps) {
   // posiciones
   const pos = new Map();
   b.secs.forEach((s, i) => {
-    const x = x0 + dx * (i + 0.5), rows = b.rows.filter(r => r.si === i), hs = [...rows].sort((p, q) => p.lat - q.lat), m = hs.length, gy = Math.min(190, (yB - yT - 80) / Math.max(1, m));
+    const x = x0 + dx * (i + 0.5), rows = b.rows.filter(r => r.si === i), hs = [...rows].sort((p, q) => b.techoAbajo ? q.lat - p.lat : p.lat - q.lat), m = hs.length, gy = Math.min(190, (yB - yT - 80) / Math.max(1, m));
     ctx.strokeStyle = '#c9c0ae'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(x, yT + 4); ctx.lineTo(x, yB - 4); ctx.stroke(); ctx.setLineDash([]);
     font('bold', Math.min(24, dx * 0.3)); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.fillText(s.name, x, yT - 14);
     hs.forEach((r, j) => pos.set(r, { x, y: yc + (j - (m - 1) / 2) * gy - 14 }));
@@ -2317,6 +2321,13 @@ $('#vpdf1').onclick = () => vPdf(false);
 $('#vpdfall').onclick = () => vPdf(true);
 ['#vlabor', '#vnivel'].forEach(id => $(id).addEventListener('input', () => {}));
 vRenderDel();
+// orientación de las cajas en el plano (se recuerda y se comparte entre Vetas y Monitoreo)
+try { const tv = localStorage.getItem('sv-techo'); if (tv) document.querySelectorAll('.techo-sel').forEach(x => x.value = tv); } catch (e) {}
+document.querySelectorAll('.techo-sel').forEach(x => x.addEventListener('change', () => {
+  document.querySelectorAll('.techo-sel').forEach(y => y.value = x.value);
+  try { localStorage.setItem('sv-techo', x.value); } catch (e) {}
+  if (V.blasts.length) vCompute(true); if (window.SV.mCompute) window.SV.mCompute();
+}));
 window.SV.V = V; window.SV.vCompute = vCompute; window.SV.vPdf = vPdf; window.SV.vPlan = vPlanCanvas;
 
 /* ================= MONITOREO: onda del sismógrafo + tiempos usados ================= */
@@ -2424,7 +2435,7 @@ function mBlast(rows, title, sub, first) {
     const m = hs.length, lat = first === 'piso' ? m - 1 - j : j;
     out.push({ sec: 'F' + (i + 1), si: i, h: j + 1, lat, d, gap: prev == null ? null : d.ms - prev, first: j === 0 }); prev = d.ms;
   }));
-  return { num: 1, secs: rows.map((_, i) => ({ name: 'F' + (i + 1) })), rows: out, n: out.length, dur: out[out.length - 1].d.ms, title, sub, cl: 'CARA LIBRE', clSub: '' };
+  return { num: 1, secs: rows.map((_, i) => ({ name: 'F' + (i + 1) })), rows: out, n: out.length, dur: out[out.length - 1].d.ms, title, sub, cl: 'CARA LIBRE', clSub: '', techoAbajo: $('#mtecho').value === 'abajo' };
 }
 function mCompute() {
   const rows = mGridRows(), errs = [];
