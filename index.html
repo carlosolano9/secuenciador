@@ -313,7 +313,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
   </div>
   <div id="mMon" hidden>
   <section class="panel">
-    <h2><b>1</b> Archivo del sismógrafo</h2>
+    <h2><b>1</b> Archivo del sismógrafo <span class="note" style="font-weight:400">· opcional: sin él igual se dibujan los planos de tiempos</span></h2>
     <div class="drop" id="mdrop" tabindex="0" role="button" aria-label="Cargar monitoreo">
       <strong>Arrastra aquí el CSV del monitoreo</strong><br>
       <span class="note">o haz clic para elegirlo · exportación de Instantel (Blastware / THOR) con la forma de onda completa · también sirve el Excel con la hoja de la onda</span>
@@ -346,7 +346,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     </div>
     <p class="note" id="mdlnote"></p>
     <div class="kpis" id="mkpis" style="margin-top:12px"></div>
-    <h2 style="margin-top:20px;font-size:18px">Vibración (PVS) y retardos usados</h2>
+    <h2 id="mcharth" style="margin-top:20px;font-size:18px">Vibración (PVS) y retardos usados</h2>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mchart" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     <div class="scroll" style="margin-top:14px"><table id="mtab"></table></div>
     <h2 style="margin-top:20px;font-size:18px">Tiempos usados en planta</h2>
@@ -2429,13 +2429,13 @@ function mBlast(rows, title, sub, first) {
 function mCompute() {
   const rows = mGridRows(), errs = [];
   M.rows = rows;
-  if (!M.wave || !rows.length) { $('#mres').hidden = true; if (errs.length) $('#minfo').insertAdjacentHTML('beforeend', ''); return; }
-  const w = M.wave, all = rows.flat(), d0 = Math.min(...all.map(d => d.ms));
+  if (!rows.length) { $('#mres').hidden = true; return; }
+  const hasW = !!M.wave, w = M.wave, all = rows.flat(), d0 = Math.min(...all.map(d => d.ms));
   const offIn = $('#moff').value.trim(), off = offIn === '' ? d0 : +offIn;
   // 1ª llegada: primer instante con PVS > 2 mm/s (o el 10 % del máximo)
-  const pmax = Math.max(...w.p), thr = Math.min(2, pmax * 0.1);
-  let i0 = 0; while (i0 < w.n && w.p[i0] < thr) i0++;
-  const tArr = w.t[i0], shift = off - tArr; // tiempo nominal = t registro + shift
+  let shift = 0;
+  if (hasW) { const pmax = Math.max(...w.p), thr = Math.min(2, pmax * 0.1); let i0 = 0; while (i0 < w.n && w.p[i0] < thr) i0++; shift = off - w.t[i0]; }
+  const _s = shift; // tiempo nominal = t registro + shift
   const R = rows.map((hs, i) => {
     const ms = hs.map(d => d.ms), a = Math.min(...ms), b = Math.max(...ms);
     const gaps = ms.slice(1).map((x, k) => x - ms[k]);
@@ -2446,33 +2446,35 @@ function mCompute() {
     r.fromPrev = i ? r.a - R[i - 1].b : null;
   });
   R.forEach((r, i) => r.w1 = i < R.length - 1 ? R[i + 1].w0 : r.b + 300);
-  R.forEach(r => {
+  if (hasW) R.forEach(r => {
     let best = -1, bt = null;
     for (let k = 0; k < w.n; k++) { const tn = w.t[k] + shift; if (tn >= r.w0 && tn < r.w1 && w.p[k] > best) { best = w.p[k]; bt = tn; } }
     r.pvs = Math.max(0, best); r.tp = bt;
   });
-  const top = R.reduce((a, r) => r.pvs > a.pvs ? r : a, R[0]);
+  const top = hasW ? R.reduce((a, r) => r.pvs > a.pvs ? r : a, R[0]) : null;
   R.forEach(r => {
     const ob = [];
     if (r === top) ob.push('Pico máximo de la voladura');
-    if (r.dup) ob.push('Número repetido: esos taladros salen juntos');
-    else if (r.minGap != null && r.minGap < 60) ob.push(`Solo ${r.minGap} ms entre taladros: las ondas se montan`);
+    if (r.dup) ob.push(hasW ? 'Número repetido: esos taladros salen juntos' : 'Número repetido: esos taladros saldrían juntos');
+    else if (r.minGap != null && r.minGap < 60) ob.push(`Solo ${r.minGap} ms entre taladros: ${hasW ? 'las ondas se montan' : 'sus ondas pueden montarse (conviene 100 ms o más)'}`);
     if (r.fromPrev != null && r.fromPrev < 60) ob.push(`Solo ${r.fromPrev} ms desde la fila anterior`);
-    if (r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
-    r.obs = ob.join(' · ') || 'Sale separada';
+    if (hasW && r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
+    r.obs = ob.join(' · ') || (hasW ? 'Sale separada' : 'Bien separada');
   });
   const rec = mRecommend(rows.map(h => h.length));
-  M.res = { R, top, shift, off, rec, d0 };
+  M.res = { R, top, shift, off, rec, d0, hasW };
   $('#mres').hidden = false;
   const lab = ($('#mlab').value || '').trim(), dist = +$('#mdist').value || 0;
   $('#mhead').textContent = (lab ? lab + ' · ' : '') + `${rows.length} filas, ${all.length} taladros`;
-  $('#mkpis').innerHTML = [[f1(top.pvs) + ' mm/s', 'PVS máximo'], ['Fila ' + (top.i + 1), 'donde ocurre'], [top.tp != null ? Math.round(top.tp) + ' ms' : '—', 'tiempo nominal del pico'], [dist ? dist + ' m' : '—', 'a la última fila'], [R.filter(r => r.dup).length, 'filas con número repetido']].map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
-  mChart($('#mchart'), 1.2);
-  $('#mtab').innerHTML = `<thead><tr><th>Fila</th><th>Retardos</th><th class="n">Tiempos (ms)</th><th class="n">Entre taladros (ms)</th><th class="n">Desde la fila anterior (ms)</th><th class="n">PVS máx. (mm/s)</th><th class="n">Tiempo del pico (ms)</th><th>Qué se ve</th></tr></thead><tbody>${
-    R.map(r => `<tr${r === top ? ' class="sel"' : ''}><td><b>F${r.i + 1}</b></td><td>${r.hs.map(tagD).join(' ')}</td><td class="n">${r.hs.map(d => d.ms).join(', ')}</td><td class="n">${r.gaps.length ? r.gaps.join(', ') : '—'}</td><td class="n">${r.fromPrev ?? '—'}</td><td class="n"><b>${f1(r.pvs)}</b></td><td class="n">${r.tp != null ? Math.round(r.tp) : '—'}</td><td>${esc(r.obs)}</td></tr>`).join('')}</tbody>` +
+  const minSep = Math.min(...R.flatMap(r => r.gaps.map(Math.abs).concat(r.fromPrev == null ? [] : [r.fromPrev])));
+  $('#mkpis').innerHTML = (!hasW ? [[rows.length, 'filas'], [all.length, 'taladros'], [Number.isFinite(minSep) ? minSep + ' ms' : '—', 'menor separación'], [R.filter(r => r.dup).length, 'filas con número repetido']] : [[f1(top.pvs) + ' mm/s', 'PVS máximo'], ['Fila ' + (top.i + 1), 'donde ocurre'], [top.tp != null ? Math.round(top.tp) + ' ms' : '—', 'tiempo nominal del pico'], [dist ? dist + ' m' : '—', 'a la última fila'], [R.filter(r => r.dup).length, 'filas con número repetido']]).map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
+  $('#mcharth').hidden = $('#mchart').parentElement.hidden = !hasW;
+  if (hasW) mChart($('#mchart'), 1.2);
+  $('#mtab').innerHTML = `<thead><tr><th>Fila</th><th>Retardos</th><th class="n">Tiempos (ms)</th><th class="n">Entre taladros (ms)</th><th class="n">Desde la fila anterior (ms)</th>${hasW ? '<th class="n">PVS máx. (mm/s)</th><th class="n">Tiempo del pico (ms)</th><th>Qué se ve</th>' : '<th>Observación</th>'}</tr></thead><tbody>${
+    R.map(r => `<tr${r === top ? ' class="sel"' : ''}><td><b>F${r.i + 1}</b></td><td>${r.hs.map(tagD).join(' ')}</td><td class="n">${r.hs.map(d => d.ms).join(', ')}</td><td class="n">${r.gaps.length ? r.gaps.join(', ') : '—'}</td><td class="n">${r.fromPrev ?? '—'}</td>${hasW ? `<td class="n"><b>${f1(r.pvs)}</b></td><td class="n">${r.tp != null ? Math.round(r.tp) : '—'}</td>` : ''}<td>${esc(r.obs)}</td></tr>`).join('')}</tbody>` +
     (errs.length ? `<caption class="warn" style="caption-side:bottom;text-align:left">No entendí: ${esc(errs.join(', '))}</caption>` : '');
   const first = $('#mfirst').value;
-  M.b1 = mBlast(rows, (lab ? lab + ' · ' : '') + 'tiempos usados', `${rows.length} filas · ${all.length} taladros · PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}${dist ? ` · sismógrafo a ${dist} m de la última fila` : ''}`, first);
+  M.b1 = mBlast(rows, (lab ? lab + ' · ' : '') + 'tiempos usados', `${rows.length} filas · ${all.length} taladros${hasW ? ` · PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}` : ''}${dist && hasW ? ` · sismógrafo a ${dist} m de la última fila` : ''}`, first);
   vPlanCanvas($('#mplan1'), M.b1, 1.2, true);
   if (rec.rows.length === rows.length) {
     M.b2 = mBlast(rec.rows, (lab ? lab + ' · ' : '') + 'tiempos recomendados', `${all.length} taladros · un número por taladro · mínimo 100 ms entre taladros (más en los números altos, por la dispersión del fanel)`, first);
@@ -2530,26 +2532,29 @@ function mChart(cv, sc) {
 }
 async function mPdf() {
   if (!window.jspdf || !M.res) return;
+  const hasW = M.res.hasW;
   busy(true);
   try {
     const W = 842, PH = 595, Mg = 30, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [W, PH] });
     const lab = ($('#mlab').value || '').trim(), { R, top } = M.res;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
-    doc.text(['ANÁLISIS DE VIBRACIONES Y TIEMPOS', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
+    doc.text([hasW ? 'ANÁLISIS DE VIBRACIONES Y TIEMPOS' : 'TIEMPOS DE LA VOLADURA', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(60);
-    doc.text(`Archivo: ${M.name}`, Mg, 48);
+    if (hasW) doc.text(`Archivo: ${M.name}`, Mg, 48);
     const iw = W - 2 * Mg, ih = iw * 620 / 1500;
-    doc.addImage(mChart(document.createElement('canvas'), 2).toDataURL('image/png'), 'PNG', Mg, 56, iw, ih);
+    if (hasW) doc.addImage(mChart(document.createElement('canvas'), 2).toDataURL('image/png'), 'PNG', Mg, 56, iw, ih);
     const cols = [['Fila', 34, 'l'], ['Retardos', 120, 'l'], ['Tiempos (ms)', 80, 'r'], ['Entre taladros', 70, 'r'], ['Desde fila ant.', 74, 'r'], ['PVS máx.', 56, 'r'], ['t del pico', 56, 'r'], ['Qué se ve', 292, 'l']];
-    let y = 56 + ih + 18, x = Mg;
+    if (!hasW) { cols.splice(5, 2); cols[5] = ['Observación', 404, 'l']; }
+    let y = hasW ? 56 + ih + 18 : 62, x = Mg;
     const head = () => { x = Mg; doc.setFillColor(31, 78, 120); doc.rect(Mg, y - 9.5, iw, 14, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); cols.forEach(([t, cw, a]) => { doc.text(t, a === 'r' ? x + cw - 4 : x + 4, y, { align: a === 'r' ? 'right' : 'left' }); x += cw; }); y += 14; };
     head();
     R.forEach(r => {
-      const obs = doc.splitTextToSize(r.obs, 286);
+      const obs = doc.splitTextToSize(r.obs, hasW ? 286 : 398);
       if (y + obs.length * 10 > PH - 20) { doc.addPage([W, PH], 'landscape'); y = 40; head(); }
       const vals = ['F' + (r.i + 1), r.hs.map(nameD).join(', '), r.hs.map(d => d.ms).join(', '), r.gaps.join(', ') || '—', r.fromPrev == null ? '—' : String(r.fromPrev), f1(r.pvs), r.tp != null ? String(Math.round(r.tp)) : '—'];
+      if (!hasW) vals.splice(5, 2);
       x = Mg; doc.setFontSize(8.5); doc.setTextColor(17);
-      cols.forEach(([t, cw, a], k) => { doc.setFont('helvetica', k === 0 || (k === 5 && r === top) ? 'bold' : 'normal'); if (k < 7) doc.text(vals[k], a === 'r' ? x + cw - 4 : x + 4, y, { align: a === 'r' ? 'right' : 'left' }); else doc.text(obs, x + 4, y); x += cw; });
+      cols.forEach(([t, cw, a], k) => { doc.setFont('helvetica', k === 0 || (hasW && k === 5 && r === top) ? 'bold' : 'normal'); if (k < cols.length - 1) doc.text(vals[k], a === 'r' ? x + cw - 4 : x + 4, y, { align: a === 'r' ? 'right' : 'left' }); else doc.text(obs, x + 4, y); x += cw; });
       y += Math.max(12.5, obs.length * 10 + 2.5);
     });
     const plan = (b, t) => {
@@ -2557,9 +2562,12 @@ async function mPdf() {
       const h = PH - 50 - 30, w2 = Math.min(iw, h * 1500 / 860), h2 = w2 * 860 / 1500;
       doc.addImage(vPlanCanvas(document.createElement('canvas'), b, 2, true).toDataURL('image/png'), 'PNG', (W - w2) / 2, 46, w2, h2);
     };
-    plan(M.b1, ['TIEMPOS USADOS EN PLANTA', lab.toUpperCase()].filter(Boolean).join(' - '));
+    if (!hasW && PH - y - 20 > 300) { // sin monitoreo: el plano usado va en la misma página, debajo de la tabla
+      const h = PH - y - 16, w2 = Math.min(iw, h * 1500 / 860), h2 = w2 * 860 / 1500;
+      doc.addImage(vPlanCanvas(document.createElement('canvas'), M.b1, 2, true).toDataURL('image/png'), 'PNG', (W - w2) / 2, y + 2, w2, h2);
+    } else plan(M.b1, ['TIEMPOS USADOS EN PLANTA', lab.toUpperCase()].filter(Boolean).join(' - '));
     if (M.b2) { plan(M.b2, ['TIEMPOS RECOMENDADOS EN PLANTA', lab.toUpperCase()].filter(Boolean).join(' - ')); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(60); doc.text(doc.splitTextToSize($('#mrecnote').textContent, iw), Mg, PH - 22); }
-    await saveFile(`Vibracion_${(lab || 'voladura').replace(/[^\w-]+/g, '_')}.pdf`, doc.output('arraybuffer'));
+    await saveFile(`${hasW ? 'Vibracion' : 'Tiempos'}_${(lab || 'voladura').replace(/[^\w-]+/g, '_')}.pdf`, doc.output('arraybuffer'));
     $('#mdlnote').textContent = $('#dlnote').textContent;
   } finally { busy(false); }
 }
