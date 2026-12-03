@@ -104,6 +104,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
   <div class="modes" role="tablist" aria-label="Tipo de labor">
     <button type="button" class="mtab on" data-m="cuerpo" aria-selected="true">Cuerpos <span>abanicos, zanjas</span></button>
     <button type="button" class="mtab" data-m="veta" aria-selected="false">Vetas <span>taladros paralelos por sección</span></button>
+    <button type="button" class="mtab" data-m="mon" aria-selected="false">Monitoreo <span>vibración y tiempos usados</span></button>
   </div>
   <div id="mCuerpo">
   <section class="panel" id="p1">
@@ -307,6 +308,50 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="scroll" style="margin-top:16px"><table id="vtab"></table></div>
     <h2 style="margin-top:20px;font-size:18px">Cantidad de faneles</h2>
     <div class="scroll"><table id="vctab"></table></div>
+  </section>
+  </div>
+  <div id="mMon" hidden>
+  <section class="panel">
+    <h2><b>1</b> Archivo del sismógrafo</h2>
+    <div class="drop" id="mdrop" tabindex="0" role="button" aria-label="Cargar monitoreo">
+      <strong>Arrastra aquí el CSV del monitoreo</strong><br>
+      <span class="note">o haz clic para elegirlo · exportación de Instantel (Blastware / THOR) con la forma de onda completa · también sirve el Excel con la hoja de la onda</span>
+      <input type="file" id="mfile" accept=".csv,.txt,.xlsx,.xls" hidden>
+    </div>
+    <div id="minfo" class="note" style="margin-top:8px"></div>
+  </section>
+  <section class="panel">
+    <h2><b>2</b> Tiempos que se usaron</h2>
+    <div class="row" style="align-items:flex-start">
+      <label class="f" style="flex:1;min-width:260px">Una fila por línea, de la primera que sale a la última
+        <textarea id="mdel" rows="8" style="font:15px/1.5 ui-monospace,Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;resize:vertical" placeholder="#2, #3&#10;#4, #6&#10;#8, #10&#10;LP 3, LP 4"></textarea>
+        <span class="note">#n o MS n = periodo corto · LP n = periodo largo · separa los taladros con coma</span>
+      </label>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <label class="f">Labor<input id="mlab" type="text" placeholder="TJ 710 Nv 21" style="min-width:220px"></label>
+        <label class="f">Distancia del sismógrafo a la última fila (m)<input id="mdist" type="number" min="0" step="1" style="width:8em"></label>
+        <label class="f">El primer número de cada fila es<select id="mfirst"><option value="piso">el taladro de la caja piso</option><option value="techo">el taladro de la caja techo</option></select></label>
+        <label class="f">La 1ª llegada de la onda corresponde a (ms)<input id="moff" type="number" step="5" style="width:8em" placeholder="auto"></label>
+        <span class="note" style="max-width:340px">Vacío = el tiempo del primer retardo (el sismógrafo se dispara con el primer taladro).</span>
+      </div>
+    </div>
+  </section>
+  <section class="panel" id="mres" hidden>
+    <h2><b>3</b> Resultado</h2>
+    <div class="row" style="justify-content:space-between">
+      <div id="mhead" style="font-weight:700;font-size:18px"></div>
+      <button id="mpdf">Descargar PDF</button>
+    </div>
+    <p class="note" id="mdlnote"></p>
+    <div class="kpis" id="mkpis" style="margin-top:12px"></div>
+    <h2 style="margin-top:20px;font-size:18px">Vibración (PVS) y retardos usados</h2>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mchart" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
+    <div class="scroll" style="margin-top:14px"><table id="mtab"></table></div>
+    <h2 style="margin-top:20px;font-size:18px">Tiempos usados en planta</h2>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mplan1" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
+    <h2 style="margin-top:20px;font-size:18px">Tiempos recomendados en planta</h2>
+    <p class="note" id="mrecnote"></p>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mplan2" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
   </section>
   </div>
 </div>
@@ -1864,11 +1909,11 @@ $('#pdf').onclick = async () => {
 const V = { delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d })), name: '', secs: [], named: true, first: 1, last: 1, blasts: [], sel: 0, labor: '', nivel: '' };
 function setMode(m) {
   document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $('#mCuerpo').hidden = m !== 'cuerpo'; $('#mVeta').hidden = m !== 'veta';
+  $('#mCuerpo').hidden = m !== 'cuerpo'; $('#mVeta').hidden = m !== 'veta'; const mm = document.getElementById('mMon'); if (mm) mm.hidden = m !== 'mon';
   try { localStorage.setItem('sv-mode', m); } catch (e) {}
 }
 document.querySelectorAll('.mtab').forEach(b => b.onclick = () => setMode(b.dataset.m));
-try { if (localStorage.getItem('sv-mode') === 'veta') setMode('veta'); } catch (e) {}
+try { const sm = localStorage.getItem('sv-mode'); if (sm === 'veta' || sm === 'mon') setMode(sm); } catch (e) {}
 
 const vdrop = $('#vdrop'), vfin = $('#vfile');
 vdrop.onclick = () => vfin.click();
@@ -2090,9 +2135,9 @@ function vPlanCanvas(cv, b, sc, gaps) {
   const font = (w, s) => ctx.font = `${w} ${s}px Helvetica, Arial, sans-serif`;
   // título
   ctx.fillStyle = '#111'; font('bold', 28); ctx.textAlign = 'left';
-  ctx.fillText(`Disparo ${b.num}: ${b.secs[0].name} → ${b.secs[n - 1].name}${gaps ? ' · tiempos entre secciones' : ''}`, 30, 46);
+  ctx.fillText(b.title || `Disparo ${b.num}: ${b.secs[0].name} → ${b.secs[n - 1].name}${gaps ? ' · tiempos entre secciones' : ''}`, 30, 46);
   font('normal', 20); ctx.fillStyle = '#444';
-  ctx.fillText(`${n} secciones · ${b.n} taladros, cada uno con su propio fanel · de ${nameD(b.rows[0].d)} (${b.rows[0].d.ms} ms) a ${nameD(b.rows[b.n - 1].d)} (${b.dur.toLocaleString('es-PE')} ms)`, 30, 78);
+  ctx.fillText(b.sub || `${n} secciones · ${b.n} taladros, cada uno con su propio fanel · de ${nameD(b.rows[0].d)} (${b.rows[0].d.ms} ms) a ${nameD(b.rows[b.n - 1].d)} (${b.dur.toLocaleString('es-PE')} ms)`, 30, 78);
   // veta
   ctx.fillStyle = '#f4efe4'; ctx.fillRect(x0 - 30, yT, x1 - x0 + 40, yB - yT);
   ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.moveTo(x0 - 30, yB); ctx.lineTo(x1 + 10, yB); ctx.stroke();
@@ -2105,9 +2150,9 @@ function vPlanCanvas(cv, b, sc, gaps) {
   for (let k = -(yB - yT); k < 130; k += 14) { ctx.beginPath(); ctx.moveTo(40 + k, yB); ctx.lineTo(40 + k + (yB - yT), yT); ctx.stroke(); }
   ctx.restore(); ctx.strokeStyle = '#c8371e'; ctx.lineWidth = 2; ctx.strokeRect(40, yT, 110, yB - yT);
   ctx.save(); ctx.translate(95, yc); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#fff'; ctx.fillRect(-110, -17, 220, 34); ctx.fillStyle = '#c8371e'; font('bold', 20); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(b.num === 1 && V.hasSlot ? 'SLOT · CARA LIBRE' : 'CARA LIBRE', 0, 0); ctx.restore(); ctx.textBaseline = 'alphabetic';
+  ctx.fillText(b.cl || (b.num === 1 && V.hasSlot ? 'SLOT · CARA LIBRE' : 'CARA LIBRE'), 0, 0); ctx.restore(); ctx.textBaseline = 'alphabetic';
   font('normal', 16); ctx.fillStyle = '#c8371e'; ctx.textAlign = 'center';
-  ctx.fillText(b.num === 1 && V.hasSlot ? '(no se carga)' : `(del disparo ${b.num - 1})`, 95, yB + 24);
+  ctx.fillText(b.clSub != null ? b.clSub : b.num === 1 && V.hasSlot ? '(no se carga)' : `(del disparo ${b.num - 1})`, 95, yB + 24);
   // posiciones
   const pos = new Map();
   b.secs.forEach((s, i) => {
@@ -2270,7 +2315,254 @@ $('#vpdf1').onclick = () => vPdf(false);
 $('#vpdfall').onclick = () => vPdf(true);
 ['#vlabor', '#vnivel'].forEach(id => $(id).addEventListener('input', () => {}));
 vRenderDel();
-window.SV.V = V; window.SV.vCompute = vCompute; window.SV.vPdf = vPdf;
+window.SV.V = V; window.SV.vCompute = vCompute; window.SV.vPdf = vPdf; window.SV.vPlan = vPlanCanvas;
+
+/* ================= MONITOREO: onda del sismógrafo + tiempos usados ================= */
+const M = { wave: null, meta: {}, name: '', rows: [], res: null };
+const mdrop = $('#mdrop'), mfin = $('#mfile');
+mdrop.onclick = () => mfin.click();
+mdrop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mfin.click(); } };
+mdrop.ondragover = e => { e.preventDefault(); mdrop.classList.add('on'); };
+mdrop.ondragleave = () => mdrop.classList.remove('on');
+mdrop.ondrop = e => { e.preventDefault(); mdrop.classList.remove('on'); if (e.dataTransfer.files[0]) mLoad(e.dataTransfer.files[0]); };
+mfin.onchange = () => { if (mfin.files[0]) mLoad(mfin.files[0]); mfin.value = ''; };
+
+function mFindWave(rows) {
+  const meta = {}, low = v => String(v == null ? '' : v).trim().toLowerCase();
+  let hi = -1, ci = null, tcol = -1;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] || [];
+    for (let k = 0; k < r.length - 1; k++) {
+      const key = String(r[k] == null ? '' : r[k]).trim();
+      if (/^[A-Za-z][\w-]{2,40}$/.test(key) && !(key in meta)) { let v = null; for (let q = k + 1; q < r.length; q++) if (r[q] != null && String(r[q]).trim() !== '') { v = r[q]; break; } if (v != null) meta[key] = v; }
+    }
+    const L = r.map(low), it = L.indexOf('tran'), iv = L.indexOf('vert'), il = L.indexOf('long');
+    if (it >= 0 && iv >= 0 && il >= 0 && hi < 0) { hi = i; ci = [it, iv, il]; tcol = L.findIndex(c => /^(time|tiempo|t)\b/.test(c)); break; }
+  }
+  if (hi < 0) return null;
+  const num = v => typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'));
+  const T = [], V = [], L = [], tt = [];
+  for (let i = hi + 1; i < rows.length; i++) {
+    const r = rows[i] || [], a = num(r[ci[0]]), b = num(r[ci[1]]), c = num(r[ci[2]]);
+    if (![a, b, c].every(Number.isFinite)) { if (T.length) break; else continue; }
+    T.push(a); V.push(b); L.push(c); if (tcol >= 0) tt.push(num(r[tcol]));
+  }
+  if (T.length < 50) return null;
+  const sps = parseFloat(meta.SampleRate) || 0, pre = parseFloat(meta['Pre-triggerLength'] || meta.PretriggerLength || 0) || 0;
+  let k = /in\/s|ips/i.test(String(meta.Units || '')) ? 25.4 : 1;
+  const n = T.length, t = new Float64Array(n), p = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    t[i] = sps ? (i / sps - pre) * 1000 : (tt.length ? tt[i] * (Math.abs(tt[n - 1]) < 50 ? 1000 : 1) : i);
+    p[i] = Math.hypot(T[i], V[i], L[i]) * k;
+  }
+  return { t, p, sps, pre, meta, n, ppv: [Math.max(...T.map(Math.abs)) * k, Math.max(...V.map(Math.abs)) * k, Math.max(...L.map(Math.abs)) * k] };
+}
+async function mLoad(file) {
+  busy(true);
+  try {
+    let w = null;
+    if (window.XLSX) {
+      const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', raw: /\.(csv|txt)$/i.test(file.name) });
+      for (const sn of wb.SheetNames) { w = mFindWave(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null })); if (w) break; }
+    } else {
+      const txt = await file.text();
+      w = mFindWave(txt.split(/\r?\n/).map(l => l.split(/[,;\t]/).map(c => c.replace(/^"|"$/g, ''))));
+    }
+    if (!w) throw new Error('no encontré las columnas Tran, Vert y Long con la forma de onda');
+    M.wave = w; M.name = file.name;
+    const m = w.meta;
+    if (!$('#mlab').value && m.TitleString1) $('#mlab').value = String(m.TitleString1).replace(/\.\s*$/, '');
+    const pvs = Math.max(...w.p);
+    $('#minfo').innerHTML = `<span class="chip">${esc(file.name)}</span> ${[m.SerialNumber && 'Equipo ' + esc(m.SerialNumber), m.EventDate && 'Fecha ' + esc(fmtDate(m.EventDate)), m.EventTime && esc(fmtTime(m.EventTime)), w.sps ? w.sps + ' muestras/s' : 'sin frecuencia de muestreo: se usó la columna de tiempo', `PVS máx. ${f1(pvs)} mm/s`, `Tran ${f1(w.ppv[0])} · Vert ${f1(w.ppv[1])} · Long ${f1(w.ppv[2])} mm/s`].filter(Boolean).join(' · ')}`;
+    mCompute();
+  } catch (e) { $('#minfo').innerHTML = `<span class="warn">No se pudo leer ${esc(file.name)}: ${esc(e.message || e)}</span>`; }
+  finally { busy(false); }
+}
+function fmtDate(v) { if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10).split('-').reverse().join('/'); } const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v).slice(0, 24); }
+function fmtTime(v) { if (typeof v === 'number') { const s = Math.round((v % 1) * 86400); return [s / 3600 | 0, (s % 3600) / 60 | 0, s % 60].map(x => String(x).padStart(2, '0')).join(':'); } return String(v); }
+const M_ALL = () => Core.delaysFrom(DEF_DELAYS.filter(d => d.ms > 0)).sort((a, b) => a.ms - b.ms);
+function mParseDel(txt) {
+  const rows = [], errs = [];
+  txt.split(/\r?\n/).forEach((line, li) => {
+    if (!line.trim()) return;
+    const hs = [];
+    line.split(/[,;\/]|\s{2,}|\t/).forEach(tok => {
+      tok = tok.trim(); if (!tok) return;
+      const m = tok.match(/^(MS|PC|LP|PL|#|N°|Nº|N)?\s*[-#]?\s*0*(\d+)$/i);
+      if (!m) { errs.push(`"${tok}" en la línea ${li + 1}`); return; }
+      const tipo = /^(LP|PL)$/i.test(m[1] || '') ? 'PL' : 'PC', serie = +m[2];
+      const d = DEF_DELAYS.find(x => x.tipo === tipo && x.serie === serie);
+      if (!d || !d.ms) { errs.push(`${tipo === 'PL' ? 'LP' : 'MS'} ${serie} no existe`); return; }
+      hs.push(d);
+    });
+    if (hs.length) rows.push(hs);
+  });
+  return { rows, errs };
+}
+['#mdel', '#mdist', '#mlab', '#moff', '#mfirst'].forEach(id => $(id).addEventListener('input', () => mCompute()));
+$('#mfirst').addEventListener('change', () => mCompute());
+
+function mRecommend(counts) {
+  const D = M_ALL(); let k = 0, prev = null; const out = [];
+  for (const c of counts) {
+    const row = [];
+    for (let j = 0; j < c; j++) {
+      const need = prev == null ? 100 : prev + Math.max(100, 0.12 * prev); // la dispersión del fanel crece con el tiempo
+      while (k < D.length && D[k].ms < need) k++;
+      if (k >= D.length) return { rows: out, short: true };
+      row.push(D[k]); prev = D[k++].ms;
+    }
+    out.push(row);
+  }
+  return { rows: out, short: false };
+}
+function mBlast(rows, title, sub, first) {
+  const out = []; let prev = null;
+  rows.forEach((hs, i) => hs.forEach((d, j) => {
+    const m = hs.length, lat = first === 'piso' ? m - 1 - j : j;
+    out.push({ sec: 'F' + (i + 1), si: i, h: j + 1, lat, d, gap: prev == null ? null : d.ms - prev, first: j === 0 }); prev = d.ms;
+  }));
+  return { num: 1, secs: rows.map((_, i) => ({ name: 'F' + (i + 1) })), rows: out, n: out.length, dur: out[out.length - 1].d.ms, title, sub, cl: 'CARA LIBRE', clSub: '' };
+}
+function mCompute() {
+  const { rows, errs } = mParseDel($('#mdel').value);
+  M.rows = rows;
+  if (!M.wave || !rows.length) { $('#mres').hidden = true; if (errs.length) $('#minfo').insertAdjacentHTML('beforeend', ''); return; }
+  const w = M.wave, all = rows.flat(), d0 = Math.min(...all.map(d => d.ms));
+  const offIn = $('#moff').value.trim(), off = offIn === '' ? d0 : +offIn;
+  // 1ª llegada: primer instante con PVS > 2 mm/s (o el 10 % del máximo)
+  const pmax = Math.max(...w.p), thr = Math.min(2, pmax * 0.1);
+  let i0 = 0; while (i0 < w.n && w.p[i0] < thr) i0++;
+  const tArr = w.t[i0], shift = off - tArr; // tiempo nominal = t registro + shift
+  const R = rows.map((hs, i) => {
+    const ms = hs.map(d => d.ms), a = Math.min(...ms), b = Math.max(...ms);
+    const gaps = ms.slice(1).map((x, k) => x - ms[k]);
+    return { i, hs, a, b, gaps, minGap: gaps.length ? Math.min(...gaps.map(Math.abs)) : null, dup: new Set(hs.map(d => d.tipo + d.serie)).size < hs.length };
+  });
+  R.forEach((r, i) => {
+    r.w0 = i ? (R[i - 1].b + r.a) / 2 : r.a - 40;
+    r.fromPrev = i ? r.a - R[i - 1].b : null;
+  });
+  R.forEach((r, i) => r.w1 = i < R.length - 1 ? R[i + 1].w0 : r.b + 300);
+  R.forEach(r => {
+    let best = -1, bt = null;
+    for (let k = 0; k < w.n; k++) { const tn = w.t[k] + shift; if (tn >= r.w0 && tn < r.w1 && w.p[k] > best) { best = w.p[k]; bt = tn; } }
+    r.pvs = Math.max(0, best); r.tp = bt;
+  });
+  const top = R.reduce((a, r) => r.pvs > a.pvs ? r : a, R[0]);
+  R.forEach(r => {
+    const ob = [];
+    if (r === top) ob.push('Pico máximo de la voladura');
+    if (r.dup) ob.push('Número repetido: esos taladros salen juntos');
+    else if (r.minGap != null && r.minGap < 60) ob.push(`Solo ${r.minGap} ms entre taladros: las ondas se montan`);
+    if (r.fromPrev != null && r.fromPrev < 60) ob.push(`Solo ${r.fromPrev} ms desde la fila anterior`);
+    if (r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
+    r.obs = ob.join(' · ') || 'Sale separada';
+  });
+  const rec = mRecommend(rows.map(h => h.length));
+  M.res = { R, top, shift, off, rec, d0 };
+  $('#mres').hidden = false;
+  const lab = ($('#mlab').value || '').trim(), dist = +$('#mdist').value || 0;
+  $('#mhead').textContent = (lab ? lab + ' · ' : '') + `${rows.length} filas, ${all.length} taladros`;
+  $('#mkpis').innerHTML = [[f1(top.pvs) + ' mm/s', 'PVS máximo'], ['Fila ' + (top.i + 1), 'donde ocurre'], [top.tp != null ? Math.round(top.tp) + ' ms' : '—', 'tiempo nominal del pico'], [dist ? dist + ' m' : '—', 'a la última fila'], [R.filter(r => r.dup).length, 'filas con número repetido']].map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
+  mChart($('#mchart'), 1.2);
+  $('#mtab').innerHTML = `<thead><tr><th>Fila</th><th>Retardos</th><th class="n">Tiempos (ms)</th><th class="n">Entre taladros (ms)</th><th class="n">Desde la fila anterior (ms)</th><th class="n">PVS máx. (mm/s)</th><th class="n">Tiempo del pico (ms)</th><th>Qué se ve</th></tr></thead><tbody>${
+    R.map(r => `<tr${r === top ? ' class="sel"' : ''}><td><b>F${r.i + 1}</b></td><td>${r.hs.map(tagD).join(' ')}</td><td class="n">${r.hs.map(d => d.ms).join(', ')}</td><td class="n">${r.gaps.length ? r.gaps.join(', ') : '—'}</td><td class="n">${r.fromPrev ?? '—'}</td><td class="n"><b>${f1(r.pvs)}</b></td><td class="n">${r.tp != null ? Math.round(r.tp) : '—'}</td><td>${esc(r.obs)}</td></tr>`).join('')}</tbody>` +
+    (errs.length ? `<caption class="warn" style="caption-side:bottom;text-align:left">No entendí: ${esc(errs.join(', '))}</caption>` : '');
+  const first = $('#mfirst').value;
+  M.b1 = mBlast(rows, (lab ? lab + ' · ' : '') + 'tiempos usados', `${rows.length} filas · ${all.length} taladros · PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}${dist ? ` · sismógrafo a ${dist} m de la última fila` : ''}`, first);
+  vPlanCanvas($('#mplan1'), M.b1, 1.2, true);
+  if (rec.rows.length === rows.length) {
+    M.b2 = mBlast(rec.rows, (lab ? lab + ' · ' : '') + 'tiempos recomendados', `${all.length} taladros · un número por taladro · mínimo 100 ms entre taladros (más en los números altos, por la dispersión del fanel)`, first);
+    vPlanCanvas($('#mplan2'), M.b2, 1.2, true); $('#mplan2').hidden = false;
+    $('#mrecnote').textContent = 'Cada taladro con su propio número, empezando en MS 4. Entre un taladro y el siguiente hay al menos 100 ms, y en los tiempos altos se deja un 12 % del tiempo como margen por la dispersión del fanel (por eso puede saltarse algún número). Así cada taladro sale solo y el pico queda cerca del de un taladro.';
+  } else { M.b2 = null; $('#mplan2').hidden = true; $('#mrecnote').textContent = 'Con esa cantidad de taladros no alcanzan los faneles para dejar 100 ms entre todos.'; }
+}
+function mChart(cv, sc) {
+  const W = 1500, H = 620, ctx = cv.getContext('2d'), { R, top, shift } = M.res, w = M.wave;
+  cv.width = W * sc; cv.height = H * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const L = 80, Rr = W - 30, T = 70, B = H - 80;
+  const xa = R[0].a - 40, xb = R[R.length - 1].b + 300;
+  const ymax = Math.max(10, Math.ceil(Math.max(...w.p) * 1.15 / 10) * 10);
+  const X = t => L + (t - xa) / (xb - xa) * (Rr - L), Y = v => B - v / ymax * (B - T);
+  const font = (wt, s) => ctx.font = `${wt} ${s}px Helvetica, Arial, sans-serif`;
+  const COL = ['#1f77b4', '#e8710a', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#17becf', '#7f7f7f', '#bcbd22'];
+  ctx.fillStyle = '#111'; font('bold', 24); ctx.textAlign = 'left';
+  const lab = ($('#mlab').value || '').trim(), dist = +$('#mdist').value || 0;
+  ctx.fillText(`${lab ? lab + ' · ' : ''}Vibración (PVS) y retardos usados`, 20, 34);
+  font('normal', 16); ctx.fillStyle = '#555';
+  ctx.fillText(`PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}${dist ? ` · sismógrafo a ${dist} m de la última fila` : ''} · la 1ª llegada se alineó con ${M.res.off} ms`, 20, 58);
+  // rejilla
+  ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 1; font('normal', 14); ctx.fillStyle = '#555'; ctx.textAlign = 'right';
+  const ys = ymax <= 30 ? 5 : ymax <= 80 ? 10 : 20;
+  for (let v = 0; v <= ymax; v += ys) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(Rr, Y(v)); ctx.stroke(); ctx.fillText(v, L - 8, Y(v) + 5); }
+  const span = xb - xa, xs = span > 4000 ? 500 : span > 2000 ? 250 : span > 800 ? 100 : 50;
+  ctx.textAlign = 'center';
+  for (let t = Math.ceil(xa / xs) * xs; t <= xb; t += xs) { ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), B); ctx.stroke(); ctx.fillText(t.toLocaleString('es-PE'), X(t), B + 20); }
+  ctx.fillText('Tiempo nominal (ms)', (L + Rr) / 2, B + 44);
+  ctx.save(); ctx.translate(24, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('PVS (mm/s)', 0, 0); ctx.restore();
+  // ventanas de cada fila
+  R.forEach((r, i) => { const c = COL[i % COL.length]; ctx.fillStyle = c + '12'; ctx.fillRect(X(Math.max(xa, r.w0)), T, X(Math.min(xb, r.w1)) - X(Math.max(xa, r.w0)), B - T); font('bold', 15); ctx.fillStyle = c; ctx.fillText('F' + (i + 1), (X(Math.max(xa, r.w0)) + X(Math.min(xb, r.w1))) / 2, B + 64); });
+  // onda (máx por píxel)
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, Rr - L, B - T); ctx.clip();
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 1; ctx.beginPath();
+  const px = new Float64Array(Rr - L + 1).fill(-1);
+  for (let k = 0; k < w.n; k++) { const x = Math.round(X(w.t[k] + shift)) - L; if (x >= 0 && x < px.length && w.p[k] > px[x]) px[x] = w.p[k]; }
+  let st = false; for (let x = 0; x < px.length; x++) { if (px[x] < 0) continue; const yy = Y(px[x]); if (!st) { ctx.moveTo(L + x, B); st = true; } ctx.lineTo(L + x, yy); ctx.lineTo(L + x, B); }
+  ctx.stroke();
+  // retardos
+  R.forEach((r, i) => {
+    const c = COL[i % COL.length]; const seen = {};
+    r.hs.forEach(d => {
+      const key = d.tipo + d.serie; seen[key] = (seen[key] || 0) + 1; if (seen[key] > 1) return;
+      const n = r.hs.filter(q => q.tipo + q.serie === key).length;
+      ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(X(d.ms), T); ctx.lineTo(X(d.ms), B); ctx.stroke(); ctx.setLineDash([]);
+      ctx.save(); ctx.translate(X(d.ms) + 5, T + 6); ctx.rotate(Math.PI / 2); font('bold', 14); ctx.fillStyle = c; ctx.textAlign = 'left'; ctx.fillText(nameD(d) + (n > 1 ? ' ×' + n : ''), 0, 0); ctx.restore();
+    });
+    if (r.tp != null) { font('bold', 15); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.fillText(f1(r.pvs), X(r.tp), Math.max(T + 16, Y(r.pvs) - 8)); }
+  });
+  ctx.restore();
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.strokeRect(L, T, Rr - L, B - T);
+  return cv;
+}
+async function mPdf() {
+  if (!window.jspdf || !M.res) return;
+  busy(true);
+  try {
+    const W = 842, PH = 595, Mg = 30, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [W, PH] });
+    const lab = ($('#mlab').value || '').trim(), { R, top } = M.res;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
+    doc.text(['ANÁLISIS DE VIBRACIONES Y TIEMPOS', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(60);
+    doc.text(`Archivo: ${M.name}`, Mg, 48);
+    const iw = W - 2 * Mg, ih = iw * 620 / 1500;
+    doc.addImage(mChart(document.createElement('canvas'), 2).toDataURL('image/png'), 'PNG', Mg, 56, iw, ih);
+    const cols = [['Fila', 34, 'l'], ['Retardos', 120, 'l'], ['Tiempos (ms)', 80, 'r'], ['Entre taladros', 70, 'r'], ['Desde fila ant.', 74, 'r'], ['PVS máx.', 56, 'r'], ['t del pico', 56, 'r'], ['Qué se ve', 292, 'l']];
+    let y = 56 + ih + 18, x = Mg;
+    const head = () => { x = Mg; doc.setFillColor(31, 78, 120); doc.rect(Mg, y - 9.5, iw, 14, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); cols.forEach(([t, cw, a]) => { doc.text(t, a === 'r' ? x + cw - 4 : x + 4, y, { align: a === 'r' ? 'right' : 'left' }); x += cw; }); y += 14; };
+    head();
+    R.forEach(r => {
+      const obs = doc.splitTextToSize(r.obs, 286);
+      if (y + obs.length * 10 > PH - 20) { doc.addPage([W, PH], 'landscape'); y = 40; head(); }
+      const vals = ['F' + (r.i + 1), r.hs.map(nameD).join(', '), r.hs.map(d => d.ms).join(', '), r.gaps.join(', ') || '—', r.fromPrev == null ? '—' : String(r.fromPrev), f1(r.pvs), r.tp != null ? String(Math.round(r.tp)) : '—'];
+      x = Mg; doc.setFontSize(8.5); doc.setTextColor(17);
+      cols.forEach(([t, cw, a], k) => { doc.setFont('helvetica', k === 0 || (k === 5 && r === top) ? 'bold' : 'normal'); if (k < 7) doc.text(vals[k], a === 'r' ? x + cw - 4 : x + 4, y, { align: a === 'r' ? 'right' : 'left' }); else doc.text(obs, x + 4, y); x += cw; });
+      y += Math.max(12.5, obs.length * 10 + 2.5);
+    });
+    const plan = (b, t) => {
+      doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17); doc.text(t, Mg, 34);
+      const h = PH - 50 - 30, w2 = Math.min(iw, h * 1500 / 860), h2 = w2 * 860 / 1500;
+      doc.addImage(vPlanCanvas(document.createElement('canvas'), b, 2, true).toDataURL('image/png'), 'PNG', (W - w2) / 2, 46, w2, h2);
+    };
+    plan(M.b1, ['TIEMPOS USADOS EN PLANTA', lab.toUpperCase()].filter(Boolean).join(' - '));
+    if (M.b2) { plan(M.b2, ['TIEMPOS RECOMENDADOS EN PLANTA', lab.toUpperCase()].filter(Boolean).join(' - ')); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(60); doc.text(doc.splitTextToSize($('#mrecnote').textContent, iw), Mg, PH - 22); }
+    await saveFile(`Vibracion_${(lab || 'voladura').replace(/[^\w-]+/g, '_')}.pdf`, doc.output('arraybuffer'));
+    $('#mdlnote').textContent = $('#dlnote').textContent;
+  } finally { busy(false); }
+}
+$('#mpdf').onclick = mPdf;
+window.SV.M = M; window.SV.mCompute = mCompute;
 
 renderDelays(); renderPick(); recompute();
 let tries = 0;
