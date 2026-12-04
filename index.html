@@ -2204,10 +2204,10 @@ function vPlanCanvas(cv, b, sc, gaps) {
       } else pill('+' + r.gap, (a.x + c.x) / 2, (a.y + c.y) / 2 + 14, BL, Math.min(16, dx * 0.19));
     });
     const sg = [...new Set(b.rows.filter((r, k) => k && r.first).map(r => r.gap))], hg = [...new Set(b.rows.filter((r, k) => k && !r.first).map(r => r.gap))];
-    font('bold', 17); ctx.textAlign = 'left'; ctx.fillStyle = GR; ctx.fillText('verde: de sección a sección', 30, 112);
-    ctx.fillStyle = BL; ctx.fillText('azul: entre taladros de la misma sección', 330, 112);
+    font('bold', 17); ctx.textAlign = 'left'; ctx.fillStyle = GR; ctx.fillText('verde: de sección a sección', x0, H - 18);
+    ctx.fillStyle = BL; ctx.fillText('azul: entre taladros de la misma sección', x0 + 285, H - 18);
     font('normal', 17); ctx.fillStyle = '#444';
-    ctx.fillText(`(del último taladro de una sección al primero de la siguiente, en ms)`, 720, 112);
+    ctx.fillText(`(del último taladro de una sección al primero de la siguiente, en ms)`, x0 + 655, H - 18);
   }
   // sentido y leyenda
   const ya = yB + 60; ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 2.5;
