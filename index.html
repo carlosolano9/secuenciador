@@ -247,7 +247,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
   </section>
   <section class="panel" id="p6" hidden>
     <h2><b>6</b> Tiempos usados en campo <span class="note" style="font-weight:400">· elige qué taladros se cargaron y qué retardo llevó cada uno</span></h2>
-    <p class="note" style="margin-top:0">Usa la malla cargada en el paso 1 y las filas en el orden del paso 2. En cada taladro elige el fanel que se usó, o "—" si no se cargó. Con eso se dibuja la secuencia en planta (a color y en blanco y negro).</p>
+    <p class="note" style="margin-top:0">Usa la malla cargada en el paso 1 y las filas en el orden del paso 2. Si en campo se perforaron más o menos taladros que en el diseño, cambia "perforados en campo" en cada fila. En cada taladro elige el fanel que se usó (puedes usar cualquier número, aunque no esté marcado en el paso de retardos), o "—" si no se cargó. Con eso se dibuja la secuencia en planta (a color y en blanco y negro).</p>
     <div class="row" style="gap:8px">
       <button type="button" class="ghost mini" id="mnCopy">Copiar la secuencia de la opción elegida</button>
       <button type="button" class="ghost mini" id="mnClear">Dejar todo sin cargar</button>
@@ -3037,7 +3037,7 @@ cGridRender(); cCompute();
 window.SV.C = C; window.SV.cCompute = cCompute;
 
 /* ================= CUERPOS: tiempos usados en campo (a mano) ================= */
-const MN = { map: new Map(), filled: false };
+const MN = { map: new Map(), cnt: new Map(), filled: false };
 const mnKey = (rid, h) => rid + ':' + h;
 const mnDelays = () => S.delays.filter(d => d.ms > 0);
 function mnSelR() { return S.results.find(r => r.k === S.sel && !r.fail) || null; }
@@ -3049,6 +3049,15 @@ function mnLat(rid) {
   return r.dir || null;
 }
 const mnHoles = (r, lat) => (lat === 'asc' || lat === 'desc') && hasLx(r) ? [...r.holes].sort((a, b) => a.lx - b.lx) : r.holes;
+// taladros que se perforaron en campo: menos que el diseño (salen los de número más alto) o más (se agregan al final)
+function mnHolesF(r, lat) {
+  let hs = mnHoles(r, lat); const n = MN.cnt.get(r.id);
+  if (n == null || n === r.holes.length || !hs.length) return hs;
+  if (n < r.holes.length) { const keep = new Set(r.holes.slice(0, n).map(x => x.h)); return hs.filter(x => keep.has(x.h)); }
+  const hi = hs[0].h > hs[hs.length - 1].h, ref = hi ? hs[0] : hs[hs.length - 1], maxH = Math.max(...r.holes.map(x => typeof x.h === 'number' ? x.h : parseInt(x.h) || 0));
+  const add = Array.from({ length: n - r.holes.length }, (_, k) => ({ ...ref, h: maxH + k + 1, extra: true }));
+  return hi ? [...add.reverse(), ...hs] : [...hs, ...add];
+}
 function mnCopy() {
   const R = mnSelR(); MN.map.clear();
   if (R) { const id = new Map(R.rings.map(q => [q.name, q.id])); R.rows.forEach(x => { const rid = id.get(x.ring); if (rid != null) MN.map.set(mnKey(rid, x.h), x.d.tipo + x.d.serie); }); }
@@ -3058,7 +3067,7 @@ function mnLines() {
   const c = cfg(), D = mnDelays();
   return S.seq.map(rid => {
     const r = ringById(rid); if (!r) return null;
-    const lat = mnLat(rid), hs = mnHoles(r, lat);
+    const lat = mnLat(rid), hs = mnHolesF(r, lat);
     const sel = hs.map(x => { const k = MN.map.get(mnKey(rid, x.h)); return k ? D.find(d => d.tipo + d.serie === k) : null; });
     const ms = sel.filter(Boolean).map(d => d.ms), first = ms.length ? Math.min(...ms) : null;
     return { name: r.name, tag: '', lat, holes: hs.map((x, i) => sel[i] ? { h: x.h, on: true, d: sel[i], ceb: cebOf(x, c), first: sel[i].ms === first, x } : { h: x.h, on: false }) };
@@ -3078,11 +3087,12 @@ function mnRender() {
   const D = mnDelays(), opt = '<option value="">—</option><optgroup label="Periodo corto (MS)">' + D.filter(d => d.tipo === 'PC').map(d => `<option value="PC${d.serie}">${nameD(d)}</option>`).join('') + '</optgroup><optgroup label="Periodo largo (LP)">' + D.filter(d => d.tipo === 'PL').map(d => `<option value="PL${d.serie}">${nameD(d)}</option>`).join('') + '</optgroup>';
   $('#mnGrid').innerHTML = S.seq.map(rid => {
     const r = ringById(rid); if (!r) return '';
-    const hs = mnHoles(r, mnLat(rid));
-    return `<div style="margin:10px 0 4px"><b style="color:#c8371e">${esc(r.name)}</b> <span class="note">${hs.length} taladros</span></div><div class="scroll"><div style="display:flex;gap:4px;min-width:max-content">${
-      hs.map(x => `<label style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--soft)">${x.h}<select data-mk="${mnKey(rid, x.h)}" class="mn-sel" style="font-size:12px;padding:2px;min-width:4.8em">${opt}</select></label>`).join('')}</div></div>`;
+    const hs = mnHolesF(r, mnLat(rid));
+    return `<div style="margin:10px 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>${esc(r.name)}</b> <span class="note">diseño ${r.holes.length} taladros</span><label class="note" style="display:flex;align-items:center;gap:4px">perforados en campo <input type="number" min="1" max="60" value="${hs.length}" data-mc="${rid}" style="width:4.5em;padding:2px 4px"></label></div><div class="scroll"><div style="display:flex;gap:4px;min-width:max-content">${
+      hs.map(x => `<label style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:${x.extra ? '#1f5fbf' : 'var(--soft)'}">${x.h}${x.extra ? '+' : ''}<select data-mk="${mnKey(rid, x.h)}" class="mn-sel" style="font-size:12px;padding:2px;min-width:4.8em">${opt}</select></label>`).join('')}</div></div>`;
   }).join('');
   $('#mnGrid').querySelectorAll('select').forEach(sel => { const v = MN.map.get(sel.dataset.mk) || ''; sel.value = v; sel.classList.toggle('on', !!v); sel.onchange = () => { if (sel.value) MN.map.set(sel.dataset.mk, sel.value); else MN.map.delete(sel.dataset.mk); MN.filled = true; mnDraw(); sel.classList.toggle('on', !!sel.value); }; });
+  $('#mnGrid').querySelectorAll('input[data-mc]').forEach(inp => { inp.onchange = () => { const rid = isNaN(+inp.dataset.mc) ? inp.dataset.mc : +inp.dataset.mc, r = ringById(rid), v = Math.max(1, Math.min(60, Math.round(+inp.value) || 1)); if (!r) return; if (v === r.holes.length) MN.cnt.delete(r.id); else MN.cnt.set(r.id, v); mnRender(); }; });
   mnDraw();
 }
 function mnRows(lines) { return lines.flatMap(l => l.holes.filter(h => h.on).map(h => ({ d: h.d, ceb: h.ceb, ring: l.name, h: h.h }))); }
