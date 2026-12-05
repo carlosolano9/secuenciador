@@ -2784,7 +2784,7 @@ const MZ = (() => {
 async function vibXlsx(o) {
   const w = o.w, hasW = !!w, meta = (w && w.meta) || {}, R = o.rows;
   const F = await MZ.read(Uint8Array.from(atob(VIB_TPL), c => c.charCodeAt(0)));
-  const zip = { file: (n, v) => v === undefined ? { async: async () => MZ.td.decode(F[n]) } : (F[n] = v) };
+  const zip = { file: (n, v) => v === undefined ? { async: async () => typeof F[n] === 'string' ? F[n] : MZ.td.decode(F[n]) } : (F[n] = v) };
   const xe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const cell = (ref, s, v) => v == null || v === '' ? `<c r="${ref}"${s}/>` : typeof v === 'number' ? `<c r="${ref}"${s}><v>${v}</v></c>` : `<c r="${ref}"${s} t="inlineStr"><is><t>${xe(v)}</t></is></c>`;
   const setCell = (xml, ref, v) => {
@@ -2796,9 +2796,17 @@ async function vibXlsx(o) {
   };
   // eje X: hasta el último retardo, sin pasar del final del registro (la hoja Envolvente llega a 3000 ms)
   const tEnd = hasW ? w.t[w.n - 1] + o.shift : Infinity;
-  const inR = R.filter(r => r.c <= tEnd).slice(0, 30), outR = R.filter(r => !inR.includes(r));
+  const inR = R.filter(r => r.c <= Math.min(tEnd, 12000)).slice(0, 30), outR = R.filter(r => !inR.includes(r));
   const lastIn = inR.length ? Math.max(...inR.map(r => r.c)) : o.last;
-  const xmax = Math.min(3000, Math.max(300, Math.ceil((Math.min(lastIn + 150, hasW ? tEnd + 20 : Infinity)) / 50) * 50));
+  const xmax = Math.min(12000, Math.max(300, Math.ceil((Math.min(lastIn + 150, hasW ? tEnd + 20 : Infinity)) / 50) * 50));
+  // la hoja Envolvente tiene 3001 filas: si el gráfico pasa de 3000 ms, cada fila cubre más de 1 ms
+  const step = Math.max(1, Math.ceil(xmax / 3000)), nEnd = Math.max(20481, hasW ? w.n + 1 : 0);
+  for (const sh of ['sheet4', 'sheet5']) {
+    let x = await zip.file(`xl/worksheets/${sh}.xml`).async('string');
+    x = x.split('$20481').join('$' + nEnd);
+    if (sh === 'sheet4' && step > 1) x = x.replace(/<c r="A(\d+)"([^>]*)><v>(\d+)<\/v><\/c>/g, (m, r, at, v) => `<c r="A${r}"${at}><v>${(+r - 2) * step}</v></c>`).replace(/&quot;&lt;&quot;&amp;A(\d+)\+1\)|"&lt;"&amp;A(\d+)\+1\)/g, (m, r1, r2) => m.replace('+1)', '+' + step + ')'));
+    zip.file(`xl/worksheets/${sh}.xml`, x);
+  }
   let c = await zip.file('xl/worksheets/sheet2.xml').async('string');
   const fecha = meta.EventDate ? fmtDate(meta.EventDate) : '';
   [['B3', o.lab], ['B4', fecha], ['B5', o.sis || 'Fanel'], ['B6', o.name || ''], ['B7', o.dist || ''], ['B8', w && w.sps ? w.sps : 4096], ['B9', w ? w.pre : 0.25],
@@ -2838,10 +2846,33 @@ async function vibXlsx(o) {
   }
   zip.file('xl/worksheets/sheet5.xml', t);
   let ch = await zip.file('xl/charts/chart1.xml').async('string');
-  ch = ch.replace(/<((?:c:)?)max val="600"\/>/, `<$1max val="${xmax}"/>`).replace(/<((?:c:)?)majorUnit val="50"\/>/, `<$1majorUnit val="${xmax <= 800 ? 50 : xmax <= 1600 ? 100 : 250}"/>`);
+  ch = ch.replace(/<((?:c:)?)max val="600"\/>/, `<$1max val="${xmax}"/>`).replace(/<((?:c:)?)majorUnit val="50"\/>/, `<$1majorUnit val="${xmax <= 800 ? 50 : xmax <= 1600 ? 100 : xmax <= 4000 ? 250 : 500}"/>`);
   // etiquetas más chicas; picos solo con el número (sin "mm/s") para que no se monten
   ch = ch.replace(/(<tx><v>Picos<\/v><\/tx>[\s\S]*?<dLbls>)/, '$1<numFmt formatCode="0.0" sourceLinked="0"/>').replace(/(<v>Picos<\/v>[\s\S]*?)sz="1300" b="1"/, '$1sz="1050" b="1"').split('sz="1200" b="1"').join('sz="950" b="1"');
-  zip.file('xl/charts/chart1.xml', ch);
+  // si hay MS y LP en un rango largo, dos gráficos: uno para los MS (detalle) y otro para los LP
+  const k = inR.filter(r => r.c <= 1000).length;
+  const cut = (x, r0, r1, mn, mx, e0, e1, title) => {
+    x = x.replace(/<ser><idx val="(\d+)"\/>[\s\S]*?<\/ser>/g, (m, i) => { const n = +i + 1; return +i === 0 || +i > 30 || (n >= r0 && n <= r1) ? m : ''; });
+    x = x.replace(/\$([HI])\$2:\$\1\$31/g, (m, c) => `$${c}$${r0}:$${c}$${r1}`).replace(/\$([AB])\$2:\$\1\$3002/g, (m, c) => `$${c}$${e0}:$${c}$${e1}`);
+    x = x.replace(/(<valAx><axId val="10"\/><scaling><orientation val="minMax"\/>)<max val="\d+"\/><min val="\d+"\/>/, `$1<max val="${mx}"/><min val="${mn}"/>`);
+    x = x.replace(/<majorUnit val="\d+"\/>/, `<majorUnit val="${mx - mn <= 800 ? 50 : mx - mn <= 1600 ? 100 : mx - mn <= 4000 ? 250 : 500}"/>`);
+    return x.replace('Análisis de vibraciones – picos VPP por retardo', title);
+  };
+  if (k > 0 && k < inR.length && xmax > 2000) {
+    const a1 = Math.ceil((inR[k - 1].c + 150) / 50) * 50, b0 = Math.max(0, Math.floor((inR[k].c - 300) / 500) * 500);
+    const eRow = t => Math.min(3002, Math.max(2, Math.floor(t / step) + 2));
+    const chA = cut(ch, 2, k + 1, 0, a1, 2, eRow(a1), `Picos VPP – retardos MS (0 a ${a1} ms)`);
+    const chB = cut(ch, k + 2, inR.length + 1, b0, xmax, eRow(b0), eRow(xmax), `Picos VPP – retardos LP (${b0} a ${xmax} ms)`);
+    zip.file('xl/charts/chart1.xml', chA); zip.file('xl/charts/chart2.xml', chB);
+    let dr = await zip.file('xl/drawings/drawing1.xml').async('string');
+    const an = dr.match(/<oneCellAnchor>[\s\S]*?<\/oneCellAnchor>/)[0];
+    dr = dr.replace('</wsDr>', an.replace('<row>1</row>', '<row>31</row>').replace('id="1" name="Chart 1"', 'id="2" name="Chart 2"').replace('r:id="rId1"', 'r:id="rId2"') + '</wsDr>');
+    zip.file('xl/drawings/drawing1.xml', dr);
+    let rl = await zip.file('xl/drawings/_rels/drawing1.xml.rels').async('string');
+    zip.file('xl/drawings/_rels/drawing1.xml.rels', rl.replace('</Relationships>', '<Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="/xl/charts/chart2.xml" Id="rId2"/></Relationships>'));
+    let ct = await zip.file('[Content_Types].xml').async('string');
+    zip.file('[Content_Types].xml', ct.replace('</Types>', '<Override PartName="/xl/charts/chart2.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/></Types>'));
+  } else zip.file('xl/charts/chart1.xml', ch);
   const buf = await MZ.write(F);
   await saveFile(`Analisis de Vibraciones ${(o.lab || 'voladura').replace(/[^\w\- .]+/g, '_')}.xlsx`, buf);
 }
@@ -2858,7 +2889,7 @@ async function mXlsx() {
   finally { busy(false); }
 }
 $('#mxlsx').onclick = mXlsx;
-window.SV.M = M; window.SV.mCompute = mCompute;
+window.SV.M = M; window.SV.mCompute = mCompute; window.SV.vibXlsx = vibXlsx; window.SV.mFindWave = mFindWave;
 
 /* ================= CAMPO: sin diseño, solo taladros por fila ================= */
 const C = { rows: [2, 1, 2, 2], sel: 0, opts: [], delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d, use: true })) };
