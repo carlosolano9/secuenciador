@@ -2197,9 +2197,10 @@ function vPlanCanvas(cv, b, sc, gaps) {
       if (r.first) { // de sección a sección
         const xa = a.x + 4, xb = c.x - 4;
         ctx.strokeStyle = GR; ctx.fillStyle = GR; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(xa, yg); ctx.lineTo(xb - 8, yg); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(xb, yg); ctx.lineTo(xb - 10, yg - 6); ctx.lineTo(xb - 10, yg + 6); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(xa, yg - 9); ctx.lineTo(xa, yg + 9); ctx.stroke();
+        // flecha hacia la cara libre (izquierda)
+        ctx.beginPath(); ctx.moveTo(xb, yg); ctx.lineTo(xa + 8, yg); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xa, yg); ctx.lineTo(xa + 10, yg - 6); ctx.lineTo(xa + 10, yg + 6); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(xb, yg - 9); ctx.lineTo(xb, yg + 9); ctx.stroke();
         pill('+' + r.gap + ' ms', (a.x + c.x) / 2, yg - 26, GR, Math.min(17, dx * 0.2));
       } else pill('+' + r.gap, (a.x + c.x) / 2, (a.y + c.y) / 2 + 14, BL, Math.min(16, dx * 0.19));
     });
@@ -2211,10 +2212,10 @@ function vPlanCanvas(cv, b, sc, gaps) {
   }
   // sentido y leyenda
   const ya = yB + 60; ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(x0, ya); ctx.lineTo(x0 + 260, ya); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x0 + 272, ya); ctx.lineTo(x0 + 256, ya - 8); ctx.lineTo(x0 + 256, ya + 8); ctx.closePath(); ctx.fill();
-  font('bold', 19); ctx.textAlign = 'left'; ctx.fillText('Sentido de salida', x0 + 285, ya + 6);
+  ctx.beginPath(); ctx.moveTo(x0 + 12, ya); ctx.lineTo(x0 + 272, ya); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x0, ya); ctx.lineTo(x0 + 16, ya - 8); ctx.lineTo(x0 + 16, ya + 8); ctx.closePath(); ctx.fill();
+  font('bold', 19); ctx.textAlign = 'left'; ctx.fillText('Hacia la cara libre', x0 + 285, ya + 6);
   font('normal', 17); ctx.fillStyle = '#444';
-  ctx.fillText('MS = periodo corto (rojo) · LP = periodo largo (amarillo) · número chico = taladro · esquema sin escala', x0 + 470, ya + 6);
+  ctx.fillText('MS = periodo corto (rojo) · LP = periodo largo (amarillo) · número chico = taladro · esquema sin escala', x0 + 490, ya + 6);
   return cv;
 }
 
