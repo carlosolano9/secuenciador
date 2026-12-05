@@ -343,7 +343,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
         <label class="f">Labor<input id="mlab" type="text" placeholder="TJ 710 Nv 21" style="min-width:220px"></label>
         <label class="f">Distancia del sismógrafo a la última fila (m)<input id="mdist" type="number" min="0" step="1" style="width:8em"></label>
         <label class="f">En el plano, la caja techo va<select id="mtecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
-        <label class="f">En el plano, el taladro 1 de cada fila va<select id="mfirst"><option value="abajo">Abajo</option><option value="arriba">Arriba</option></select></label>
+        <label class="f">La columna "Taladro 1" es el taladro de la<select id="mfirst"><option value="piso">Caja piso</option><option value="techo">Caja techo</option></select></label>
         <label class="f">La 1ª llegada de la onda corresponde a (ms)<input id="moff" type="number" step="5" style="width:8em" placeholder="auto"></label>
         <span class="note" style="max-width:340px">Vacío = el tiempo del primer retardo (el sismógrafo se dispara con el primer taladro).</span>
       </div>
@@ -380,8 +380,8 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <div style="display:flex;flex-direction:column;gap:10px">
         <label class="f">Labor<input id="clab" type="text" placeholder="TJ 710 Nv 21" style="min-width:220px"></label>
         <label class="f">En el plano, la caja techo va<select id="ctecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
-        <label class="f">En el plano, el taladro 1 de cada fila va<select id="cfirst"><option value="abajo">Abajo</option><option value="arriba">Arriba</option></select></label>
-        <span class="note" style="max-width:320px">El taladro 1 de cada fila es el que sale primero (normalmente el de la caja piso).</span>
+        <label class="f">Cada fila empieza (primer número) por el taladro de la<select id="cfirst"><option value="piso">Caja piso</option><option value="techo">Caja techo</option></select></label>
+        <span class="note" style="max-width:320px">Lo normal es empezar por la caja piso, para cuidar la caja techo. El plano pone cada taladro arriba o abajo según dónde va la caja techo.</span>
       </div>
     </div>
     <div style="margin-top:14px">
@@ -2470,7 +2470,7 @@ function mParseDel(txt) {
 }
 ['#mdist', '#mlab', '#moff', '#mfirst'].forEach(id => $(id).addEventListener('input', () => mCompute()));
 $('#mfirst').addEventListener('change', () => { try { localStorage.setItem('sv-t1', $('#mfirst').value); } catch (e) {} mCompute(); });
-try { const t1 = localStorage.getItem('sv-t1'); if (t1 === 'arriba' || t1 === 'abajo') $('#mfirst').value = t1; } catch (e) {}
+try { const t1 = localStorage.getItem('sv-t1'); if (t1 === 'piso' || t1 === 'techo') $('#mfirst').value = t1; } catch (e) {}
 
 function mRecommend(counts, used = new Set(), t0 = 100, slack = 0) {
   // used: números ya usados en otras opciones; si hay uno libre a menos de "slack" ms del tiempo mínimo, se prefiere
@@ -2505,8 +2505,9 @@ function mRecs(counts) {
   }
   return best ? [o1, best.o2, best.o3] : [o1];
 }
-function mBlast(rows, title, sub, first) {
-  const tAb = $('#mtecho').value === 'abajo', out = [];
+// caja: 'piso' o 'techo' = de qué caja es el taladro 1 de cada fila; con eso y la orientación del plano sale si va arriba o abajo
+function mBlast(rows, title, sub, caja) {
+  const tAb = $('#mtecho').value === 'abajo', out = [], first = (caja === 'piso') === tAb ? 'arriba' : 'abajo';
   rows.forEach((hs, i) => {
     const m = hs.length;
     // posición en el plano: el taladro 1 arriba o abajo (el dibujo ordena por "lat")
@@ -2532,12 +2533,11 @@ function mCompute() {
     const gaps = ms.slice(1).map((x, k) => x - ms[k]);
     return { i, hs, a, b, gaps, minGap: gaps.length ? Math.min(...gaps.map(Math.abs)) : null, dup: new Set(hs.map(d => d.tipo + d.serie)).size < hs.length };
   });
-  R.forEach((r, i) => { r.fromPrev = i ? r.a - R[i - 1].b : null; });
-  // filas que salen en los mismos tiempos (o se cruzan con la anterior) forman un solo grupo: comparten ventana y pico
-  const G = [];
-  R.forEach((r, i) => { const g = G[G.length - 1]; if (g && r.a <= g.b) { g.rs.push(r); g.b = Math.max(g.b, r.b); } else G.push({ rs: [r], a: r.a, b: r.b }); });
-  G.forEach((g, k) => { g.w0 = k ? (G[k - 1].b + g.a) / 2 : g.a - 40; });
-  G.forEach((g, k) => { g.w1 = k < G.length - 1 ? G[k + 1].w0 : g.b + 300; g.rs.forEach(r => { r.w0 = g.w0; r.w1 = g.w1; r.joint = g.rs.length > 1 ? g.rs.map(x => x.i + 1) : null; }); });
+  R.forEach((r, i) => {
+    r.w0 = i ? (R[i - 1].b + r.a) / 2 : r.a - 40;
+    r.fromPrev = i ? r.a - R[i - 1].b : null;
+  });
+  R.forEach((r, i) => r.w1 = i < R.length - 1 ? R[i + 1].w0 : r.b + 300);
   if (hasW) R.forEach(r => {
     let best = -1, bt = null;
     // solo picos reales (máximos locales): evita tomar la cola de un pico de la fila vecina en el borde de la ventana
@@ -2551,9 +2551,8 @@ function mCompute() {
     if (r === top) ob.push('Pico máximo de la voladura');
     if (r.dup) ob.push(hasW ? 'Número repetido: esos taladros salen juntos' : 'Número repetido: esos taladros saldrían juntos');
     else if (r.minGap != null && r.minGap < 60) ob.push(`Solo ${r.minGap} ms entre taladros: ${hasW ? 'las ondas se montan' : 'sus ondas pueden montarse (conviene 100 ms o más)'}`);
-    if (r.joint) ob.push(`Mismos tiempos que ${r.joint.filter(x => x !== r.i + 1).map(x => 'F' + x).join(', ')}: salen juntas (${r.joint.reduce((a, x) => a + R[x - 1].hs.length, 0)} taladros), pico compartido`);
-    else if (r.fromPrev != null && r.fromPrev < 60) ob.push(`Solo ${r.fromPrev} ms desde la fila anterior`);
-    if (hasW && !r.joint && r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
+    if (r.fromPrev != null && r.fromPrev < 60) ob.push(`Solo ${r.fromPrev} ms desde la fila anterior`);
+    if (hasW && r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
     r.obs = ob.join(' · ') || (hasW ? 'Sale separada' : 'Bien separada');
   });
   const recs = mRecs(rows.map(h => h.length)), rec = recs[0];
@@ -2820,7 +2819,7 @@ $('#cadd').onclick = () => { C.rows.push(2); cGridRender(); cCompute(); };
 $('#cdel').onclick = () => { if (C.rows.length > 1) { C.rows.pop(); cGridRender(); cCompute(); } };
 ['#clab'].forEach(id => $(id).addEventListener('input', () => cCompute()));
 $('#cfirst').addEventListener('change', () => { try { localStorage.setItem('sv-t1c', $('#cfirst').value); } catch (e) {} cCompute(); });
-try { const t = localStorage.getItem('sv-t1c'); if (t === 'arriba' || t === 'abajo') $('#cfirst').value = t; } catch (e) {}
+try { const t = localStorage.getItem('sv-t1c'); if (t === 'piso' || t === 'techo') $('#cfirst').value = t; } catch (e) {}
 $('#ctecho').addEventListener('change', () => cCompute());
 
 // asigna un fanel distinto a cada taladro con tiempos mínimos; si "used" trae números ya usados, prefiere uno libre a menos de "slack" ms
@@ -2876,9 +2875,9 @@ function cCompute() {
   C.blasts = opts.map((op, k) => mBlast(op.rows, (lab ? lab + ' · ' : '') + `opción ${k + 1}`, `${F} filas · ${n} taladros · ${op.rule}`, $('#cfirst').value));
   $('#chead').textContent = `Opción ${C.sel + 1}: ${o.rule}`;
   vPlanCanvas($('#cplan'), C.blasts[C.sel], 1.2, true);
-  let prev = null, ord = 0;
-  $('#ctab').innerHTML = `<thead><tr><th class="n">Orden</th><th>Fila</th><th class="n">Taladro</th><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Desde el anterior (ms)</th></tr></thead><tbody>${
-    o.rows.map((r, i) => r.map((d, j) => { const g = prev == null ? '' : d.ms - prev; prev = d.ms; ord++; return `<tr${j === 0 && i ? ' style="border-top:2px solid var(--ink)"' : ''}><td class="n">${ord}</td><td>${j === 0 ? '<b>F' + (i + 1) + '</b>' : ''}</td><td class="n">${j + 1}</td><td>${tagD(d)}</td><td class="n">${d.ms.toLocaleString('es-PE')}</td><td class="n">${g}</td></tr>`; }).join('')).join('')}</tbody>`;
+  let prev = null, ord = 0; const cj = $('#cfirst').value === 'piso' ? ['Piso', 'Techo'] : ['Techo', 'Piso'];
+  $('#ctab').innerHTML = `<thead><tr><th class="n">Orden</th><th>Fila</th><th class="n">Taladro</th><th>Caja</th><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Desde el anterior (ms)</th></tr></thead><tbody>${
+    o.rows.map((r, i) => r.map((d, j) => { const g = prev == null ? '' : d.ms - prev; prev = d.ms; ord++; return `<tr${j === 0 && i ? ' style="border-top:2px solid var(--ink)"' : ''}><td class="n">${ord}</td><td>${j === 0 ? '<b>F' + (i + 1) + '</b>' : ''}</td><td class="n">${j + 1}</td><td>${r.length < 2 ? '' : j === 0 ? cj[0] : j === r.length - 1 ? cj[1] : 'Medio'}</td><td>${tagD(d)}</td><td class="n">${d.ms.toLocaleString('es-PE')}</td><td class="n">${g}</td></tr>`; }).join('')).join('')}</tbody>`;
 }
 async function cPdf() {
   if (!window.jspdf || !C.opts.length) return;
