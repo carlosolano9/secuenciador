@@ -2532,11 +2532,12 @@ function mCompute() {
     const gaps = ms.slice(1).map((x, k) => x - ms[k]);
     return { i, hs, a, b, gaps, minGap: gaps.length ? Math.min(...gaps.map(Math.abs)) : null, dup: new Set(hs.map(d => d.tipo + d.serie)).size < hs.length };
   });
-  R.forEach((r, i) => {
-    r.w0 = i ? (R[i - 1].b + r.a) / 2 : r.a - 40;
-    r.fromPrev = i ? r.a - R[i - 1].b : null;
-  });
-  R.forEach((r, i) => r.w1 = i < R.length - 1 ? R[i + 1].w0 : r.b + 300);
+  R.forEach((r, i) => { r.fromPrev = i ? r.a - R[i - 1].b : null; });
+  // filas que salen en los mismos tiempos (o se cruzan con la anterior) forman un solo grupo: comparten ventana y pico
+  const G = [];
+  R.forEach((r, i) => { const g = G[G.length - 1]; if (g && r.a <= g.b) { g.rs.push(r); g.b = Math.max(g.b, r.b); } else G.push({ rs: [r], a: r.a, b: r.b }); });
+  G.forEach((g, k) => { g.w0 = k ? (G[k - 1].b + g.a) / 2 : g.a - 40; });
+  G.forEach((g, k) => { g.w1 = k < G.length - 1 ? G[k + 1].w0 : g.b + 300; g.rs.forEach(r => { r.w0 = g.w0; r.w1 = g.w1; r.joint = g.rs.length > 1 ? g.rs.map(x => x.i + 1) : null; }); });
   if (hasW) R.forEach(r => {
     let best = -1, bt = null;
     // solo picos reales (máximos locales): evita tomar la cola de un pico de la fila vecina en el borde de la ventana
@@ -2550,8 +2551,9 @@ function mCompute() {
     if (r === top) ob.push('Pico máximo de la voladura');
     if (r.dup) ob.push(hasW ? 'Número repetido: esos taladros salen juntos' : 'Número repetido: esos taladros saldrían juntos');
     else if (r.minGap != null && r.minGap < 60) ob.push(`Solo ${r.minGap} ms entre taladros: ${hasW ? 'las ondas se montan' : 'sus ondas pueden montarse (conviene 100 ms o más)'}`);
-    if (r.fromPrev != null && r.fromPrev < 60) ob.push(`Solo ${r.fromPrev} ms desde la fila anterior`);
-    if (hasW && r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
+    if (r.joint) ob.push(`Mismos tiempos que ${r.joint.filter(x => x !== r.i + 1).map(x => 'F' + x).join(', ')}: salen juntas (${r.joint.reduce((a, x) => a + R[x - 1].hs.length, 0)} taladros), pico compartido`);
+    else if (r.fromPrev != null && r.fromPrev < 60) ob.push(`Solo ${r.fromPrev} ms desde la fila anterior`);
+    if (hasW && !r.joint && r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
     r.obs = ob.join(' · ') || (hasW ? 'Sale separada' : 'Bien separada');
   });
   const recs = mRecs(rows.map(h => h.length)), rec = recs[0];
