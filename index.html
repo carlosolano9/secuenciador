@@ -261,6 +261,21 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="scroll" id="mnPlan" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
     <h2 style="margin-top:20px;font-size:18px">Secuencia en planta en blanco y negro <span class="note" style="font-weight:400">· solo los MS (rojo) y LP (amarillo) en color</span></h2>
     <div class="scroll" id="mnPlanBW" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
+    <h2 style="margin-top:24px;font-size:18px">Monitoreo de vibración <span class="note" style="font-weight:400">· opcional · carga operante por retardo y picos de la onda</span></h2>
+    <div class="row" style="align-items:flex-end;gap:12px">
+      <div class="drop" id="mndrop" tabindex="0" role="button" aria-label="Cargar monitoreo" style="flex:1;min-width:260px;padding:14px">
+        <strong>Arrastra aquí el CSV del sismógrafo</strong><br><span class="note">o haz clic · Instantel (Blastware / THOR) con la forma de onda, o el Excel con la hoja de la onda</span>
+        <input type="file" id="mnfile" accept=".csv,.txt,.xlsx,.xls" hidden>
+      </div>
+      <label class="f">Distancia del sismógrafo (m)<input id="mndist" type="number" min="0" step="1" style="width:8em"></label>
+      <label class="f">La 1ª llegada corresponde a (ms)<input id="mnoff" type="number" step="5" style="width:8em" placeholder="auto"></label>
+    </div>
+    <div id="mninfo" class="note" style="margin-top:6px"></div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px"><button type="button" class="ghost" id="mnXlsx" title="Excel con la onda, los picos VPP por retardo y la carga operante">Descargar Excel del análisis</button></div>
+    <div class="kpis" id="mnVk" style="margin-top:10px"></div>
+    <div class="scroll" id="mnChW" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:12px" hidden><canvas id="mnChart" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
+    <p class="note" id="mnVnote" style="margin-top:8px"></p>
+    <div class="scroll" style="margin-top:8px"><table id="mnVtab"></table></div>
     <h2 style="margin-top:20px;font-size:18px">Cantidad de faneles</h2>
     <div class="scroll"><table id="mnCtab"></table></div>
   </section>
@@ -2765,57 +2780,63 @@ const MZ = (() => {
   return { read, write, td };
 })();
 /* ---------- Excel "Análisis de Vibraciones" (gráfico nativo de Excel, desde la plantilla) ---------- */
+// Excel de análisis (plantilla VIB_TPL): o = { lab, dist, w, name, shift, sis, rows:[{a,b,c,d,lab?,kg?,tp?}], last, note }
+async function vibXlsx(o) {
+  const w = o.w, hasW = !!w, meta = (w && w.meta) || {}, R = o.rows;
+  const F = await MZ.read(Uint8Array.from(atob(VIB_TPL), c => c.charCodeAt(0)));
+  const zip = { file: (n, v) => v === undefined ? { async: async () => MZ.td.decode(F[n]) } : (F[n] = v) };
+  const xe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const cell = (ref, s, v) => v == null || v === '' ? `<c r="${ref}"${s}/>` : typeof v === 'number' ? `<c r="${ref}"${s}><v>${v}</v></c>` : `<c r="${ref}"${s} t="inlineStr"><is><t>${xe(v)}</t></is></c>`;
+  const setCell = (xml, ref, v) => {
+    const re = new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>[\\s\\S]*?</c>)`);
+    if (re.test(xml)) return xml.replace(re, (m, at) => cell(ref, (at.match(/\ss="\d+"/) || [''])[0], v));
+    const rn = ref.replace(/^[A-Z]+/, '');   // celda nueva al final de su fila
+    return xml.replace(new RegExp(`(<row r="${rn}"[^>]*>[\\s\\S]*?)(</row>)`), (m, x, y) => x + cell(ref, '', v) + y);
+  };
+  const xmax = Math.max(600, Math.ceil((o.last + 150) / 50) * 50);
+  let c = await zip.file('xl/worksheets/sheet2.xml').async('string');
+  const fecha = meta.EventDate ? fmtDate(meta.EventDate) : '';
+  [['B3', o.lab], ['B4', fecha], ['B5', o.sis || 'Fanel'], ['B6', o.name || ''], ['B7', o.dist || ''], ['B8', w && w.sps ? w.sps : 4096], ['B9', w ? w.pre : 0.25],
+   ['B10', hasW ? +o.shift.toFixed(3) : 0], ['B11', w && w.sps ? +(w.n / w.sps).toFixed(2) : ''], ['B12', xmax]].forEach(([r, v]) => c = setCell(c, r, v));
+  zip.file('xl/worksheets/sheet2.xml', c);
+  let d = await zip.file('xl/worksheets/sheet3.xml').async('string');
+  const head = d.match(/<row r="1"[\s\S]*?<\/row>/)[0], out = [head];
+  if (hasW) {
+    const k = /in\/s|ips/i.test(String(meta.Units || '')) ? 25.4 : 1, comp = w.comp;
+    for (let i = 0; i < w.n; i++) {
+      const r = i + 2;
+      out.push(`<row r="${r}"><c r="A${r}"><v>${comp[0][i] * k}</v></c><c r="B${r}"><v>${comp[1][i] * k}</v></c><c r="C${r}"><v>${comp[2][i] * k}</v></c>` +
+        `<c r="D${r}"><f>IF(A${r}="","",(ROW()-2)/Config!$B$8*1000-Config!$B$9*1000)</f></c><c r="E${r}"><f>IF(A${r}="","",D${r}+Config!$B$10)</f></c>` +
+        `<c r="F${r}"><f>IF(A${r}="","",SQRT(A${r}^2+B${r}^2+C${r}^2))</f></c></row>`);
+    }
+  }
+  d = d.replace(/<sheetData>[\s\S]*<\/sheetData>|<sheetData\/>/, `<sheetData>${out.join('')}</sheetData>`).replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:F${(hasW ? w.n : 0) + 1}"/>`);
+  zip.file('xl/worksheets/sheet3.xml', d);
+  let t = await zip.file('xl/worksheets/sheet5.xml').async('string');
+  const withKg = R.some(r => r.kg != null);
+  if (withKg) { t = setCell(t, 'P1', 'Carga operante (kg)'); t = setCell(t, 'Q1', 'Taladros'); if (o.dist) t = setCell(t, 'R1', 'Distancia escalada (m/kg^0.5)'); }
+  R.slice(0, 35).forEach((r, i) => {
+    const n = i + 2;
+    t = setCell(t, 'A' + n, r.a); t = setCell(t, 'B' + n, r.b); t = setCell(t, 'C' + n, r.c); t = setCell(t, 'D' + n, r.d);
+    if (r.lab) t = setCell(t, 'E' + n, r.lab);
+    if (hasW && r.tp != null) { t = setCell(t, 'F' + n, Math.floor(r.tp) - 2); t = setCell(t, 'G' + n, Math.ceil(r.tp) + 2); }
+    if (withKg) { t = setCell(t, 'P' + n, r.kg != null ? +r.kg.toFixed(1) : ''); t = setCell(t, 'Q' + n, r.hl || ''); if (o.dist && r.kg > 0) t = setCell(t, 'R' + n, +(o.dist / Math.sqrt(r.kg)).toFixed(2)); }
+  });
+  zip.file('xl/worksheets/sheet5.xml', t);
+  let ch = await zip.file('xl/charts/chart1.xml').async('string');
+  ch = ch.replace('<c:max val="600"/>', `<c:max val="${xmax}"/>`).replace('<c:majorUnit val="50"/>', `<c:majorUnit val="${xmax <= 800 ? 50 : xmax <= 1600 ? 100 : 250}"/>`);
+  zip.file('xl/charts/chart1.xml', ch);
+  const buf = await MZ.write(F);
+  await saveFile(`Analisis de Vibraciones ${(o.lab || 'voladura').replace(/[^\w\- .]+/g, '_')}.xlsx`, buf);
+}
 async function mXlsx() {
   if (!M.res) return;
   busy(true);
   try {
-    const { R, shift, hasW } = M.res, w = M.wave, meta = (w && w.meta) || {};
-    const F = await MZ.read(Uint8Array.from(atob(VIB_TPL), c => c.charCodeAt(0)));
-    const zip = { file: (n, v) => v === undefined ? { async: async () => MZ.td.decode(F[n]) } : (F[n] = v) };
-    const xe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const setCell = (xml, ref, v) => xml.replace(new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>[\\s\\S]*?</c>)`), (m, at) => {
-      const s = (at.match(/\ss="\d+"/) || [''])[0];
-      if (v == null || v === '') return `<c r="${ref}"${s}/>`;
-      return typeof v === 'number' ? `<c r="${ref}"${s}><v>${v}</v></c>` : `<c r="${ref}"${s} t="inlineStr"><is><t>${xe(v)}</t></is></c>`;
-    });
-    const lab = ($('#mlab').value || '').trim(), dist = +$('#mdist').value || '';
-    const last = Math.max(...R.map(r => r.b)), xmax = Math.max(600, Math.ceil((last + 150) / 50) * 50);
-    // Config
-    let c = await zip.file('xl/worksheets/sheet2.xml').async('string');
-    const fecha = meta.EventDate ? fmtDate(meta.EventDate) : '';
+    const { R, shift } = M.res, w = M.wave;
     const sis = [...new Set(R.flatMap(r => r.hs.map(d => d.tipo === 'EL' ? 'Electrónico' : 'Fanel ' + (d.tipo === 'PC' ? 'MS' : 'LP'))))].join(' + ');
-    [['B3', lab], ['B4', fecha], ['B5', sis || 'Fanel'], ['B6', M.name || ''], ['B7', dist], ['B8', w && w.sps ? w.sps : 4096], ['B9', w ? w.pre : 0.25],
-     ['B10', hasW ? +shift.toFixed(3) : 0], ['B11', w && w.sps ? +(w.n / w.sps).toFixed(2) : ''], ['B12', xmax]].forEach(([r, v]) => c = setCell(c, r, v));
-    zip.file('xl/worksheets/sheet2.xml', c);
-    // Datos: la onda completa
-    let d = await zip.file('xl/worksheets/sheet3.xml').async('string');
-    const head = d.match(/<row r="1"[\s\S]*?<\/row>/)[0];
-    const out = [head];
-    if (hasW) {
-      const k = /in\/s|ips/i.test(String(meta.Units || '')) ? 25.4 : 1, comp = w.comp;
-      for (let i = 0; i < w.n; i++) {
-        const r = i + 2;
-        out.push(`<row r="${r}"><c r="A${r}"><v>${comp[0][i] * k}</v></c><c r="B${r}"><v>${comp[1][i] * k}</v></c><c r="C${r}"><v>${comp[2][i] * k}</v></c>` +
-          `<c r="D${r}"><f>IF(A${r}="","",(ROW()-2)/Config!$B$8*1000-Config!$B$9*1000)</f></c><c r="E${r}"><f>IF(A${r}="","",D${r}+Config!$B$10)</f></c>` +
-          `<c r="F${r}"><f>IF(A${r}="","",SQRT(A${r}^2+B${r}^2+C${r}^2))</f></c></row>`);
-      }
-    }
-    d = d.replace(/<sheetData>[\s\S]*<\/sheetData>|<sheetData\/>/, `<sheetData>${out.join('')}</sheetData>`).replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:F${(hasW ? w.n : 0) + 1}"/>`);
-    zip.file('xl/worksheets/sheet3.xml', d);
-    // Retardos: una línea por fila
-    let t = await zip.file('xl/worksheets/sheet5.xml').async('string');
-    R.slice(0, 30).forEach((r, i) => {
-      const n = i + 2, names = [...new Set(r.hs.map(nameD))];
-      t = setCell(t, 'A' + n, 'F' + (i + 1)); t = setCell(t, 'B' + n, names.join(' / ')); t = setCell(t, 'C' + n, r.a); t = setCell(t, 'D' + n, r.hs.length);
-      if (hasW && r.tp != null) { t = setCell(t, 'F' + n, Math.floor(r.tp) - 2); t = setCell(t, 'G' + n, Math.ceil(r.tp) + 2); }
-    });
-    zip.file('xl/worksheets/sheet5.xml', t);
-    // eje X del gráfico
-    let ch = await zip.file('xl/charts/chart1.xml').async('string');
-    ch = ch.replace('<c:max val="600"/>', `<c:max val="${xmax}"/>`).replace('<c:majorUnit val="50"/>', `<c:majorUnit val="${xmax <= 800 ? 50 : xmax <= 1600 ? 100 : 250}"/>`);
-    zip.file('xl/charts/chart1.xml', ch);
-    const buf = await MZ.write(F);
-    await saveFile(`Analisis de Vibraciones ${(lab || 'voladura').replace(/[^\w\- .]+/g, '_')}.xlsx`, buf);
+    await vibXlsx({ lab: ($('#mlab').value || '').trim(), dist: +$('#mdist').value || '', w: M.res.hasW ? w : null, name: M.name, shift, sis,
+      last: Math.max(...R.map(r => r.b)), rows: R.map((r, i) => ({ a: 'F' + (i + 1), b: [...new Set(r.hs.map(nameD))].join(' / '), c: r.a, d: r.hs.length, tp: r.tp })) });
     $('#mdlnote').textContent = $('#dlnote').textContent;
   } catch (e) { $('#mdlnote').textContent = 'No se pudo crear el Excel: ' + (e.message || e); }
   finally { busy(false); }
@@ -3070,7 +3091,7 @@ function mnLines() {
     const lat = mnLat(rid), hs = mnHolesF(r, lat);
     const sel = hs.map(x => { const k = MN.map.get(mnKey(rid, x.h)); return k ? D.find(d => d.tipo + d.serie === k) : null; });
     const ms = sel.filter(Boolean).map(d => d.ms), first = ms.length ? Math.min(...ms) : null;
-    return { name: r.name, tag: '', lat, holes: hs.map((x, i) => sel[i] ? { h: x.h, on: true, d: sel[i], ceb: cebOf(x, c), first: sel[i].ms === first, x } : { h: x.h, on: false }) };
+    return { rid, name: r.name, tag: '', lat, holes: hs.map((x, i) => sel[i] ? { h: x.h, on: true, d: sel[i], ceb: cebOf(x, c), first: sel[i].ms === first, x } : { h: x.h, on: false }) };
   }).filter(Boolean);
 }
 // misma vista en blanco y negro: solo quedan en color los MS (rojo) y LP (amarillo)
@@ -3095,7 +3116,7 @@ function mnRender() {
   $('#mnGrid').querySelectorAll('input[data-mc]').forEach(inp => { inp.onchange = () => { const rid = isNaN(+inp.dataset.mc) ? inp.dataset.mc : +inp.dataset.mc, r = ringById(rid), v = Math.max(1, Math.min(60, Math.round(+inp.value) || 1)); if (!r) return; if (v === r.holes.length) MN.cnt.delete(r.id); else MN.cnt.set(r.id, v); mnRender(); }; });
   mnDraw();
 }
-function mnRows(lines) { return lines.flatMap(l => l.holes.filter(h => h.on).map(h => ({ d: h.d, ceb: h.ceb, ring: l.name, h: h.h }))); }
+function mnRows(lines) { return lines.flatMap(l => { const r = ringById(l.rid), km = r ? ringKgm(r) : cfg().factor; return l.holes.filter(h => h.on).map(h => ({ d: h.d, ceb: h.ceb, ring: l.name, h: h.h, kg: h.x && h.x.Lc ? h.x.Lc * km : 0 })); }); }
 function mnDraw() {
   const lines = mnLines(), rows = mnRows(lines);
   const svg = planSvg(lines);
@@ -3106,6 +3127,7 @@ function mnDraw() {
   $('#mnNote').innerHTML = !rows.length ? 'Todavía no hay taladros con fanel. Elige los retardos, o copia la secuencia de la opción elegida y cámbiala.' : rep.length ? `<span class="warn">Números que salen en más de un taladro: ${rep.map(v => `${nameD(v.d)} (${v.tal})`).join(', ')}.</span>` : 'Cada taladro cargado lleva su propio número.';
   $('#mnCtab').innerHTML = `<thead><tr><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Taladros</th><th class="n">Faneles (cebos)</th></tr></thead><tbody>${C.map(v => `<tr><td>${tagD(v.d)}</td><td class="n">${v.d.ms.toLocaleString('es-PE')}</td><td class="n">${v.tal}</td><td class="n">${v.fan}</td></tr>`).join('')}</tbody>`;
   MN.lines = lines; MN.svg = svg;
+  mnVib();
 }
 $('#mnCopy').onclick = () => { mnCopy(); mnRender(); };
 $('#mnClear').onclick = () => { MN.map.clear(); MN.filled = true; mnRender(); };
@@ -3146,11 +3168,169 @@ async function mnPdf() {
     });
     const pc = C.filter(v => v.d.tipo === 'PC').reduce((a, v) => a + v.fan, 0), pl = C.filter(v => v.d.tipo === 'PL').reduce((a, v) => a + v.fan, 0);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(`Total: MS ${pc} Und. + LP ${pl} Und. = ${pc + pl} Und.`, M, 64 + per * 14 + 14);
+    if (MN.V) {
+      const V = MN.V;
+      doc.addPage([W, PH], 'landscape'); doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(['ANÁLISIS DE VIBRACIÓN Y CARGA OPERANTE', T].filter(Boolean).join(' - '), M, 34);
+      let y = 50;
+      if (MN.wave) { const cv = mnChart(document.createElement('canvas'), 1.4), ih = (W - 2 * M) * 640 / 1500; doc.addImage(cv.toDataURL('image/png'), 'PNG', M, y, W - 2 * M, ih); y += ih + 6; }
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(60);
+      doc.splitTextToSize($('#mnVnote').textContent.replace(/Guardado.*$/, ''), W - 2 * M).forEach(l => { if (y > PH - 30) { doc.addPage([W, PH], 'landscape'); y = 40; } doc.text(l, M, y + 8); y += 11; });
+      const cols = [['Retardo', 70], ['ms', 40], ['Desde ant.', 50], ['Tal.', 30], ['Carga op. (kg)', 70], ...(V.dist ? [['DE', 40]] : []), ...(MN.wave ? [['PVS (mm/s)', 60], ['t pico', 45]] : []), ['Fila - taladro', 190], ['Observación', 0]];
+      const tw = W - 2 * M; cols[cols.length - 1][1] = tw - cols.reduce((a, c) => a + c[1], 0);
+      const headRow = () => { doc.setFillColor(31, 78, 120); doc.rect(M, y, tw, 13, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); let x = M; cols.forEach(([t, cw]) => { doc.text(t, x + 3, y + 9.5); x += cw; }); y += 13; };
+      y += 10; if (y > PH - 60) { doc.addPage([W, PH], 'landscape'); y = 40; } headRow();
+      V.G.forEach(g => {
+        if (y > PH - 24) { doc.addPage([W, PH], 'landscape'); y = 40; headRow(); }
+        if (g === V.top) { doc.setFillColor(253, 226, 220); doc.rect(M, y, tw, 12, 'F'); }
+        const vals = [g.name, g.a, g.from ?? '—', g.n, f1(g.kg), ...(V.dist ? [g.de ? f2(g.de) : '—'] : []), ...(MN.wave ? [g.out ? '—' : f1(g.pvs), g.tp != null ? Math.round(g.tp) : '—'] : []), g.hl, g.obs];
+        let x = M; doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
+        vals.forEach((v, i) => { doc.setTextColor(i === 3 && g.n > 1 ? 200 : 17, i === 3 && g.n > 1 ? 30 : 17, i === 3 && g.n > 1 ? 30 : 17); doc.text(doc.splitTextToSize(String(v), cols[i][1] - 5)[0] || '', x + 3, y + 8.5); x += cols[i][1]; });
+        doc.setDrawColor(220); doc.line(M, y + 12, M + tw, y + 12); y += 12;
+      });
+    }
     await saveFile(`Tiempos_usados_${(MN.lines[0] ? MN.lines[0].name : 'planta').replace(/\s/g, '')}_${stamp()}.pdf`, doc.output('arraybuffer'));
     $('#mnNote').insertAdjacentHTML('beforeend', ' ' + esc($('#dlnote').textContent));
   } finally { busy(false); }
 }
 $('#mnPdf').onclick = mnPdf;
+/* ---------- monitoreo de vibración del paso 6 ---------- */
+const mndrop = $('#mndrop'), mnfin = $('#mnfile');
+mndrop.onclick = () => mnfin.click();
+mndrop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mnfin.click(); } };
+mndrop.ondragover = e => { e.preventDefault(); mndrop.classList.add('on'); };
+mndrop.ondragleave = () => mndrop.classList.remove('on');
+mndrop.ondrop = e => { e.preventDefault(); mndrop.classList.remove('on'); if (e.dataTransfer.files[0]) mnLoadW(e.dataTransfer.files[0]); };
+mnfin.onchange = () => { if (mnfin.files[0]) mnLoadW(mnfin.files[0]); mnfin.value = ''; };
+['mndist', 'mnoff'].forEach(id => $('#' + id).addEventListener('input', () => mnVib()));
+async function mnLoadW(file) {
+  busy(true);
+  try {
+    let w = null;
+    if (window.XLSX) {
+      const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', raw: /\.(csv|txt)$/i.test(file.name) });
+      for (const sn of wb.SheetNames) { w = mFindWave(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null })); if (w) break; }
+    } else w = mFindWave((await file.text()).split(/\r?\n/).map(l => l.split(/[,;\t]/).map(c => c.replace(/^"|"$/g, ''))));
+    if (!w) throw new Error('no encontré las columnas Tran, Vert y Long con la forma de onda');
+    MN.wave = w; MN.wname = file.name; const m = w.meta;
+    $('#mninfo').innerHTML = `<span class="chip">${esc(file.name)}</span> ${[m.SerialNumber && 'Equipo ' + esc(m.SerialNumber), m.EventDate && 'Fecha ' + esc(fmtDate(m.EventDate)), m.EventTime && esc(fmtTime(m.EventTime)), `PVS máx. ${f1(Math.max(...w.p))} mm/s`, `Tran ${f1(w.ppv[0])} · Vert ${f1(w.ppv[1])} · Long ${f1(w.ppv[2])} mm/s`].filter(Boolean).join(' · ')}`;
+  } catch (e) { MN.wave = null; $('#mninfo').innerHTML = `<span class="warn">No se pudo leer ${esc(file.name)}: ${esc(e.message || e)}</span>`; }
+  finally { busy(false); mnVib(); }
+}
+// agrupa los taladros por tiempo: los que salen en el mismo ms suman su carga (carga operante)
+function mnVib() {
+  const rows = MN.lines ? mnRows(MN.lines) : [], w = MN.wave, dist = +$('#mndist').value || 0;
+  if (!rows.length) { MN.V = null; $('#mnVk').innerHTML = ''; $('#mnVtab').innerHTML = ''; $('#mnChW').hidden = true; $('#mnVnote').textContent = ''; return; }
+  const by = new Map();
+  rows.forEach(r => { const g = by.get(r.d.ms) || { a: r.d.ms, ds: [], hs: [], kg: 0 }; if (!g.ds.some(d => d.tipo === r.d.tipo && d.serie === r.d.serie)) g.ds.push(r.d); g.hs.push(r); g.kg += r.kg; by.set(r.d.ms, g); });
+  const G = [...by.values()].sort((p, q) => p.a - q.a);
+  G.forEach((g, i) => { g.i = i; g.name = g.ds.map(nameD).join(' / '); g.n = g.hs.length; g.from = i ? g.a - G[i - 1].a : null; g.hl = g.hs.map(h => h.ring + '-' + h.h).join(', '); });
+  G.forEach((g, i) => { g.w0 = i ? (G[i - 1].a + g.a) / 2 : g.a - 40; g.w1 = i < G.length - 1 ? (g.a + G[i + 1].a) / 2 : g.a + 300; });
+  let shift = 0, off = G[0].a;
+  if (w) {
+    const oi = $('#mnoff').value.trim(); off = oi === '' ? G[0].a : +oi;
+    const pmax = Math.max(...w.p), thr = Math.min(2, pmax * 0.1); let i0 = 0; while (i0 < w.n && w.p[i0] < thr) i0++; shift = off - w.t[i0];
+    const tEnd = w.t[w.n - 1] + shift;
+    G.forEach(g => {
+      if (g.w0 >= tEnd) { g.pvs = null; g.tp = null; g.out = true; return; }
+      let best = -1, bt = null;
+      for (let k = 0; k < w.n; k++) { const tn = w.t[k] + shift; if (tn >= g.w0 && tn < g.w1 && w.p[k] > best && (k === 0 || w.p[k] >= w.p[k - 1]) && (k === w.n - 1 || w.p[k] >= w.p[k + 1])) { best = w.p[k]; bt = tn; } }
+      g.pvs = Math.max(0, best); g.tp = bt;
+    });
+  }
+  if (dist) G.forEach(g => { g.de = g.kg > 0 ? dist / Math.sqrt(g.kg) : null; });
+  const top = w ? G.reduce((a, g) => (g.pvs || 0) > (a.pvs || 0) ? g : a, G[0]) : null, heavy = G.reduce((a, g) => g.kg > a.kg ? g : a, G[0]);
+  const rep = G.filter(g => g.n > 1), kgTot = G.reduce((a, g) => a + g.kg, 0);
+  const pv = [...G].filter(g => w && g.pvs > 0).sort((p, q) => q.pvs - p.pvs), top3 = new Set(pv.slice(0, 3));
+  G.forEach(g => {
+    const ob = [];
+    if (g === top) ob.push('Pico máximo de la voladura');
+    else if (top3.has(g)) ob.push('Uno de los 3 picos más altos');
+    if (g.n > 1) ob.push(`${g.n} taladros con el mismo tiempo: salen juntos`);
+    if (g === heavy && G.length > 1) ob.push('Mayor carga operante');
+    if (g.from != null && g.from < 25) ob.push(`Solo ${g.from} ms desde el retardo anterior`);
+    if (g.out) ob.push('Fuera del registro del sismógrafo');
+    g.obs = ob.join(' · ');
+  });
+  // ley de atenuación aproximada con los picos de esta misma voladura: PVS = K · DE^-α
+  let law = null;
+  if (w && dist) {
+    const P = G.filter(g => g.pvs > 0.5 && g.kg > 0).map(g => [Math.log(dist / Math.sqrt(g.kg)), Math.log(g.pvs)]);
+    if (P.length >= 5) { const n = P.length, mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n, sxx = P.reduce((a, p) => a + (p[0] - mx) ** 2, 0), sxy = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0);
+      if (sxx > 1e-6) { const b = sxy / sxx, K = Math.exp(my - b * mx), r2 = sxy * sxy / (sxx * P.reduce((a, p) => a + (p[1] - my) ** 2, 0) || 1); law = { K, a: -b, r2, n }; } }
+  }
+  MN.V = { G, top, heavy, rep, shift, off, law, dist };
+  $('#mnVk').innerHTML = [
+    ...(w ? [[f1(top.pvs) + ' mm/s', 'PVS máximo'], [`${top.name}`, `donde ocurre · ${top.a} ms · ${top.n} tal. · ${f1(top.kg)} kg`]] : []),
+    [f1(heavy.kg) + ' kg', `mayor carga operante (${heavy.name}, ${heavy.n} tal.)`],
+    [rep.length, `tiempos repetidos (${rep.reduce((a, g) => a + g.n, 0)} taladros)`],
+    [G.length, `tiempos distintos · ${Math.round(kgTot).toLocaleString('es-PE')} kg en total`],
+    ...(dist ? [[dist + ' m', 'distancia del sismógrafo']] : [])
+  ].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('#mnVtab').innerHTML = `<thead><tr><th>Retardo</th><th class="n">Tiempo (ms)</th><th class="n">Desde el anterior (ms)</th><th class="n">Taladros</th><th>Fila - taladro</th><th class="n">Carga operante (kg)</th>${dist ? '<th class="n">Dist. escalada (m/kg^0.5)</th>' : ''}${w ? '<th class="n">PVS (mm/s)</th><th class="n">t del pico (ms)</th>' : ''}<th>Observación</th></tr></thead><tbody>${
+    G.map(g => `<tr${g === top ? ' class="sel"' : ''}><td>${g.ds.map(tagD).join(' ')}</td><td class="n">${g.a}</td><td class="n">${g.from ?? '—'}</td><td class="n">${g.n > 1 ? '<b class="warn">' + g.n + '</b>' : g.n}</td><td style="font-size:12px">${esc(g.hl)}</td><td class="n">${g === heavy ? '<b>' + f1(g.kg) + '</b>' : f1(g.kg)}</td>${dist ? `<td class="n">${g.de ? f2(g.de) : '—'}</td>` : ''}${w ? `<td class="n"><b>${g.out ? '—' : f1(g.pvs)}</b></td><td class="n">${g.tp != null ? Math.round(g.tp) : '—'}</td>` : ''}<td>${esc(g.obs)}</td></tr>`).join('')}</tbody>`;
+  const notes = [];
+  if (!w) notes.push('Sin el archivo del sismógrafo se muestra solo la carga operante por tiempo. Carga el CSV para ver los picos.');
+  if (rep.length) notes.push(`Hay ${rep.length} tiempos con más de un taladro (${rep.map(g => `${g.name}: ${g.n} tal., ${f1(g.kg)} kg`).join('; ')}). Esos taladros detonan juntos y su carga se suma.`);
+  else notes.push('Cada taladro salió en su propio tiempo: la carga operante es la de un taladro.');
+  if (w && top) notes.push(`El pico más alto (${f1(top.pvs)} mm/s) está en ${top.name} a ${top.a} ms, con ${top.n} taladro${top.n > 1 ? 's' : ''} y ${f1(top.kg)} kg.${top !== heavy ? ` La mayor carga operante (${f1(heavy.kg)} kg en ${heavy.name}) ${heavy.out ? 'quedó fuera del registro del sismógrafo' : `dio ${f1(heavy.pvs)} mm/s`}.` : ''}`);
+  const nOut = G.filter(g => g.out).length; if (nOut) notes.push(`${nOut} tiempos (desde ${G.find(g => g.out).name}) quedan después del final del registro del sismógrafo, no tienen pico.`);
+  if (law && law.r2 >= 0.3) notes.push(`Con los picos de esta voladura sale aproximadamente PVS = ${Math.round(law.K)} · DE^-${law.a.toFixed(2)} (R² ${law.r2.toFixed(2)}, ${law.n} retardos). Es solo una referencia: los picos se pueden mezclar entre retardos cercanos.`);
+  $('#mnVnote').textContent = notes.join(' ');
+  $('#mnChW').hidden = !w;
+  if (w) mnChart($('#mnChart'), 1.2);
+}
+function mnChart(cv, sc) {
+  const { G, top, shift, dist } = MN.V, w = MN.wave;
+  const W = 1500, H = 640, ctx = cv.getContext('2d');
+  cv.width = W * sc; cv.height = H * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const L = 80, Rr = W - 30, T = 70, B = H - 70, xa = G[0].a - 40, xb = Math.min(G[G.length - 1].a + 300, Math.max(G[0].a + 400, w.t[w.n - 1] + shift + 50));
+  const ymax = Math.max(10, Math.ceil(Math.max(...w.p) * 1.25 / 10) * 10);
+  const X = t => L + (t - xa) / (xb - xa) * (Rr - L), Y = v => B - v / ymax * (B - T);
+  const font = (wt, s) => ctx.font = `${wt} ${s}px Helvetica, Arial, sans-serif`;
+  const T0 = [($('#labor').value || '').trim(), ($('#nivel').value || '').trim()].filter(Boolean).join(' - ');
+  ctx.fillStyle = '#111'; font('bold', 24); ctx.textAlign = 'left'; ctx.fillText(`${T0 ? T0 + ' · ' : ''}Vibración (PVS) y retardos usados en campo`, 20, 34);
+  font('normal', 16); ctx.fillStyle = '#555'; ctx.fillText(`PVS máx. ${f1(top.pvs)} mm/s en ${top.name} (${top.a} ms, ${top.n} tal., ${f1(top.kg)} kg)${dist ? ` · sismógrafo a ${dist} m` : ''} · 1ª llegada alineada con ${MN.V.off} ms`, 20, 58);
+  ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 1; font('normal', 14); ctx.fillStyle = '#555'; ctx.textAlign = 'right';
+  const ys = ymax <= 30 ? 5 : ymax <= 80 ? 10 : 20;
+  for (let v = 0; v <= ymax; v += ys) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(Rr, Y(v)); ctx.stroke(); ctx.fillText(v, L - 8, Y(v) + 5); }
+  const span = xb - xa, xs = span > 4000 ? 500 : span > 2000 ? 250 : span > 800 ? 100 : 50; ctx.textAlign = 'center';
+  for (let t = Math.ceil(xa / xs) * xs; t <= xb; t += xs) { ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), B); ctx.stroke(); ctx.fillText(t.toLocaleString('es-PE'), X(t), B + 20); }
+  ctx.fillText('Tiempo nominal (ms)', (L + Rr) / 2, B + 44);
+  ctx.save(); ctx.translate(24, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('PVS (mm/s)', 0, 0); ctx.restore();
+  G.forEach((g, i) => { if (i % 2 && g.w0 < xb) { ctx.fillStyle = '#00000008'; ctx.fillRect(X(g.w0), T, X(Math.min(xb, g.w1)) - X(g.w0), B - T); } });
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, Rr - L, B - T); ctx.clip();
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 1; ctx.beginPath();
+  const px = new Float64Array(Rr - L + 1).fill(-1);
+  for (let k = 0; k < w.n; k++) { const x = Math.round(X(w.t[k] + shift)) - L; if (x >= 0 && x < px.length && w.p[k] > px[x]) px[x] = w.p[k]; }
+  let st = false; for (let x = 0; x < px.length; x++) { if (px[x] < 0) continue; if (!st) { ctx.moveTo(L + x, B); st = true; } ctx.lineTo(L + x, Y(px[x])); ctx.lineTo(L + x, B); }
+  ctx.stroke();
+  G.filter(g => g.a <= xb).forEach(g => {
+    const pl = g.ds.every(d => d.tipo === 'PL'), c = g.n > 1 ? '#d62728' : pl ? '#b08900' : '#1f77b4';
+    ctx.strokeStyle = c; ctx.lineWidth = g.n > 1 ? 2 : 1.2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(X(g.a), T); ctx.lineTo(X(g.a), B); ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); ctx.translate(X(g.a) + 4, T + 6); ctx.rotate(Math.PI / 2); font('bold', 13); ctx.fillStyle = c; ctx.textAlign = 'left'; ctx.fillText(g.name + (g.n > 1 ? ' ×' + g.n : '') + ' · ' + f1(g.kg) + ' kg', 0, 0); ctx.restore();
+    if (g.tp != null && g.pvs > 0) { font(g === top ? 'bold' : 'normal', g === top ? 16 : 12); ctx.fillStyle = g === top ? '#d62728' : '#111'; ctx.textAlign = 'center'; ctx.fillText(f1(g.pvs), X(g.tp), Math.max(T + 14, Y(g.pvs) - 6)); }
+  });
+  ctx.restore();
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.strokeRect(L, T, Rr - L, B - T);
+  font('normal', 13); ctx.textAlign = 'left'; let lx = L;
+  [['#1f77b4', 'MS'], ['#b08900', 'LP'], ['#d62728', 'tiempo repetido (×n taladros)']].forEach(([c, t]) => { ctx.strokeStyle = c; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, H - 12); ctx.lineTo(lx + 26, H - 12); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#333'; ctx.fillText(t, lx + 32, H - 7); lx += 60 + ctx.measureText(t).width; });
+  return cv;
+}
+async function mnXlsx() {
+  if (!MN.V) return;
+  busy(true);
+  try {
+    const { G, shift } = MN.V;
+    const lab = [($('#labor').value || '').trim(), ($('#nivel').value || '').trim()].filter(Boolean).join(' ') || (MN.lines[0] ? MN.lines[0].name : 'voladura');
+    const sis = [...new Set(G.flatMap(g => g.ds.map(d => d.tipo === 'EL' ? 'Electrónico' : 'Fanel ' + (d.tipo === 'PC' ? 'MS' : 'LP'))))].join(' + ');
+    await vibXlsx({ lab, dist: +$('#mndist').value || '', w: MN.wave, name: MN.wname, shift, sis, last: G[G.length - 1].a,
+      rows: G.map(g => ({ a: [...new Set(g.hs.map(h => h.ring))].join(' / '), b: g.name, c: g.a, d: g.n, lab: `${g.name} (${g.n} tal. · ${f1(g.kg)} kg)`, kg: g.kg, hl: g.hl, tp: g.tp })) });
+    $('#mnVnote').insertAdjacentHTML('beforeend', ' ' + esc($('#dlnote').textContent));
+  } catch (e) { $('#mnVnote').textContent = 'No se pudo crear el Excel: ' + (e.message || e); }
+  finally { busy(false); }
+}
+$('#mnXlsx').onclick = mnXlsx;
 window.SV.MN = MN; window.SV.mnRender = () => mnRender();
 mnRender();
 
