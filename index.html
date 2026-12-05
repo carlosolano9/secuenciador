@@ -393,7 +393,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
   <section class="panel" id="cres" hidden>
     <h2><b>2</b> Opciones de tiempos</h2>
     <div class="scroll"><table id="copts"></table></div>
-    <p class="note" style="margin:4px 0 0">Opciones 1 a 3: los tres tiempos entre taladros, con 100 ms entre filas; empiezan en el número que deja los saltos más parejos. Opciones 4 y 5: 100 ms entre taladros y entre filas; opciones 6 y 7: 100 ms entre taladros y 75 ms entre filas. Estas cuatro usan los números que las otras opciones no usan, para gastar todo el stock del polvorín.</p>
+    <p class="note" style="margin:4px 0 0">Distribución 1: 50 ms entre taladros (con 75 y con 100 ms entre filas). Distribución 2: 75 ms entre taladros (con 75 y con 100 ms entre filas). Distribución 3: 100 ms entre taladros y entre filas. Al final de cada distribución van las opciones con los números que esas dejan sin usar, para gastar todo el stock del polvorín.</p>
     <h2 style="margin-top:18px;font-size:18px">Números MS que usa cada opción</h2>
     <div class="scroll"><table id="ccov" class="mcov"></table></div>
     <div class="row" style="justify-content:space-between;margin-top:18px">
@@ -2846,39 +2846,50 @@ const cMS = rows => new Set(rows.flat().filter(d => d.tipo === 'PC').map(d => d.
 const cEnd = rows => Math.max(...rows.flat().map(d => d.ms));
 function cCompute() {
   const counts = C.rows, n = counts.reduce((a, b) => a + b, 0), key = d => d.tipo + d.serie;
-  const opts = [];
-  for (const gh of [50, 75, 100]) { // empieza en el número igual al salto (50 → MS 2, 75 → MS 3, 100 → MS 4); si no entra, el más bajo que entre
-    let r = cSeq(counts, gh, gh, 100);
-    if (!r) for (const t0 of [25, 50, 75, 100]) { r = cSeq(counts, t0, gh, 100); if (r) break; }
-    if (r) opts.push({ rows: r, gh, g1: 100, rule: `${gh} ms entre taladros · 100 ms entre filas` });
+  const opts = [], sig = r => r.flat().map(key).join(',');
+  // 3 distribuciones: cada una con sus tiempos base y luego opciones con los números que esas dejan sin usar
+  const GROUPS = [
+    { g: 1, gh: 50, base: [75, 100], left: [75, 100] },
+    { g: 2, gh: 75, base: [75, 100], left: [75, 100] },
+    { g: 3, gh: 100, base: [100], left: [100] },
+  ];
+  const ruleTxt = (gh, g1) => `${gh} ms entre taladros · ${g1} ms entre filas`;
+  for (const G of GROUPS) {
+    const mine = [];
+    for (const g1 of G.base) { // empieza en el número igual al salto (50 → MS 2, 75 → MS 3, 100 → MS 4); si no entra, el más bajo que entre
+      let r = cSeq(counts, G.gh, G.gh, g1);
+      if (!r) for (const t0 of [25, 50, 75, 100]) { r = cSeq(counts, t0, G.gh, g1); if (r) break; }
+      if (r && !mine.some(o => sig(o.rows) === sig(r))) mine.push({ rows: r, gh: G.gh, g1, rule: ruleTxt(G.gh, g1), g: G.g });
+    }
+    if (!mine.length) continue;
+    for (let k = 0; k < 2; k++) { // con los números que sobran en esta distribución (hasta 2 opciones, mientras sumen números nuevos)
+      const used = new Set(mine.flatMap(o => o.rows.flat().map(key)));
+      let best = null;
+      for (const g1 of G.left) for (const t0 of [25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 300]) {
+        const r = cSeq(counts, t0, G.gh, g1, used, 100); if (!r || mine.some(o => sig(o.rows) === sig(r))) continue;
+        const fresh = [...cMS(r)].filter(x => !used.has('PC' + x)).length, end = cEnd(r);
+        if (!best || fresh > best.fresh || (fresh === best.fresh && (g1 > best.g1 || (g1 === best.g1 && end < best.end)))) best = { r, fresh, end, g1 };
+      }
+      if (!best || !best.fresh) break;
+      mine.push({ rows: best.r, gh: G.gh, g1: best.g1, rule: ruleTxt(G.gh, best.g1) + ' · números que sobran', extra: true, g: G.g });
+    }
+    mine.forEach((o, k) => { o.id = `${G.g}.${k + 1}`; opts.push(o); });
   }
   if (!opts.length) { $('#cres').hidden = false; $('#copts').innerHTML = `<tbody><tr><td class="warn">Con ${n} taladros no alcanzan los faneles que marcaste para dejar esos tiempos. Agrega números o LP.</td></tr></tbody>`; $('#ccov').innerHTML = ''; $('#cplan').hidden = true; $('#ctab').innerHTML = ''; C.opts = []; cRenderDel(); return; }
-  // opciones 4 y 5: 100 ms entre taladros y entre filas; 6 y 7: 100 ms entre taladros y 75 ms entre filas. Todas con los números que no se usan
-  for (const [g1x, nk] of [[100, 2], [75, 2]]) for (let k = 0; k < nk; k++) {
-    const used = new Set(opts.flatMap(o => o.rows.flat().map(key)));
-    let best = null;
-    for (const t0 of [25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 300]) {
-      const r = cSeq(counts, t0, 100, g1x, used, 100); if (!r) continue;
-      const sig = r.flat().map(key).join(','); if (opts.some(o => o.rows.flat().map(key).join(',') === sig)) continue; // no repetir una opción
-      const fresh = [...cMS(r)].filter(s => !used.has('PC' + s)).length, end = cEnd(r);
-      if (!best || fresh > best.fresh || (fresh === best.fresh && end < best.end)) best = { r, fresh, end };
-    }
-    if (best) opts.push({ rows: best.r, gh: 100, g1: g1x, rule: (g1x === 100 ? '100 ms entre taladros y entre filas' : '100 ms entre taladros · 75 ms entre filas') + ' · números que no se usan', extra: true });
-  }
   C.opts = opts; if (!(C.sel < opts.length)) C.sel = 0;
   cRenderDel();
   $('#cres').hidden = false; $('#cplan').hidden = false;
   const F = counts.length;
   $('#copts').innerHTML = `<thead><tr><th>Opción</th><th>Tiempos</th>${counts.map((c, i) => `<th>F${i + 1} <span class="note">(${c})</span></th>`).join('')}<th class="n">Último (ms)</th></tr></thead><tbody>${
-    opts.map((o, k) => `<tr class="click${k === C.sel ? ' sel' : ''}" data-k="${k}"><td><b>Opción ${k + 1}</b></td><td class="note">${o.rule}</td>${o.rows.map(r => `<td>${r.map(tagD).join(' ')}</td>`).join('')}<td class="n">${cEnd(o.rows).toLocaleString('es-PE')}</td></tr>`).join('')}</tbody>`;
+    opts.map((o, k) => (k === 0 || opts[k - 1].g !== o.g ? `<tr><td colspan="${counts.length + 3}" style="padding-top:12px"><b>Distribución ${o.g} · ${o.gh} ms entre taladros</b></td></tr>` : '') + `<tr class="click${k === C.sel ? ' sel' : ''}" data-k="${k}"><td><b>Opción ${o.id}</b></td><td class="note">${o.rule}</td>${o.rows.map(r => `<td>${r.map(tagD).join(' ')}</td>`).join('')}<td class="n">${cEnd(o.rows).toLocaleString('es-PE')}</td></tr>`).join('')}</tbody>`;
   $('#copts').querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { C.sel = +tr.dataset.k; cCompute(); });
   const all = new Set(opts.flatMap(o => [...cMS(o.rows)]));
   $('#ccov').innerHTML = `<thead><tr><th>Fanel MS</th>${Array.from({ length: 20 }, (_, i) => `<th class="n">${i + 1}</th>`).join('')}</tr></thead><tbody>${
-    opts.map((o, k) => { const s = cMS(o.rows); return `<tr${k === C.sel ? ' class="sel"' : ''}><td><b>Opción ${k + 1}</b></td>${Array.from({ length: 20 }, (_, i) => `<td class="n">${s.has(i + 1) ? '●' : ''}</td>`).join('')}</tr>`; }).join('')}
+    opts.map((o, k) => { const s = cMS(o.rows); return `<tr${k === C.sel ? ' class="sel"' : ''}><td><b>Opción ${o.id}</b></td>${Array.from({ length: 20 }, (_, i) => `<td class="n">${s.has(i + 1) ? '●' : ''}</td>`).join('')}</tr>`; }).join('')}
     <tr><td>Sin usar</td>${Array.from({ length: 20 }, (_, i) => `<td class="n warn">${all.has(i + 1) || !C.delays.find(d => d.tipo === 'PC' && d.serie === i + 1).use ? '' : '○'}</td>`).join('')}</tr></tbody><caption style="caption-side:bottom;text-align:left" class="note">Entre las ${opts.length} opciones se usan ${all.size} de los ${C.delays.filter(d => d.tipo === 'PC' && d.use).length} números MS que hay${C.delays.some(d => d.tipo === 'PC' && !d.use) ? ' (no hay: ' + C.delays.filter(d => d.tipo === 'PC' && !d.use).map(nameD).join(', ') + ')' : ''}.</caption>`;
   const lab = ($('#clab').value || '').trim(), o = opts[C.sel];
-  C.blasts = opts.map((op, k) => mBlast(op.rows, (lab ? lab + ' · ' : '') + `opción ${k + 1}`, `${F} filas · ${n} taladros · ${op.rule}`, $('#cfirst').value));
-  $('#chead').textContent = `Opción ${C.sel + 1}: ${o.rule}`;
+  C.blasts = opts.map((op, k) => mBlast(op.rows, (lab ? lab + ' · ' : '') + `opción ${op.id}`, `${F} filas · ${n} taladros · ${op.rule}`, $('#cfirst').value));
+  $('#chead').textContent = `Opción ${o.id}: ${o.rule}`;
   vPlanCanvas($('#cplan'), C.blasts[C.sel], 1.2, true);
   let prev = null, ord = 0; const cj = $('#cfirst').value === 'piso' ? ['Piso', 'Techo'] : ['Techo', 'Piso'];
   $('#ctab').innerHTML = `<thead><tr><th class="n">Orden</th><th>Fila</th><th class="n">Taladro</th><th>Caja</th><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Desde el anterior (ms)</th></tr></thead><tbody>${
@@ -2948,10 +2959,10 @@ function cDistCanvas(cv, counts, gh, g1, sc) {
   box('+' + gh + ' ms', x0 + 780, H - 30, 16, false); ctx.fillStyle = K; font('normal', 17); ctx.textAlign = 'left'; ctx.fillText('entre taladros de la misma fila', x0 + 840, H - 24);
   return cv;
 }
-const C_DIST = [50, 75, 100];
+const C_DIST = [[50, 75], [50, 100], [75, 75], [75, 100], [100, 100]];
 function cDistRender() {
-  $('#cdist').innerHTML = C_DIST.map(gh => `<div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas data-gh="${gh}" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>`).join('');
-  $('#cdist').querySelectorAll('canvas').forEach(cv => cDistCanvas(cv, C.rows, +cv.dataset.gh, 100, 1.2));
+  $('#cdist').innerHTML = C_DIST.map(([gh, g1]) => `<div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas data-gh="${gh}" data-g1="${g1}" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>`).join('');
+  $('#cdist').querySelectorAll('canvas').forEach(cv => cDistCanvas(cv, C.rows, +cv.dataset.gh, +cv.dataset.g1, 1.2));
 }
 async function cPdf() {
   if (!window.jspdf || !C.opts.length) return;
@@ -2969,26 +2980,31 @@ async function cPdf() {
     doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
     doc.text('Opción', x + 4, y); x += 70; counts.forEach((c, i) => { doc.text(`F${i + 1} (${c})`, x + 4, y); x += colW; }); doc.text('Último (ms)', x + 56, y, { align: 'right' });
     y += 17;
+    const head = () => { let xx = Mg; doc.setFillColor(31, 78, 120); doc.rect(Mg, y - 10, 70 + colW * counts.length + 60, 15, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.text('Opción', xx + 4, y); xx += 70; counts.forEach((c, i) => { doc.text(`F${i + 1} (${c})`, xx + 4, y); xx += colW; }); doc.text('Último (ms)', xx + 56, y, { align: 'right' }); y += 17; };
     C.opts.forEach((o, k) => {
-      x = Mg; doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(`Opción ${k + 1}`, x + 4, y);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90); doc.text(o.rule, x + 4, y + 10);
-      x += 70; doc.setFontSize(9); doc.setTextColor(17);
-      o.rows.forEach(r => { doc.text(r.map(nameD).join(', '), x + 4, y); x += colW; });
+      const hRow = Math.max(31, Math.max(...o.rows.map(r => r.length)) * 10 + 6) + (k === 0 || C.opts[k - 1].g !== o.g ? 18 : 0);
+      if (y + hRow > PH - 30) { doc.addPage([W, PH], 'landscape'); y = 40; head(); }
+      if (k === 0 || C.opts[k - 1].g !== o.g) { doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(`Distribución ${o.g} · ${o.gh} ms entre taladros`, Mg, y + 2); y += 18; }
+      x = Mg; doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(`Opción ${o.id}`, x + 4, y);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90); doc.text(`${o.g1} ms entre filas`, x + 4, y + 9); if (o.extra) doc.text('números que sobran', x + 4, y + 18);
+      x += 70; doc.setFontSize(8.5); doc.setTextColor(17);
+      o.rows.forEach(r => { r.forEach((d, q) => doc.text(nameD(d), x + 4, y + q * 10)); x += colW; });
       doc.text(cEnd(o.rows).toLocaleString('es-PE'), x + 56, y, { align: 'right' });
-      doc.setDrawColor(210); doc.setLineWidth(0.4); doc.line(Mg, y + 15, x + 60, y + 15); y += 26;
+      const hh = Math.max(o.extra ? 31 : 24, Math.max(...o.rows.map(r => r.length)) * 10 + 6);
+      doc.setDrawColor(210); doc.setLineWidth(0.4); doc.line(Mg, y + hh - 9, x + 60, y + hh - 9); y += hh + 4;
     });
     const all = new Set(C.opts.flatMap(o => [...cMS(o.rows)])), have = C.delays.filter(d => d.tipo === 'PC' && d.use).map(d => d.serie), free = have.filter(i => !all.has(i)), nohay = C.delays.filter(d => d.tipo === 'PC' && !d.use).map(nameD);
     doc.setFontSize(9.5); doc.setTextColor(60);
     doc.text(`Entre las ${C.opts.length} opciones se usan ${all.size} de los ${have.length} números MS que hay${free.length ? ` (quedan sin usar: ${free.map(i => 'MS ' + i).join(', ')})` : ''}${nohay.length ? ` · no hay en el polvorín: ${nohay.join(', ')}` : ''}.`, Mg, y + 6);
-    C_DIST.forEach(gh => {
+    C_DIST.forEach(([gh, g1]) => {
       doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
-      doc.text(['DISTRIBUCIÓN DE TIEMPO - ' + gh + ' MS ENTRE TALADROS', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
+      doc.text(['DISTRIBUCIÓN DE TIEMPO - ' + gh + ' MS ENTRE TALADROS Y ' + g1 + ' MS ENTRE FILAS', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
       const h = PH - 50 - 20, w2 = Math.min(W - 2 * Mg, h * 1500 / 820), h2 = w2 * 820 / 1500;
-      doc.addImage(cDistCanvas(document.createElement('canvas'), counts, gh, 100, 2).toDataURL('image/png'), 'PNG', (W - w2) / 2, 44, w2, h2);
+      doc.addImage(cDistCanvas(document.createElement('canvas'), counts, gh, g1, 2).toDataURL('image/png'), 'PNG', (W - w2) / 2, 44, w2, h2);
     });
     C.blasts.forEach((b, k) => {
       doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
-      doc.text([`OPCIÓN ${k + 1}`, lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
+      doc.text([`OPCIÓN ${C.opts[k].id}`, lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
       const h = PH - 50 - 24, w2 = Math.min(W - 2 * Mg, h * 1500 / 860), h2 = w2 * 860 / 1500;
       doc.addImage(vPlanCanvas(document.createElement('canvas'), b, 2, true).toDataURL('image/png'), 'PNG', (W - w2) / 2, 44, w2, h2);
     });
