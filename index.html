@@ -2791,9 +2791,14 @@ async function vibXlsx(o) {
     const re = new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>[\\s\\S]*?</c>)`);
     if (re.test(xml)) return xml.replace(re, (m, at) => cell(ref, (at.match(/\ss="\d+"/) || [''])[0], v));
     const rn = ref.replace(/^[A-Z]+/, '');   // celda nueva al final de su fila
-    return xml.replace(new RegExp(`(<row r="${rn}"[^>]*>[\\s\\S]*?)(</row>)`), (m, x, y) => x + cell(ref, '', v) + y);
+    if (new RegExp(`<row r="${rn}"`).test(xml)) return xml.replace(new RegExp(`(<row r="${rn}"[^>]*>[\\s\\S]*?)(</row>)`), (m, x, y) => x + cell(ref, '', v) + y);
+    return xml.replace('</sheetData>', `<row r="${rn}">${cell(ref, '', v)}</row></sheetData>`);
   };
-  const xmax = Math.max(600, Math.ceil((o.last + 150) / 50) * 50);
+  // eje X: hasta el último retardo, sin pasar del final del registro (la hoja Envolvente llega a 3000 ms)
+  const tEnd = hasW ? w.t[w.n - 1] + o.shift : Infinity;
+  const inR = R.filter(r => r.c <= tEnd).slice(0, 30), outR = R.filter(r => !inR.includes(r));
+  const lastIn = inR.length ? Math.max(...inR.map(r => r.c)) : o.last;
+  const xmax = Math.min(3000, Math.max(300, Math.ceil((Math.min(lastIn + 150, hasW ? tEnd + 20 : Infinity)) / 50) * 50));
   let c = await zip.file('xl/worksheets/sheet2.xml').async('string');
   const fecha = meta.EventDate ? fmtDate(meta.EventDate) : '';
   [['B3', o.lab], ['B4', fecha], ['B5', o.sis || 'Fanel'], ['B6', o.name || ''], ['B7', o.dist || ''], ['B8', w && w.sps ? w.sps : 4096], ['B9', w ? w.pre : 0.25],
@@ -2815,16 +2820,27 @@ async function vibXlsx(o) {
   let t = await zip.file('xl/worksheets/sheet5.xml').async('string');
   const withKg = R.some(r => r.kg != null);
   if (withKg) { t = setCell(t, 'P1', 'Carga operante (kg)'); t = setCell(t, 'Q1', 'Taladros'); if (o.dist) t = setCell(t, 'R1', 'Distancia escalada (m/kg^0.5)'); }
-  R.slice(0, 35).forEach((r, i) => {
-    const n = i + 2;
+  const lbl = r => r.lab || `${r.b} (${r.d} tal.)`;
+  const put = (r, n, chart) => {
     t = setCell(t, 'A' + n, r.a); t = setCell(t, 'B' + n, r.b); t = setCell(t, 'C' + n, r.c); t = setCell(t, 'D' + n, r.d);
-    if (r.lab) t = setCell(t, 'E' + n, r.lab);
-    if (hasW && r.tp != null) { t = setCell(t, 'F' + n, Math.floor(r.tp) - 2); t = setCell(t, 'G' + n, Math.ceil(r.tp) + 2); }
+    t = setCell(t, 'E' + n, lbl(r));
+    if (chart && hasW && r.tp != null) { t = setCell(t, 'F' + n, Math.floor(r.tp) - 2); t = setCell(t, 'G' + n, Math.ceil(r.tp) + 2); }
+    if (!chart) 'FGHIJKLM'.split('').forEach(cl => t = setCell(t, cl + n, ''));
     if (withKg) { t = setCell(t, 'P' + n, r.kg != null ? +r.kg.toFixed(1) : ''); t = setCell(t, 'Q' + n, r.hl || ''); if (o.dist && r.kg > 0) t = setCell(t, 'R' + n, +(o.dist / Math.sqrt(r.kg)).toFixed(2)); }
-  });
+  };
+  inR.forEach((r, i) => put(r, i + 2, true));
+  // etiquetas escalonadas en 4 alturas para que no se monten
+  for (let n = 2; n <= 31; n++) t = t.replace(new RegExp(`(<c r="M${n}"[^>]*>)<f>[^<]*</f>`), `$1<f>IF(C${n}="",NA(),$O$2*${(0.95 - ((n - 2) % 4) * 0.09).toFixed(2)})</f>`);
+  if (outR.length) {
+    const h = 33; 'ABCDEFGHIJKLM'.split('').forEach(cl => t = setCell(t, cl + h, ''));
+    t = setCell(t, 'A' + h, inR.length < R.length && hasW && outR.some(r => r.c > tEnd) ? 'Fuera del registro del sismógrafo o del gráfico (no salen en el gráfico):' : 'No salen en el gráfico:');
+    outR.forEach((r, i) => put(r, h + 1 + i, false));
+  }
   zip.file('xl/worksheets/sheet5.xml', t);
   let ch = await zip.file('xl/charts/chart1.xml').async('string');
-  ch = ch.replace('<c:max val="600"/>', `<c:max val="${xmax}"/>`).replace('<c:majorUnit val="50"/>', `<c:majorUnit val="${xmax <= 800 ? 50 : xmax <= 1600 ? 100 : 250}"/>`);
+  ch = ch.replace(/<((?:c:)?)max val="600"\/>/, `<$1max val="${xmax}"/>`).replace(/<((?:c:)?)majorUnit val="50"\/>/, `<$1majorUnit val="${xmax <= 800 ? 50 : xmax <= 1600 ? 100 : 250}"/>`);
+  // etiquetas más chicas; picos solo con el número (sin "mm/s") para que no se monten
+  ch = ch.replace(/(<tx><v>Picos<\/v><\/tx>[\s\S]*?<dLbls>)/, '$1<numFmt formatCode="0.0" sourceLinked="0"/>').replace(/(<v>Picos<\/v>[\s\S]*?)sz="1300" b="1"/, '$1sz="1050" b="1"').split('sz="1200" b="1"').join('sz="950" b="1"');
   zip.file('xl/charts/chart1.xml', ch);
   const buf = await MZ.write(F);
   await saveFile(`Analisis de Vibraciones ${(o.lab || 'voladura').replace(/[^\w\- .]+/g, '_')}.xlsx`, buf);
@@ -3325,7 +3341,7 @@ async function mnXlsx() {
     const lab = [($('#labor').value || '').trim(), ($('#nivel').value || '').trim()].filter(Boolean).join(' ') || (MN.lines[0] ? MN.lines[0].name : 'voladura');
     const sis = [...new Set(G.flatMap(g => g.ds.map(d => d.tipo === 'EL' ? 'Electrónico' : 'Fanel ' + (d.tipo === 'PC' ? 'MS' : 'LP'))))].join(' + ');
     await vibXlsx({ lab, dist: +$('#mndist').value || '', w: MN.wave, name: MN.wname, shift, sis, last: G[G.length - 1].a,
-      rows: G.map(g => ({ a: [...new Set(g.hs.map(h => h.ring))].join(' / '), b: g.name, c: g.a, d: g.n, lab: `${g.name} (${g.n} tal. · ${f1(g.kg)} kg)`, kg: g.kg, hl: g.hl, tp: g.tp })) });
+      rows: G.map(g => ({ a: [...new Set(g.hs.map(h => h.ring))].join(' / '), b: g.name, c: g.a, d: g.n, lab: `${g.name}${g.n > 1 ? " ×" + g.n : ""} · ${Math.round(g.kg)} kg`, kg: g.kg, hl: g.hl, tp: g.tp })) });
     $('#mnVnote').insertAdjacentHTML('beforeend', ' ' + esc($('#dlnote').textContent));
   } catch (e) { $('#mnVnote').textContent = 'No se pudo crear el Excel: ' + (e.message || e); }
   finally { busy(false); }
