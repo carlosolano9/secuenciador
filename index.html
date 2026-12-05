@@ -377,6 +377,11 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
         <span class="note" style="max-width:320px">El taladro 1 de cada fila es el que sale primero (normalmente el de la caja piso).</span>
       </div>
     </div>
+    <div style="margin-top:14px">
+      <div class="row" style="gap:8px;align-items:baseline"><b style="font-size:15px">Faneles que hay en el polvorín</b><span class="note">clic para quitar un número que no hay (queda tachado) o volver a ponerlo</span>
+        <span style="flex:1"></span><button type="button" class="ghost mini" data-cd="all">Todos</button><button type="button" class="ghost mini" data-cd="PC">Solo MS</button><button type="button" class="ghost mini" data-cd="PL">Solo LP</button></div>
+      <div class="chips vdel" id="cdelc"></div>
+    </div>
   </section>
   <section class="panel" id="cres" hidden>
     <h2><b>2</b> Opciones de tiempos</h2>
@@ -2779,7 +2784,17 @@ $('#mxlsx').onclick = mXlsx;
 window.SV.M = M; window.SV.mCompute = mCompute;
 
 /* ================= CAMPO: sin diseño, solo taladros por fila ================= */
-const C = { rows: [2, 1, 2, 2], sel: 0, opts: [] };
+const C = { rows: [2, 1, 2, 2], sel: 0, opts: [], delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d, use: true })) };
+try { const sv = JSON.parse(localStorage.getItem('sv-cdel') || 'null'); if (Array.isArray(sv)) C.delays.forEach(d => d.use = sv.includes(d.tipo + d.serie)); } catch (e) {}
+const cSaveDel = () => { try { localStorage.setItem('sv-cdel', JSON.stringify(C.delays.filter(d => d.use).map(d => d.tipo + d.serie))); } catch (e) {} };
+const cAvail = () => Core.delaysFrom(C.delays.filter(d => d.use)).sort((a, b) => a.ms - b.ms);
+function cRenderDel() {
+  const used = new Set(C.opts.flatMap(o => o.rows.flat().map(d => d.tipo + d.serie)));
+  $('#cdelc').innerHTML = C.delays.map((d, i) => (i && d.tipo !== C.delays[i - 1].tipo ? '<span class="brk"></span>' : '') +
+    `<span class="chip ${d.tipo === 'PC' ? 'pc' : 'pl'}${d.use ? '' : ' off'}${used.has(d.tipo + d.serie) ? ' used' : ''}" data-i="${i}" title="${d.use ? 'Clic si no hay este número' : 'Clic para volver a usarlo'}">${nameD(d)}<small>${d.ms.toLocaleString('es-PE')}</small></span>`).join('');
+  $('#cdelc').querySelectorAll('.chip').forEach(c => c.onclick = () => { const d = C.delays[+c.dataset.i]; d.use = !d.use; cSaveDel(); cCompute(); });
+}
+document.querySelectorAll('[data-cd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.cd; C.delays.forEach(d => d.use = k === 'all' || d.tipo === k); cSaveDel(); cCompute(); });
 function cGridRender() {
   $('#cgrid').innerHTML = `<thead><tr><th>Fila</th><th>Taladros</th></tr></thead><tbody>${C.rows.map((n, i) => `<tr><td><b>F${i + 1}</b></td><td><select data-i="${i}" style="min-width:6em">${[1, 2, 3].map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k}</option>`).join('')}</select></td></tr>`).join('')}</tbody>`;
   $('#cgrid').querySelectorAll('select').forEach(sel => sel.onchange = () => { C.rows[+sel.dataset.i] = +sel.value; cCompute(); });
@@ -2793,7 +2808,7 @@ $('#ctecho').addEventListener('change', () => cCompute());
 
 // asigna un fanel distinto a cada taladro con tiempos mínimos; si "used" trae números ya usados, prefiere uno libre a menos de "slack" ms
 function cSeq(counts, t0, gh, g1, used = new Set(), slack = 0) {
-  const D = M_ALL(), key = d => d.tipo + d.serie, taken = new Set(), out = []; let prev = null;
+  const D = cAvail(), key = d => d.tipo + d.serie, taken = new Set(), out = []; let prev = null;
   for (const c of counts) {
     const row = [];
     for (let j = 0; j < c; j++) {
@@ -2817,7 +2832,7 @@ function cCompute() {
     if (!r) for (const t0 of [25, 50, 75, 100]) { r = cSeq(counts, t0, gh, 100); if (r) break; }
     if (r) opts.push({ rows: r, gh, g1: 100, rule: `${gh} ms entre taladros · 100 ms entre filas` });
   }
-  if (!opts.length) { $('#cres').hidden = false; $('#copts').innerHTML = `<tbody><tr><td class="warn">Con ${n} taladros no alcanzan los faneles MS y LP para dejar esos tiempos.</td></tr></tbody>`; $('#ccov').innerHTML = ''; $('#cplan').hidden = true; $('#ctab').innerHTML = ''; C.opts = []; return; }
+  if (!opts.length) { $('#cres').hidden = false; $('#copts').innerHTML = `<tbody><tr><td class="warn">Con ${n} taladros no alcanzan los faneles que marcaste para dejar esos tiempos. Agrega números o LP.</td></tr></tbody>`; $('#ccov').innerHTML = ''; $('#cplan').hidden = true; $('#ctab').innerHTML = ''; C.opts = []; cRenderDel(); return; }
   // opciones 4 y 5: 100/100 con los números que no se usan
   for (let k = 0; k < 2; k++) {
     const used = new Set(opts.flatMap(o => o.rows.flat().map(key)));
@@ -2830,6 +2845,7 @@ function cCompute() {
     if (best) opts.push({ rows: best.r, gh: 100, g1: 100, rule: '100 ms entre taladros y entre filas · números que no se usan', extra: true });
   }
   C.opts = opts; if (!(C.sel < opts.length)) C.sel = 0;
+  cRenderDel();
   $('#cres').hidden = false; $('#cplan').hidden = false;
   const F = counts.length;
   $('#copts').innerHTML = `<thead><tr><th>Opción</th><th>Tiempos</th>${counts.map((c, i) => `<th>F${i + 1} <span class="note">(${c})</span></th>`).join('')}<th class="n">Último (ms)</th></tr></thead><tbody>${
@@ -2838,7 +2854,7 @@ function cCompute() {
   const all = new Set(opts.flatMap(o => [...cMS(o.rows)]));
   $('#ccov').innerHTML = `<thead><tr><th>Fanel MS</th>${Array.from({ length: 20 }, (_, i) => `<th class="n">${i + 1}</th>`).join('')}</tr></thead><tbody>${
     opts.map((o, k) => { const s = cMS(o.rows); return `<tr${k === C.sel ? ' class="sel"' : ''}><td><b>Opción ${k + 1}</b></td>${Array.from({ length: 20 }, (_, i) => `<td class="n">${s.has(i + 1) ? '●' : ''}</td>`).join('')}</tr>`; }).join('')}
-    <tr><td>Sin usar</td>${Array.from({ length: 20 }, (_, i) => `<td class="n warn">${all.has(i + 1) ? '' : '○'}</td>`).join('')}</tr></tbody><caption style="caption-side:bottom;text-align:left" class="note">Entre las ${opts.length} opciones se usan ${all.size} de los 20 números MS.</caption>`;
+    <tr><td>Sin usar</td>${Array.from({ length: 20 }, (_, i) => `<td class="n warn">${all.has(i + 1) || !C.delays.find(d => d.tipo === 'PC' && d.serie === i + 1).use ? '' : '○'}</td>`).join('')}</tr></tbody><caption style="caption-side:bottom;text-align:left" class="note">Entre las ${opts.length} opciones se usan ${all.size} de los ${C.delays.filter(d => d.tipo === 'PC' && d.use).length} números MS que hay${C.delays.some(d => d.tipo === 'PC' && !d.use) ? ' (no hay: ' + C.delays.filter(d => d.tipo === 'PC' && !d.use).map(nameD).join(', ') + ')' : ''}.</caption>`;
   const lab = ($('#clab').value || '').trim(), o = opts[C.sel];
   C.blasts = opts.map((op, k) => mBlast(op.rows, (lab ? lab + ' · ' : '') + `opción ${k + 1}`, `${F} filas · ${n} taladros · ${op.rule}`, $('#cfirst').value));
   $('#chead').textContent = `Opción ${C.sel + 1}: ${o.rule}`;
@@ -2871,9 +2887,9 @@ async function cPdf() {
       doc.text(cEnd(o.rows).toLocaleString('es-PE'), x + 56, y, { align: 'right' });
       doc.setDrawColor(210); doc.setLineWidth(0.4); doc.line(Mg, y + 15, x + 60, y + 15); y += 26;
     });
-    const all = new Set(C.opts.flatMap(o => [...cMS(o.rows)])), free = Array.from({ length: 20 }, (_, i) => i + 1).filter(i => !all.has(i));
+    const all = new Set(C.opts.flatMap(o => [...cMS(o.rows)])), have = C.delays.filter(d => d.tipo === 'PC' && d.use).map(d => d.serie), free = have.filter(i => !all.has(i)), nohay = C.delays.filter(d => d.tipo === 'PC' && !d.use).map(nameD);
     doc.setFontSize(9.5); doc.setTextColor(60);
-    doc.text(`Entre las ${C.opts.length} opciones se usan ${all.size} de los 20 números MS${free.length ? ` (quedan sin usar: ${free.map(i => 'MS ' + i).join(', ')})` : ''}.`, Mg, y + 6);
+    doc.text(`Entre las ${C.opts.length} opciones se usan ${all.size} de los ${have.length} números MS que hay${free.length ? ` (quedan sin usar: ${free.map(i => 'MS ' + i).join(', ')})` : ''}${nohay.length ? ` · no hay en el polvorín: ${nohay.join(', ')}` : ''}.`, Mg, y + 6);
     C.blasts.forEach((b, k) => {
       doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
       doc.text([`OPCIÓN ${k + 1}`, lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
