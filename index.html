@@ -2897,9 +2897,8 @@ function cDistCanvas(cv, counts, gh, g1, sc) {
   ctx.fillStyle = K; ctx.textAlign = 'left'; font('bold', 30); ctx.fillText('Distribución de tiempo' + (lab ? ' · ' + lab : ''), 30, 46);
   font('normal', 20); ctx.fillStyle = G; ctx.fillText(`${gh} ms entre taladros · ${g1} ms entre filas · ${n} filas, ${tot} taladros`, 30, 78);
   // veta y cajas
-  const tAb = $('#ctecho').value === 'abajo', yTe = tAb ? yB : yT;
-  ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.moveTo(x0 - 30, yB); ctx.lineTo(x1 + 10, yB); ctx.stroke();
-  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x0 - 30, yTe); ctx.lineTo(x1 + 10, yTe); ctx.stroke();
+  const tAb = $('#ctecho').value === 'abajo';
+  ctx.strokeStyle = K; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.moveTo(x0 - 30, yB); ctx.lineTo(x1 + 10, yB); ctx.stroke();
   font('bold', 17); ctx.fillStyle = K; ctx.textAlign = 'right';
   ctx.fillText(tAb ? 'CAJA PISO' : 'CAJA TECHO', x1 + 6, yT + 24); ctx.fillText(tAb ? 'CAJA TECHO' : 'CAJA PISO', x1 + 6, yB - 12);
   // cara libre (rayado negro)
