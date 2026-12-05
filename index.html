@@ -107,6 +107,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <button type="button" class="mtab on" data-m="cuerpo" aria-selected="true">Cuerpos <span>abanicos, zanjas</span></button>
     <button type="button" class="mtab" data-m="veta" aria-selected="false">Vetas <span>taladros paralelos por sección</span></button>
     <button type="button" class="mtab" data-m="mon" aria-selected="false">Monitoreo <span>vibración y tiempos usados</span></button>
+    <button type="button" class="mtab" data-m="campo" aria-selected="false">Campo <span>sin diseño: taladros por fila</span></button>
   </div>
   <div id="mCuerpo">
   <section class="panel" id="p1">
@@ -358,6 +359,38 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div id="mrecopts"></div>
     <p class="note" id="mrecnote"></p>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mplan2" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
+  </section>
+  </div>
+  <div id="mCampo" hidden>
+  <section class="panel">
+    <h2><b>1</b> Taladros que encontraste en campo</h2>
+    <p class="note" style="margin-top:0">Sin diseño: pon cuántos taladros tiene cada fila, de la fila que está junto a la cara libre a la última.</p>
+    <div class="row" style="align-items:flex-start">
+      <div>
+        <div class="scroll"><table id="cgrid"></table></div>
+        <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="ghost mini" id="cadd">+ Agregar fila</button><button type="button" class="ghost mini" id="cdel">− Quitar la última fila</button></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <label class="f">Labor<input id="clab" type="text" placeholder="TJ 710 Nv 21" style="min-width:220px"></label>
+        <label class="f">En el plano, la caja techo va<select id="ctecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
+        <label class="f">En el plano, el taladro 1 de cada fila va<select id="cfirst"><option value="abajo">Abajo</option><option value="arriba">Arriba</option></select></label>
+        <span class="note" style="max-width:320px">El taladro 1 de cada fila es el que sale primero (normalmente el de la caja piso).</span>
+      </div>
+    </div>
+  </section>
+  <section class="panel" id="cres" hidden>
+    <h2><b>2</b> Opciones de tiempos</h2>
+    <div class="scroll"><table id="copts"></table></div>
+    <p class="note" style="margin:4px 0 0">Opciones 1 a 3: los tres tiempos entre taladros, con 100 ms entre filas; empiezan en el número que deja los saltos más parejos. Opciones 4 y 5: 100 ms entre taladros y entre filas, usando los números que las otras opciones no usan, para gastar todo el stock del polvorín.</p>
+    <h2 style="margin-top:18px;font-size:18px">Números MS que usa cada opción</h2>
+    <div class="scroll"><table id="ccov" class="mcov"></table></div>
+    <div class="row" style="justify-content:space-between;margin-top:18px">
+      <div id="chead" style="font-weight:700;font-size:18px"></div>
+      <button id="cpdf">PDF con las 5 opciones</button>
+    </div>
+    <p class="note" id="cdlnote"></p>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="cplan" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
+    <div class="scroll" style="margin-top:14px"><table id="ctab"></table></div>
   </section>
   </div>
 </div>
@@ -1915,11 +1948,11 @@ $('#pdf').onclick = async () => {
 const V = { delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d })), name: '', secs: [], named: true, first: 1, last: 1, blasts: [], sel: 0, labor: '', nivel: '' };
 function setMode(m) {
   document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $('#mCuerpo').hidden = m !== 'cuerpo'; $('#mVeta').hidden = m !== 'veta'; const mm = document.getElementById('mMon'); if (mm) mm.hidden = m !== 'mon';
+  $('#mCuerpo').hidden = m !== 'cuerpo'; $('#mVeta').hidden = m !== 'veta'; [['mMon', 'mon'], ['mCampo', 'campo']].forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.hidden = m !== k; });
   try { localStorage.setItem('sv-mode', m); } catch (e) {}
 }
 document.querySelectorAll('.mtab').forEach(b => b.onclick = () => setMode(b.dataset.m));
-try { const sm = localStorage.getItem('sv-mode'); if (sm === 'veta' || sm === 'mon') setMode(sm); } catch (e) {}
+try { const sm = localStorage.getItem('sv-mode'); if (['veta', 'mon', 'campo'].includes(sm)) setMode(sm); } catch (e) {}
 
 const vdrop = $('#vdrop'), vfin = $('#vfile');
 vdrop.onclick = () => vfin.click();
@@ -2744,6 +2777,116 @@ async function mXlsx() {
 }
 $('#mxlsx').onclick = mXlsx;
 window.SV.M = M; window.SV.mCompute = mCompute;
+
+/* ================= CAMPO: sin diseño, solo taladros por fila ================= */
+const C = { rows: [2, 1, 2, 2], sel: 0, opts: [] };
+function cGridRender() {
+  $('#cgrid').innerHTML = `<thead><tr><th>Fila</th><th>Taladros</th></tr></thead><tbody>${C.rows.map((n, i) => `<tr><td><b>F${i + 1}</b></td><td><select data-i="${i}" style="min-width:6em">${[1, 2, 3].map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k}</option>`).join('')}</select></td></tr>`).join('')}</tbody>`;
+  $('#cgrid').querySelectorAll('select').forEach(sel => sel.onchange = () => { C.rows[+sel.dataset.i] = +sel.value; cCompute(); });
+}
+$('#cadd').onclick = () => { C.rows.push(2); cGridRender(); cCompute(); };
+$('#cdel').onclick = () => { if (C.rows.length > 1) { C.rows.pop(); cGridRender(); cCompute(); } };
+['#clab'].forEach(id => $(id).addEventListener('input', () => cCompute()));
+$('#cfirst').addEventListener('change', () => { try { localStorage.setItem('sv-t1c', $('#cfirst').value); } catch (e) {} cCompute(); });
+try { const t = localStorage.getItem('sv-t1c'); if (t === 'arriba' || t === 'abajo') $('#cfirst').value = t; } catch (e) {}
+$('#ctecho').addEventListener('change', () => cCompute());
+
+// asigna un fanel distinto a cada taladro con tiempos mínimos; si "used" trae números ya usados, prefiere uno libre a menos de "slack" ms
+function cSeq(counts, t0, gh, g1, used = new Set(), slack = 0) {
+  const D = M_ALL(), key = d => d.tipo + d.serie, taken = new Set(), out = []; let prev = null;
+  for (const c of counts) {
+    const row = [];
+    for (let j = 0; j < c; j++) {
+      const need = prev == null ? t0 : prev + (j ? gh : g1);
+      const cand = D.filter(d => d.ms >= need && !taken.has(key(d)));
+      if (!cand.length) return null;
+      const d = cand.find(x => !used.has(key(x)) && x.ms <= need + slack) || cand[0];
+      taken.add(key(d)); row.push(d); prev = d.ms;
+    }
+    out.push(row);
+  }
+  return out;
+}
+const cMS = rows => new Set(rows.flat().filter(d => d.tipo === 'PC').map(d => d.serie));
+const cEnd = rows => Math.max(...rows.flat().map(d => d.ms));
+function cCompute() {
+  const counts = C.rows, n = counts.reduce((a, b) => a + b, 0), key = d => d.tipo + d.serie;
+  const opts = [];
+  for (const gh of [50, 75, 100]) { // empieza en el número igual al salto (50 → MS 2, 75 → MS 3, 100 → MS 4); si no entra, el más bajo que entre
+    let r = cSeq(counts, gh, gh, 100);
+    if (!r) for (const t0 of [25, 50, 75, 100]) { r = cSeq(counts, t0, gh, 100); if (r) break; }
+    if (r) opts.push({ rows: r, gh, g1: 100, rule: `${gh} ms entre taladros · 100 ms entre filas` });
+  }
+  if (!opts.length) { $('#cres').hidden = false; $('#copts').innerHTML = `<tbody><tr><td class="warn">Con ${n} taladros no alcanzan los faneles MS y LP para dejar esos tiempos.</td></tr></tbody>`; $('#ccov').innerHTML = ''; $('#cplan').hidden = true; $('#ctab').innerHTML = ''; C.opts = []; return; }
+  // opciones 4 y 5: 100/100 con los números que no se usan
+  for (let k = 0; k < 2; k++) {
+    const used = new Set(opts.flatMap(o => o.rows.flat().map(key)));
+    let best = null;
+    for (const t0 of [25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 300]) {
+      const r = cSeq(counts, t0, 100, 100, used, 100); if (!r) continue;
+      const fresh = [...cMS(r)].filter(s => !used.has('PC' + s)).length, end = cEnd(r);
+      if (!best || fresh > best.fresh || (fresh === best.fresh && end < best.end)) best = { r, fresh, end };
+    }
+    if (best) opts.push({ rows: best.r, gh: 100, g1: 100, rule: '100 ms entre taladros y entre filas · números que no se usan', extra: true });
+  }
+  C.opts = opts; if (!(C.sel < opts.length)) C.sel = 0;
+  $('#cres').hidden = false; $('#cplan').hidden = false;
+  const F = counts.length;
+  $('#copts').innerHTML = `<thead><tr><th>Opción</th><th>Tiempos</th>${counts.map((c, i) => `<th>F${i + 1} <span class="note">(${c})</span></th>`).join('')}<th class="n">Último (ms)</th></tr></thead><tbody>${
+    opts.map((o, k) => `<tr class="click${k === C.sel ? ' sel' : ''}" data-k="${k}"><td><b>Opción ${k + 1}</b></td><td class="note">${o.rule}</td>${o.rows.map(r => `<td>${r.map(tagD).join(' ')}</td>`).join('')}<td class="n">${cEnd(o.rows).toLocaleString('es-PE')}</td></tr>`).join('')}</tbody>`;
+  $('#copts').querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { C.sel = +tr.dataset.k; cCompute(); });
+  const all = new Set(opts.flatMap(o => [...cMS(o.rows)]));
+  $('#ccov').innerHTML = `<thead><tr><th>Fanel MS</th>${Array.from({ length: 20 }, (_, i) => `<th class="n">${i + 1}</th>`).join('')}</tr></thead><tbody>${
+    opts.map((o, k) => { const s = cMS(o.rows); return `<tr${k === C.sel ? ' class="sel"' : ''}><td><b>Opción ${k + 1}</b></td>${Array.from({ length: 20 }, (_, i) => `<td class="n">${s.has(i + 1) ? '●' : ''}</td>`).join('')}</tr>`; }).join('')}
+    <tr><td>Sin usar</td>${Array.from({ length: 20 }, (_, i) => `<td class="n warn">${all.has(i + 1) ? '' : '○'}</td>`).join('')}</tr></tbody><caption style="caption-side:bottom;text-align:left" class="note">Entre las ${opts.length} opciones se usan ${all.size} de los 20 números MS.</caption>`;
+  const lab = ($('#clab').value || '').trim(), o = opts[C.sel];
+  C.blasts = opts.map((op, k) => mBlast(op.rows, (lab ? lab + ' · ' : '') + `opción ${k + 1}`, `${F} filas · ${n} taladros · ${op.rule}`, $('#cfirst').value));
+  $('#chead').textContent = `Opción ${C.sel + 1}: ${o.rule}`;
+  vPlanCanvas($('#cplan'), C.blasts[C.sel], 1.2, true);
+  let prev = null, ord = 0;
+  $('#ctab').innerHTML = `<thead><tr><th class="n">Orden</th><th>Fila</th><th class="n">Taladro</th><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Desde el anterior (ms)</th></tr></thead><tbody>${
+    o.rows.map((r, i) => r.map((d, j) => { const g = prev == null ? '' : d.ms - prev; prev = d.ms; ord++; return `<tr${j === 0 && i ? ' style="border-top:2px solid var(--ink)"' : ''}><td class="n">${ord}</td><td>${j === 0 ? '<b>F' + (i + 1) + '</b>' : ''}</td><td class="n">${j + 1}</td><td>${tagD(d)}</td><td class="n">${d.ms.toLocaleString('es-PE')}</td><td class="n">${g}</td></tr>`; }).join('')).join('')}</tbody>`;
+}
+async function cPdf() {
+  if (!window.jspdf || !C.opts.length) return;
+  busy(true);
+  try {
+    const W = 842, PH = 595, Mg = 30, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [W, PH] });
+    const lab = ($('#clab').value || '').trim(), counts = C.rows;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
+    doc.text(['OPCIONES DE TIEMPOS EN CAMPO', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 36);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(60);
+    doc.text(`${counts.length} filas: ${counts.map((c, i) => `F${i + 1} = ${c} tal.`).join(', ')} · un número de fanel distinto por taladro`, Mg, 52);
+    const colW = Math.min(110, (W - 2 * Mg - 70 - 60) / counts.length);
+    let x = Mg, y = 76;
+    doc.setFillColor(31, 78, 120); doc.rect(Mg, y - 10, 70 + colW * counts.length + 60, 15, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+    doc.text('Opción', x + 4, y); x += 70; counts.forEach((c, i) => { doc.text(`F${i + 1} (${c})`, x + 4, y); x += colW; }); doc.text('Último (ms)', x + 56, y, { align: 'right' });
+    y += 17;
+    C.opts.forEach((o, k) => {
+      x = Mg; doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(`Opción ${k + 1}`, x + 4, y);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90); doc.text(o.rule, x + 4, y + 10);
+      x += 70; doc.setFontSize(9); doc.setTextColor(17);
+      o.rows.forEach(r => { doc.text(r.map(nameD).join(', '), x + 4, y); x += colW; });
+      doc.text(cEnd(o.rows).toLocaleString('es-PE'), x + 56, y, { align: 'right' });
+      doc.setDrawColor(210); doc.setLineWidth(0.4); doc.line(Mg, y + 15, x + 60, y + 15); y += 26;
+    });
+    const all = new Set(C.opts.flatMap(o => [...cMS(o.rows)])), free = Array.from({ length: 20 }, (_, i) => i + 1).filter(i => !all.has(i));
+    doc.setFontSize(9.5); doc.setTextColor(60);
+    doc.text(`Entre las ${C.opts.length} opciones se usan ${all.size} de los 20 números MS${free.length ? ` (quedan sin usar: ${free.map(i => 'MS ' + i).join(', ')})` : ''}.`, Mg, y + 6);
+    C.blasts.forEach((b, k) => {
+      doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
+      doc.text([`OPCIÓN ${k + 1}`, lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
+      const h = PH - 50 - 24, w2 = Math.min(W - 2 * Mg, h * 1500 / 860), h2 = w2 * 860 / 1500;
+      doc.addImage(vPlanCanvas(document.createElement('canvas'), b, 2, true).toDataURL('image/png'), 'PNG', (W - w2) / 2, 44, w2, h2);
+    });
+    await saveFile(`Tiempos_campo_${(lab || 'voladura').replace(/[^\w-]+/g, '_')}.pdf`, doc.output('arraybuffer'));
+    $('#cdlnote').textContent = $('#dlnote').textContent;
+  } finally { busy(false); }
+}
+$('#cpdf').onclick = cPdf;
+cGridRender(); cCompute();
+window.SV.C = C; window.SV.cCompute = cCompute;
 
 renderDelays(); renderPick(); recompute();
 let tries = 0;
