@@ -245,6 +245,25 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <h2 style="margin-top:24px;font-size:18px">Secciones · <span class="tag pc">MS n</span> periodo corto · <span class="tag pl">LP n</span> periodo largo</h2>
     <div class="secs" id="secs"></div>
   </section>
+  <section class="panel" id="p6" hidden>
+    <h2><b>6</b> Tiempos usados en campo <span class="note" style="font-weight:400">· elige qué taladros se cargaron y qué retardo llevó cada uno</span></h2>
+    <p class="note" style="margin-top:0">Usa la malla cargada en el paso 1 y las filas en el orden del paso 2. En cada taladro elige el fanel que se usó, o "—" si no se cargó. Con eso se dibuja la secuencia en planta (a color y en blanco y negro).</p>
+    <div class="row" style="gap:8px">
+      <button type="button" class="ghost mini" id="mnCopy">Copiar la secuencia de la opción elegida</button>
+      <button type="button" class="ghost mini" id="mnClear">Dejar todo sin cargar</button>
+      <span style="flex:1"></span>
+      <button type="button" id="mnPdf">PDF de los planos</button>
+    </div>
+    <p class="note" id="mnNote"></p>
+    <div id="mnGrid" style="margin-top:8px"></div>
+    <div class="kpis" id="mnKpis" style="margin-top:12px"></div>
+    <h2 style="margin-top:20px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· tiempos usados · punto rojo = inicio de la fila · nF = faneles</span></h2>
+    <div class="scroll" id="mnPlan" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
+    <h2 style="margin-top:20px;font-size:18px">Secuencia en planta en blanco y negro <span class="note" style="font-weight:400">· solo los MS (rojo) y LP (amarillo) en color</span></h2>
+    <div class="scroll" id="mnPlanBW" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
+    <h2 style="margin-top:20px;font-size:18px">Cantidad de faneles</h2>
+    <div class="scroll"><table id="mnCtab"></table></div>
+  </section>
   </div>
   <div id="mVeta" hidden>
   <section class="panel">
@@ -1517,12 +1536,12 @@ function recompute() {
   const ok = S.results.filter(r => !r.fail);
   const recK = (ok.filter(r => r.mic <= c.limit).pop() || ok[0] || {}).k;
   if (!S.userSel || !S.results.find(r => r.k === S.sel && !r.fail)) { S.sel = recK ?? null; S.userSel = false; }
-  if (!S.results.length) { $('#opts').innerHTML = '<div class="empty">Agrega al menos una fila.</div>'; $('#p5').hidden = true; return; }
+  if (!S.results.length) { $('#opts').innerHTML = '<div class="empty">Agrega al menos una fila.</div>'; $('#p5').hidden = true; if (typeof mnRender === 'function') mnRender(); return; }
   $('#opts').innerHTML = `<div class="scroll"><table><thead><tr><th>Opción</th><th>Hasta la fila</th><th class="n">Taladros</th><th class="n">Carga (kg)</th><th class="n">Máx. por retardo (kg)</th><th class="n">Taladros por retardo</th><th class="n">Faneles</th><th></th></tr></thead><tbody>` +
     S.results.map(r => r.fail ? `<tr><td>${r.num}</td><td>${esc(r.rings[0].name)} → ${esc(r.rings[r.k - 1].name)}${$('#ver').value === '4' ? (r.rows && r.rows.some(x => !r.rings.find(q => q.name === x.ring && (q.dir === 'asc' || q.dir === 'desc'))) ? ' <span class="note">(zanja + abanicos, un solo disparo)</span>' : ' <span class="note">(solo la zanja)</span>') : ''}</td><td class="n">${r.n}</td><td colspan="5" class="warn">${$('#ver').value === '4' && ['z', 'zm'].includes($('#zform').value) ? `No alcanzan los ${usable().length} tiempos para la zanja y las radiales en un solo disparo. Usa la forma "La fila del medio abre" o dispara las radiales aparte.` : modeVal() === 'croquis' ? `No alcanzan los retardos (${usable().length} tiempos) para este patrón. Usa PC y PL, baja los tiempos entre filas o divide la voladura.` : `No alcanzan los retardos (${usable().length} tiempos) sin juntar taladros cargados de más de ${$('#heavy').value} kg o más de ${c.maxPer} taladros por retardo. Conviene dividir la voladura.`}</td></tr>` :
       `<tr class="click ${r.k === S.sel ? 'sel' : ''}" data-k="${r.k}" tabindex="0"><td><b>${r.num}</b></td><td>${esc(r.rings[0].name)} → ${esc(r.rings[r.k - 1].name)}${$('#ver').value === '4' ? (r.rows && r.rows.some(x => !r.rings.find(q => q.name === x.ring && (q.dir === 'asc' || q.dir === 'desc'))) ? ' <span class="note">(zanja + abanicos, un solo disparo)</span>' : ' <span class="note">(solo la zanja)</span>') : ''}</td><td class="n">${r.n}</td><td class="n">${Math.round(r.kg).toLocaleString('es-PE')}</td><td class="n"><b class="${r.mic > c.limit ? 'warn' : ''}">${f1(r.mic)}</b></td><td class="n">hasta ${r.maxIn}</td><td class="n">${r.fan}</td><td>${r.k === recK ? '<span class="rec">Recomendada</span>' : ''}</td></tr>`).join('') +
     `</tbody></table></div><p class="note">${ok.some(r => r.mic <= c.limit) ? `Recomendada: la opción que avanza más filas sin pasar de ${c.limit} kg por retardo.` : `Ninguna opción baja de ${c.limit} kg por retardo; se marca la primera, que es la de menor carga.`} Haz clic en una opción para ver su secuencia.${$('#ver').value === '4' ? ' <b>Zanja:</b> no aparecen opciones que corten la zanja porque se dispara completa. Para sacar los abanicos en un segundo disparo, quita las filas de la zanja y deja solo los abanicos.' : ''}</p>`;
-  renderDetail();
+  renderDetail(); if (typeof mnRender === 'function') mnRender();
 }
 ['labor', 'nivel'].forEach(id => $('#' + id).addEventListener('input', e => { e.target.dataset.touched = '1'; }));
 window.SV = { planSvg: l => planSvg(l), planLines: (R, t) => planLines(R, t), planPage: (...a) => planPage(...a), band: () => BAND, S, ringById: id => ringById(id), recompute: () => recompute(), renderPick2: () => renderPick2() };
@@ -3014,6 +3033,114 @@ async function cPdf() {
 $('#cpdf').onclick = cPdf;
 cGridRender(); cCompute();
 window.SV.C = C; window.SV.cCompute = cCompute;
+
+/* ================= CUERPOS: tiempos usados en campo (a mano) ================= */
+const MN = { map: new Map(), filled: false };
+const mnKey = (rid, h) => rid + ':' + h;
+const mnDelays = () => S.delays.filter(d => d.ms > 0);
+function mnSelR() { return S.results.find(r => r.k === S.sel && !r.fail) || null; }
+function mnLat(rid) {
+  const R = mnSelR(), rr = R && R.rings.find(q => q.id === rid);
+  if (rr && rr.dir !== undefined) return rr.dir;
+  const r = ringById(rid);
+  if ($('#ver').value === '4' && r.holes.length && r.holes.every(x => Math.abs(x.inc) >= (+$('#zang').value || 80))) return $('#zside').value;
+  return r.dir || null;
+}
+const mnHoles = (r, lat) => (lat === 'asc' || lat === 'desc') && hasLx(r) ? [...r.holes].sort((a, b) => a.lx - b.lx) : r.holes;
+function mnCopy() {
+  const R = mnSelR(); MN.map.clear();
+  if (R) { const id = new Map(R.rings.map(q => [q.name, q.id])); R.rows.forEach(x => { const rid = id.get(x.ring); if (rid != null) MN.map.set(mnKey(rid, x.h), x.d.tipo + x.d.serie); }); }
+  MN.filled = true;
+}
+function mnLines() {
+  const c = cfg(), D = mnDelays();
+  return S.seq.map(rid => {
+    const r = ringById(rid); if (!r) return null;
+    const lat = mnLat(rid), hs = mnHoles(r, lat);
+    const sel = hs.map(x => { const k = MN.map.get(mnKey(rid, x.h)); return k ? D.find(d => d.tipo + d.serie === k) : null; });
+    const ms = sel.filter(Boolean).map(d => d.ms), first = ms.length ? Math.min(...ms) : null;
+    return { name: r.name, tag: '', lat, holes: hs.map((x, i) => sel[i] ? { h: x.h, on: true, d: sel[i], ceb: cebOf(x, c), first: sel[i].ms === first, x } : { h: x.h, on: false }) };
+  }).filter(Boolean);
+}
+// misma vista en blanco y negro: solo quedan en color los MS (rojo) y LP (amarillo)
+function mnBW(svg) {
+  return svg.replace(/<circle([^>]*?)fill="#c8371e"\/>/g, '<circle$1fill="#fff" stroke="#111" stroke-width="1.6"/>')
+    .replace(/fill="#ffec6e"/g, 'fill="#fff" stroke="#111"').replace(/fill="#fff5a0"/g, 'fill="none"')
+    .replace(/#c8371e/g, '#111').replace(/#784600/g, '#111');
+}
+function mnRender() {
+  const p = $('#p6');
+  if (!S.seq.length) { p.hidden = true; return; }
+  p.hidden = false;
+  if (!MN.filled && mnSelR()) mnCopy();
+  const D = mnDelays(), opt = '<option value="">—</option><optgroup label="Periodo corto (MS)">' + D.filter(d => d.tipo === 'PC').map(d => `<option value="PC${d.serie}">${nameD(d)}</option>`).join('') + '</optgroup><optgroup label="Periodo largo (LP)">' + D.filter(d => d.tipo === 'PL').map(d => `<option value="PL${d.serie}">${nameD(d)}</option>`).join('') + '</optgroup>';
+  $('#mnGrid').innerHTML = S.seq.map(rid => {
+    const r = ringById(rid); if (!r) return '';
+    const hs = mnHoles(r, mnLat(rid));
+    return `<div style="margin:10px 0 4px"><b style="color:#c8371e">${esc(r.name)}</b> <span class="note">${hs.length} taladros</span></div><div class="scroll"><div style="display:flex;gap:4px;min-width:max-content">${
+      hs.map(x => `<label style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--soft)">${x.h}<select data-mk="${mnKey(rid, x.h)}" class="mn-sel" style="font-size:12px;padding:2px;min-width:4.8em">${opt}</select></label>`).join('')}</div></div>`;
+  }).join('');
+  $('#mnGrid').querySelectorAll('select').forEach(sel => { const v = MN.map.get(sel.dataset.mk) || ''; sel.value = v; sel.classList.toggle('on', !!v); sel.onchange = () => { if (sel.value) MN.map.set(sel.dataset.mk, sel.value); else MN.map.delete(sel.dataset.mk); MN.filled = true; mnDraw(); sel.classList.toggle('on', !!sel.value); }; });
+  mnDraw();
+}
+function mnRows(lines) { return lines.flatMap(l => l.holes.filter(h => h.on).map(h => ({ d: h.d, ceb: h.ceb, ring: l.name, h: h.h }))); }
+function mnDraw() {
+  const lines = mnLines(), rows = mnRows(lines);
+  const svg = planSvg(lines);
+  $('#mnPlan').innerHTML = svg; $('#mnPlanBW').innerHTML = mnBW(svg);
+  const C = rows.length ? conteo(rows) : [];
+  const rep = C.filter(v => v.tal > 1);
+  $('#mnKpis').innerHTML = [[rows.length, 'taladros cargados'], [rows.reduce((a, r) => a + r.ceb, 0), 'faneles'], [C.length, 'números distintos'], [rep.length, 'números repetidos']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('#mnNote').innerHTML = !rows.length ? 'Todavía no hay taladros con fanel. Elige los retardos, o copia la secuencia de la opción elegida y cámbiala.' : rep.length ? `<span class="warn">Números que salen en más de un taladro: ${rep.map(v => `${nameD(v.d)} (${v.tal})`).join(', ')}.</span>` : 'Cada taladro cargado lleva su propio número.';
+  $('#mnCtab').innerHTML = `<thead><tr><th>Fanel</th><th class="n">Tiempo (ms)</th><th class="n">Taladros</th><th class="n">Faneles (cebos)</th></tr></thead><tbody>${C.map(v => `<tr><td>${tagD(v.d)}</td><td class="n">${v.d.ms.toLocaleString('es-PE')}</td><td class="n">${v.tal}</td><td class="n">${v.fan}</td></tr>`).join('')}</tbody>`;
+  MN.lines = lines; MN.svg = svg;
+}
+$('#mnCopy').onclick = () => { mnCopy(); mnRender(); };
+$('#mnClear').onclick = () => { MN.map.clear(); MN.filled = true; mnRender(); };
+async function mnPng(svg, sc) {
+  const vb = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), w = +vb[1], h = +vb[2];
+  const s2 = svg.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" height="${h}" `);
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s2);
+  await img.decode();
+  const cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  return { url: cv.toDataURL('image/png'), w, h };
+}
+async function mnPdf() {
+  if (!window.jspdf || !MN.lines) return;
+  busy(true);
+  try {
+    const W = 842, PH = 595, M = 30, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [W, PH] });
+    const T = [($('#labor').value || '').trim(), ($('#nivel').value || '').trim()].filter(Boolean).join(' - ').toUpperCase();
+    const rows = mnRows(MN.lines), C = rows.length ? conteo(rows) : [];
+    const page = async (title, svg, first) => {
+      if (!first) doc.addPage([W, PH], 'landscape');
+      doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text([title, T].filter(Boolean).join(' - '), M, 34);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(70);
+      doc.text(`Tiempos usados en campo · ${MN.lines.map(l => l.name).join(', ')} · ${rows.length} taladros cargados · ${rows.reduce((a, r) => a + r.ceb, 0)} faneles`, M, 50);
+      const im = await mnPng(svg, 3), maxW = W - 2 * M, maxH = PH - 70 - 24, s = Math.min(maxW / im.w, maxH / im.h);
+      doc.addImage(im.url, 'PNG', (W - im.w * s) / 2, 62, im.w * s, im.h * s);
+    };
+    planPage(doc, MN.lines, PH, ['SECUENCIA EN PLANTA - TIEMPOS USADOS', T].filter(Boolean).join(' - '), `${MN.lines.map(l => l.name).join(', ')} · ${rows.length} taladros cargados · ${rows.reduce((a, r) => a + r.ceb, 0)} faneles · punto rojo = inicio de la fila · nF = faneles`);
+    await page('SECUENCIA EN PLANTA (BLANCO Y NEGRO)', mnBW(MN.svg), false);
+    // cantidad de faneles
+    doc.addPage([W, PH], 'landscape'); doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(['CANTIDAD DE FANELES', T].filter(Boolean).join(' - '), M, 34);
+    const per = Math.ceil(C.length / 4) || 1, cw = 190; doc.setFontSize(9);
+    C.forEach((v, i) => {
+      const cx = M + Math.floor(i / per) * cw, cy = 64 + (i % per) * 14;
+      doc.setFont('helvetica', 'bold');
+      if (v.d.tipo === 'PL') { doc.setFillColor(255, 212, 0); doc.rect(cx, cy - 9, 40, 12, 'F'); doc.setTextColor(17); } else doc.setTextColor(212, 0, 0);
+      doc.text(nameD(v.d), cx + 3, cy); doc.setTextColor(17); doc.text(`${v.fan} Und.`, cx + 82, cy, { align: 'right' });
+    });
+    const pc = C.filter(v => v.d.tipo === 'PC').reduce((a, v) => a + v.fan, 0), pl = C.filter(v => v.d.tipo === 'PL').reduce((a, v) => a + v.fan, 0);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(`Total: MS ${pc} Und. + LP ${pl} Und. = ${pc + pl} Und.`, M, 64 + per * 14 + 14);
+    await saveFile(`Tiempos_usados_${(MN.lines[0] ? MN.lines[0].name : 'planta').replace(/\s/g, '')}_${stamp()}.pdf`, doc.output('arraybuffer'));
+    $('#mnNote').insertAdjacentHTML('beforeend', ' ' + esc($('#dlnote').textContent));
+  } finally { busy(false); }
+}
+$('#mnPdf').onclick = mnPdf;
+window.SV.MN = MN; window.SV.mnRender = () => mnRender();
+mnRender();
 
 renderDelays(); renderPick(); recompute();
 let tries = 0;
