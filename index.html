@@ -393,12 +393,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
   <section class="panel" id="cres" hidden>
     <h2><b>2</b> Opciones de tiempos</h2>
     <div class="scroll"><table id="copts"></table></div>
-    <p class="note" style="margin:4px 0 0">Opciones 1 a 3: los tres tiempos entre taladros, con 100 ms entre filas; empiezan en el número que deja los saltos más parejos. Opciones 4 y 5: 100 ms entre taladros y entre filas, usando los números que las otras opciones no usan, para gastar todo el stock del polvorín.</p>
+    <p class="note" style="margin:4px 0 0">Opciones 1 a 3: los tres tiempos entre taladros, con 100 ms entre filas; empiezan en el número que deja los saltos más parejos. Opciones 4 y 5: 100 ms entre taladros y entre filas; opciones 6 y 7: 100 ms entre taladros y 75 ms entre filas. Estas cuatro usan los números que las otras opciones no usan, para gastar todo el stock del polvorín.</p>
     <h2 style="margin-top:18px;font-size:18px">Números MS que usa cada opción</h2>
     <div class="scroll"><table id="ccov" class="mcov"></table></div>
     <div class="row" style="justify-content:space-between;margin-top:18px">
       <div id="chead" style="font-weight:700;font-size:18px"></div>
-      <button id="cpdf">PDF con las 5 opciones</button>
+      <button id="cpdf">PDF con todas las opciones</button>
     </div>
     <p class="note" id="cdlnote"></p>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="cplan" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
@@ -2853,16 +2853,17 @@ function cCompute() {
     if (r) opts.push({ rows: r, gh, g1: 100, rule: `${gh} ms entre taladros · 100 ms entre filas` });
   }
   if (!opts.length) { $('#cres').hidden = false; $('#copts').innerHTML = `<tbody><tr><td class="warn">Con ${n} taladros no alcanzan los faneles que marcaste para dejar esos tiempos. Agrega números o LP.</td></tr></tbody>`; $('#ccov').innerHTML = ''; $('#cplan').hidden = true; $('#ctab').innerHTML = ''; C.opts = []; cRenderDel(); return; }
-  // opciones 4 y 5: 100/100 con los números que no se usan
-  for (let k = 0; k < 2; k++) {
+  // opciones 4 y 5: 100 ms entre taladros y entre filas; 6 y 7: 100 ms entre taladros y 75 ms entre filas. Todas con los números que no se usan
+  for (const [g1x, nk] of [[100, 2], [75, 2]]) for (let k = 0; k < nk; k++) {
     const used = new Set(opts.flatMap(o => o.rows.flat().map(key)));
     let best = null;
     for (const t0 of [25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 300]) {
-      const r = cSeq(counts, t0, 100, 100, used, 100); if (!r) continue;
+      const r = cSeq(counts, t0, 100, g1x, used, 100); if (!r) continue;
+      const sig = r.flat().map(key).join(','); if (opts.some(o => o.rows.flat().map(key).join(',') === sig)) continue; // no repetir una opción
       const fresh = [...cMS(r)].filter(s => !used.has('PC' + s)).length, end = cEnd(r);
       if (!best || fresh > best.fresh || (fresh === best.fresh && end < best.end)) best = { r, fresh, end };
     }
-    if (best) opts.push({ rows: best.r, gh: 100, g1: 100, rule: '100 ms entre taladros y entre filas · números que no se usan', extra: true });
+    if (best) opts.push({ rows: best.r, gh: 100, g1: g1x, rule: (g1x === 100 ? '100 ms entre taladros y entre filas' : '100 ms entre taladros · 75 ms entre filas') + ' · números que no se usan', extra: true });
   }
   C.opts = opts; if (!(C.sel < opts.length)) C.sel = 0;
   cRenderDel();
