@@ -1860,7 +1860,10 @@ $('#tpl').onclick = async () => {
 
 /* ---------- secuencia en planta (como el croquis de campo) ---------- */
 
+// vista en planta parada detrás de la voladura: se espeja de izquierda a derecha (la salida de la zanja queda a la derecha)
+const planMirror = lines => lines.map(l => ({ ...l, holes: [...l.holes].reverse(), lat: l.lat === 'asc' ? 'desc' : l.lat === 'desc' ? 'asc' : l.lat }));
 function planSvg(lines) {
+  lines = planMirror(lines);
   const maxN = Math.max(...lines.map(l => l.holes.length)), dx = 34, L = 70, W = L * 2 + (maxN - 1) * dx + 40, dy = 64, top = 64, ZG = 44; let H = top + lines.length * dy + 10;
   const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:none;font-family:Helvetica,Arial,sans-serif">`;
@@ -1904,6 +1907,7 @@ function planLines(R, tag) {
   });
 }
 function planPage(doc, lines, PH, title, sub) {
+  lines = planMirror(lines);
   const W = 842, M = 30, L = 92, Rx = W - 70;
   doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(title, M, 36);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(70); doc.text(sub, M, 52);
