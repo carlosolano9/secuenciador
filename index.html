@@ -1884,7 +1884,7 @@ function planSvg(lines) {
       s += `<line x1="${ax}" y1="${y}" x2="${ax + sg * 22}" y2="${y}" stroke="#c8371e" stroke-width="2"/><path d="M${ax + sg * 30} ${y} l${-sg * 8} -5 v10z" fill="#c8371e"/><text x="${ax + sg * 15}" y="${y - 6}" font-size="8" font-weight="700" fill="#c8371e" text-anchor="middle">cara libre</text>`; }
     ln.holes.forEach((x, i) => {
       const hx = x0 + i * dx;
-      s += `<text x="${hx}" y="${y + 31}" font-size="7.5" fill="#999" text-anchor="middle">${x.h}</text>`;
+      s += `<text x="${hx}" y="${y + 16}" font-size="7.5" fill="#999" text-anchor="middle">${x.h}</text>`;
       if (!x.on) { s += `<circle cx="${hx}" cy="${y}" r="3.2" fill="none" stroke="#aaa"/>`; return; }
       const lab = x.d.tipo === 'EL' ? String(x.d.ms) : (x.d.tipo === 'PC' ? 'MS ' : 'LP ') + x.d.serie;
       s += `<circle cx="${hx}" cy="${y}" r="3.6" fill="${x.first ? '#c8371e' : '#222'}"/>`;
@@ -1939,7 +1939,7 @@ function planPage(doc, lines, PH, title, sub) {
       doc.setTextColor(200, 55, 30); doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); doc.text('cara libre', ax + s * 14, y - 5, { align: 'center' }); }
     ln.holes.forEach((x, i) => {
       const hx = x0 + i * dx;
-      if (!x.on) { doc.setDrawColor(170); doc.setLineWidth(0.7); doc.circle(hx, y, 2.6, 'S'); doc.setTextColor(160); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 24, { align: 'center' }); return; }
+      if (!x.on) { doc.setDrawColor(170); doc.setLineWidth(0.7); doc.circle(hx, y, 2.6, 'S'); doc.setTextColor(160); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 12, { align: 'center' }); return; }
       if (x.first) { doc.setFillColor(200, 55, 30); } else { doc.setFillColor(40); }
       doc.circle(hx, y, 2.8, 'F');
       const lab = x.d.tipo === 'EL' ? String(x.d.ms) : (x.d.tipo === 'PC' ? 'MS ' : 'LP ') + x.d.serie;
@@ -1947,7 +1947,7 @@ function planPage(doc, lines, PH, title, sub) {
       if (x.d.tipo === 'PL') { const w = doc.getTextWidth(lab) + 4; doc.setFillColor(255, 214, 0); doc.rect(hx - w / 2, y - 13, w, 8.5, 'F'); doc.setTextColor(17); }
       else if (x.d.tipo === 'EL') doc.setTextColor(31, 95, 191); else doc.setTextColor(200, 30, 30);
       doc.text(lab, hx, y - 6.5, { align: 'center' });
-      doc.setTextColor(140); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 24, { align: 'center' });
+      doc.setTextColor(140); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 12, { align: 'center' });
     });
   });
   // leyenda
