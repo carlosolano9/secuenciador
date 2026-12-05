@@ -96,6 +96,10 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .vdel .brk{flex-basis:100%;height:0}
 #mgrid select{min-width:9.5em;font-size:14px;padding:4px 6px}#mgrid select.on{border-color:var(--ink);font-weight:700}#mgrid td{padding:3px 6px}
 .mcov td,.mcov th{padding:3px 6px;min-width:22px}.mcov td.n{text-align:center}
+.vsub{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.stab{border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);min-height:44px;padding:6px 16px;font-weight:700;font-size:15px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.stab span{font-weight:400;font-size:12px;color:var(--soft)}
+.stab.on{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
 </style>
 </head>
 <body>
@@ -105,9 +109,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 
   <div class="modes" role="tablist" aria-label="Tipo de labor">
     <button type="button" class="mtab on" data-m="cuerpo" aria-selected="true">Cuerpos <span>abanicos, zanjas</span></button>
-    <button type="button" class="mtab" data-m="veta" aria-selected="false">Vetas <span>taladros paralelos por sección</span></button>
-    <button type="button" class="mtab" data-m="mon" aria-selected="false">Monitoreo <span>vibración y tiempos usados</span></button>
-    <button type="button" class="mtab" data-m="campo" aria-selected="false">Campo <span>sin diseño: taladros por fila</span></button>
+    <button type="button" class="mtab" data-m="veta" aria-selected="false">Vetas <span>diseño, monitoreo y campo</span></button>
+  </div>
+  <div class="vsub" id="vsub" role="tablist" aria-label="Vetas" hidden>
+    <button type="button" class="stab" data-s="veta">Diseño <span>secuencia desde el PDF de AEGIS</span></button>
+    <button type="button" class="stab" data-s="mon">Monitoreo de vibración y tiempos usados</button>
+    <button type="button" class="stab" data-s="campo">Campo <span>hacer secuenciamiento sin diseño</span></button>
   </div>
   <div id="mCuerpo">
   <section class="panel" id="p1">
@@ -1952,11 +1959,19 @@ $('#pdf').onclick = async () => {
 /* ================= VETAS (taladros paralelos por sección) ================= */
 const V = { delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d })), name: '', secs: [], named: true, first: 1, last: 1, blasts: [], sel: 0, labor: '', nivel: '' };
 function setMode(m) {
-  document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $('#mCuerpo').hidden = m !== 'cuerpo'; $('#mVeta').hidden = m !== 'veta'; [['mMon', 'mon'], ['mCampo', 'campo']].forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.hidden = m !== k; });
+  const main = m === 'cuerpo' ? 'cuerpo' : 'veta';
+  document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === main; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  if (main === 'veta' && m === 'veta' && setMode.sub && setMode.sub !== 'veta' && setMode.fromMain) m = setMode.sub; // volver a la última pestaña de Vetas
+  setMode.fromMain = false;
+  const vs = document.getElementById('vsub'); if (vs) vs.hidden = main !== 'veta';
+  document.querySelectorAll('.stab').forEach(b => { const on = b.dataset.s === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('#mCuerpo').hidden = m !== 'cuerpo'; $('#mVeta').hidden = m !== 'veta';
+  [['mMon', 'mon'], ['mCampo', 'campo']].forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.hidden = m !== k; });
+  if (main === 'veta') setMode.sub = m;
   try { localStorage.setItem('sv-mode', m); } catch (e) {}
 }
-document.querySelectorAll('.mtab').forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.querySelectorAll('.mtab').forEach(b => b.onclick = () => { setMode.fromMain = true; setMode(b.dataset.m); });
+document.querySelectorAll('.stab').forEach(b => b.onclick = () => setMode(b.dataset.s));
 try { const sm = localStorage.getItem('sv-mode'); if (['veta', 'mon', 'campo'].includes(sm)) setMode(sm); } catch (e) {}
 
 const vdrop = $('#vdrop'), vfin = $('#vfile');
