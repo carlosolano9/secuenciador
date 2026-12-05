@@ -240,7 +240,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="scroll" style="margin-top:16px"><table id="stab"></table></div>
     <h2 style="margin-top:24px;font-size:18px">Conteo de faneles por serie</h2>
     <div class="scroll"><table id="ctab"></table></div>
-    <h2 style="margin-top:24px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· arriba la cara libre · punto rojo = inicio de la fila · nF = faneles</span></h2>
+    <h2 style="margin-top:24px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· arriba la cara libre · punto rojo = inicio de la fila</span></h2>
     <div class="scroll" id="plan" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
     <h2 style="margin-top:24px;font-size:18px">Secciones · <span class="tag pc">MS n</span> periodo corto · <span class="tag pl">LP n</span> periodo largo</h2>
     <div class="secs" id="secs"></div>
@@ -257,7 +257,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <p class="note" id="mnNote"></p>
     <div id="mnGrid" style="margin-top:8px"></div>
     <div class="kpis" id="mnKpis" style="margin-top:12px"></div>
-    <h2 style="margin-top:20px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· tiempos usados · punto rojo = inicio de la fila · nF = faneles</span></h2>
+    <h2 style="margin-top:20px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· tiempos usados · punto rojo = inicio de la fila</span></h2>
     <div class="scroll" id="mnPlan" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
     <h2 style="margin-top:20px;font-size:18px">Secuencia en planta en blanco y negro <span class="note" style="font-weight:400">· solo los MS (rojo) y LP (amarillo) en color</span></h2>
     <div class="scroll" id="mnPlanBW" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
@@ -1879,7 +1879,7 @@ function planSvg(lines) {
     if (ln.tag && prev !== null && ln.tag !== prev) s += `<line x1="6" x2="${W - 6}" y1="${y - dy / 2 + 2}" y2="${y - dy / 2 + 2}" stroke="#aaa" stroke-dasharray="4 4"/>`;
     prev = ln.tag;
     s += `<rect x="${x0 - dx / 2}" y="${y + 6}" width="${n * dx}" height="13" fill="#fff5a0"/>`;
-    s += `<text x="8" y="${y + 4}" font-size="13" font-weight="700" fill="#c8371e">${e(ln.name)}</text><text x="${W - 8}" y="${y + 4}" font-size="13" font-weight="700" fill="#c8371e" text-anchor="end">${e(ln.name)}</text>`;
+    s += `<text x="8" y="${y + 4}" font-size="13" font-weight="700" fill="#111">${e(ln.name)}</text><text x="${W - 8}" y="${y + 4}" font-size="13" font-weight="700" fill="#111" text-anchor="end">${e(ln.name)}</text>`;
     if (ln.tag) s += `<text x="8" y="${y + 18}" font-size="9" fill="#666">${e(ln.tag)}</text>`;
     if (ln.lat === 'asc' || ln.lat === 'desc') { const L0 = ln.lat === 'asc', ax = L0 ? x0 - dx / 2 - 8 : x0 + (n - 1) * dx + dx / 2 + 8, sg = L0 ? -1 : 1;
       s += `<line x1="${ax}" y1="${y}" x2="${ax + sg * 22}" y2="${y}" stroke="#c8371e" stroke-width="2"/><path d="M${ax + sg * 30} ${y} l${-sg * 8} -5 v10z" fill="#c8371e"/><text x="${ax + sg * 15}" y="${y - 6}" font-size="8" font-weight="700" fill="#c8371e" text-anchor="middle">cara libre</text>`; }
@@ -1891,7 +1891,6 @@ function planSvg(lines) {
       s += `<circle cx="${hx}" cy="${y}" r="3.6" fill="${x.first ? '#c8371e' : '#222'}"/>`;
       if (x.d.tipo === 'PL') s += `<rect x="${hx - 15}" y="${y - 17}" width="30" height="11" fill="#ffd600"/>`;
       s += `<text x="${hx}" y="${y - 8}" font-size="9" font-weight="700" text-anchor="middle" fill="${x.d.tipo === 'PL' ? '#111' : x.d.tipo === 'EL' ? '#1f5fbf' : '#c81e1e'}">${lab}</text>`;
-      s += `<text x="${hx}" y="${y + 16}" font-size="9" font-weight="700" text-anchor="middle" fill="#784600">${x.ceb}F</text>`;
     });
   });
   return s + '</svg>';
@@ -1934,7 +1933,7 @@ function planPage(doc, lines, PH, title, sub) {
     if (ln.tag && ln.tag !== prevTag && li > 0) { doc.setDrawColor(150); doc.setLineWidth(0.5); doc.setLineDashPattern([3, 3], 0); doc.line(M, y - dy / 2 + 4, W - M, y - dy / 2 + 4); doc.setLineDashPattern([], 0); }
     prevTag = ln.tag;
     doc.setFillColor(255, 245, 160); doc.rect(x0 - dx / 2, y + 5, (n - 1) * dx + dx, 11, 'F');
-    doc.setTextColor(200, 55, 30); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+    doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
     doc.text(ln.name, M, y + 4); doc.text(ln.name, W - M, y + 4, { align: 'right' });
     if (ln.tag) { doc.setFontSize(7.5); doc.setTextColor(90); doc.setFont('helvetica', 'normal'); doc.text(ln.tag, M, y + 15); }
     if (ln.lat === 'asc' || ln.lat === 'desc') { const L0 = ln.lat === 'asc', ax = L0 ? x0 - dx / 2 - 8 : x0 + (n - 1) * dx + dx / 2 + 8, s = L0 ? -1 : 1;
@@ -1950,7 +1949,6 @@ function planPage(doc, lines, PH, title, sub) {
       if (x.d.tipo === 'PL') { const w = doc.getTextWidth(lab) + 4; doc.setFillColor(255, 214, 0); doc.rect(hx - w / 2, y - 13, w, 8.5, 'F'); doc.setTextColor(17); }
       else if (x.d.tipo === 'EL') doc.setTextColor(31, 95, 191); else doc.setTextColor(200, 30, 30);
       doc.text(lab, hx, y - 6.5, { align: 'center' });
-      doc.setTextColor(120, 70, 0); doc.setFontSize(7); doc.text(x.ceb + 'F', hx, y + 13.5, { align: 'center' });
       doc.setTextColor(140); doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.text(String(x.h), hx, y + 24, { align: 'center' });
     });
   });
@@ -1964,7 +1962,7 @@ function planPage(doc, lines, PH, title, sub) {
   if (anyF) { put('MS n = periodo corto (PC)', [200, 30, 30]);
   doc.setFillColor(255, 214, 0); doc.rect(x - 2, yl - 8, 30, 10, 'F'); put('LP n'); x -= 10; put('= periodo largo (PL)'); }
   if (anyEL) put('azul = ms del detonador electrónico', [31, 95, 191]);
-  put('nF = cebos del taladro'); put('gris = n.° de taladro');
+  put('gris = n.° de taladro');
 }
 $('#pdf').onclick = async () => {
   const R = S.results.find(r => r.k === S.sel && !r.fail); if (!R || !window.jspdf) return;
@@ -3127,7 +3125,7 @@ async function mnPdf() {
       const im = await mnPng(svg, 3), maxW = W - 2 * M, maxH = PH - 70 - 24, s = Math.min(maxW / im.w, maxH / im.h);
       doc.addImage(im.url, 'PNG', (W - im.w * s) / 2, 62, im.w * s, im.h * s);
     };
-    planPage(doc, MN.lines, PH, ['SECUENCIA EN PLANTA - TIEMPOS USADOS', T].filter(Boolean).join(' - '), `${MN.lines.map(l => l.name).join(', ')} · ${rows.length} taladros cargados · ${rows.reduce((a, r) => a + r.ceb, 0)} faneles · punto rojo = inicio de la fila · nF = faneles`);
+    planPage(doc, MN.lines, PH, ['SECUENCIA EN PLANTA - TIEMPOS USADOS', T].filter(Boolean).join(' - '), `${MN.lines.map(l => l.name).join(', ')} · ${rows.length} taladros cargados · punto rojo = inicio de la fila`);
     await page('SECUENCIA EN PLANTA (BLANCO Y NEGRO)', mnBW(MN.svg), false);
     // cantidad de faneles
     doc.addPage([W, PH], 'landscape'); doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(['CANTIDAD DE FANELES', T].filter(Boolean).join(' - '), M, 34);
