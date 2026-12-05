@@ -2202,10 +2202,9 @@ function vPlanCanvas(cv, b, sc, gaps) {
   ctx.fillText(b.sub || `${n} secciones · ${b.n} taladros, cada uno con su propio fanel · de ${nameD(b.rows[0].d)} (${b.rows[0].d.ms} ms) a ${nameD(b.rows[b.n - 1].d)} (${b.dur.toLocaleString('es-PE')} ms)`, 30, 78);
   // veta
   ctx.fillStyle = '#f4efe4'; ctx.fillRect(x0 - 30, yT, x1 - x0 + 40, yB - yT);
-  ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.moveTo(x0 - 30, yB); ctx.lineTo(x1 + 10, yB); ctx.stroke();
+  ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.moveTo(x0 - 30, yB); ctx.lineTo(x1 + 10, yB); ctx.stroke();
   font('bold', 17); ctx.fillStyle = '#6b5a3a'; ctx.textAlign = 'right'; const tAb = !!b.techoAbajo, yTe = tAb ? yB : yT;
   ctx.fillText(tAb ? 'CAJA PISO' : 'CAJA TECHO', x1 + 6, yT + 24); ctx.fillText(tAb ? 'CAJA TECHO' : 'CAJA PISO', x1 + 6, yB - 12);
-  ctx.strokeStyle = '#6b5a3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0 - 30, yTe); ctx.lineTo(x1 + 10, yTe); ctx.stroke();
   // cara libre
   ctx.save(); ctx.beginPath(); ctx.rect(40, yT, 110, yB - yT); ctx.clip();
   ctx.fillStyle = '#fde3dc'; ctx.fillRect(40, yT, 110, yB - yT);
