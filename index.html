@@ -2788,33 +2788,65 @@ async function mPdf() {
       { const hh = PH - 50 - 30, ww = Math.min(iw, hh * 1500 / 860), hh2 = ww * 860 / 1500; doc.addImage(vPlanCanvas(document.createElement('canvas'), M.b1, 2, 'nums').toDataURL('image/jpeg', 0.92), 'JPEG', (W - ww) / 2, 46, ww, hh2); }
     } else plan(M.b1, ['TIEMPOS USADOS EN PLANTA', lab.toUpperCase()].filter(Boolean).join(' - '));
     if (M.rank) { // evaluación de distribuciones y secuencias con todos los números
-      doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
-      doc.text(['DISTRIBUCIONES RECOMENDADAS SEGÚN LA VIBRACIÓN', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(60);
-      let yy = 52; doc.splitTextToSize((M.rank.dur ? `Cada onda (un taladro) dura unos ${Math.round(M.rank.dur)} ms: con margen para la dispersión del fanel, conviene dejar al menos ${M.rank.need} ms entre taladros y entre filas. ` : '') + (M.rank.ev || ''), W - 2 * Mg).forEach(l => { doc.text(l, Mg, yy); yy += 12; });
-      yy += 6;
+      const RGB = { ok: [23, 128, 58], mid: [176, 120, 0], bad: [200, 55, 30] }, TW = W - 2 * Mg;
+      const title = t => { doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17); doc.text([t, lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34); };
+      // ---- página: evaluación ----
+      doc.addPage([W, PH], 'landscape'); title('DISTRIBUCIONES RECOMENDADAS SEGÚN LA VIBRACIÓN');
+      let yy = 58;
+      // recuadro con lo medido
+      const ev = M.evBy ? Object.keys(M.evBy).map(Number).sort((a, b) => a - b) : [];
+      const boxH = 34 + (ev.length ? 14 + ev.length * 13 : 0);
+      doc.setFillColor(242, 245, 249); doc.setDrawColor(200, 210, 222); doc.setLineWidth(0.6); doc.rect(Mg, yy - 12, TW, boxH, 'FD');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(17); doc.text('Lo que mostró el monitoreo', Mg + 10, yy + 2);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(40);
+      doc.text(M.rank.dur ? `Cada onda (un taladro) dura unos ${Math.round(M.rank.dur)} ms. Para que salgan separadas y quede margen para la dispersión del fanel, conviene dejar al menos ${M.rank.need} ms entre taladros y entre filas.` : 'Sin el archivo del sismógrafo: las distribuciones se ordenan solo por separación.', Mg + 10, yy + 16);
+      if (ev.length) {
+        let ty = yy + 32; doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(60);
+        doc.text('Separación usada entre taladros', Mg + 20, ty); doc.text('Filas', Mg + 200, ty, { align: 'right' }); doc.text('VPP promedio (mm/s)', Mg + 320, ty, { align: 'right' });
+        doc.setFont('helvetica', 'normal'); doc.setTextColor(17); doc.setFontSize(9);
+        ev.forEach((g, q) => { const a = M.evBy[g], av = a.reduce((p, x) => p + x, 0) / a.length; ty += 13; doc.text(g + ' ms', Mg + 20, ty); doc.text(String(a.length), Mg + 200, ty, { align: 'right' }); doc.text(f1(av), Mg + 320, ty, { align: 'right' }); });
+      }
+      yy += boxH + 12;
+      // tabla de evaluación
+      const cw = [26, 210, 130, TW - 26 - 210 - 130 - 70, 70];
+      doc.setFillColor(31, 78, 120); doc.rect(Mg, yy - 11, TW, 17, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+      ['#', 'Distribución', 'Evaluación', 'Por qué', 'Secuencias'].forEach((t, q) => { const x0 = Mg + cw.slice(0, q).reduce((a, b) => a + b, 0); doc.text(t, q === 4 ? x0 + cw[q] - 6 : x0 + 6, yy, { align: q === 4 ? 'right' : 'left' }); });
+      yy += 16;
       M.rank.list.forEach((o, k) => {
-        const rgb = { ok: [23, 128, 58], mid: [176, 120, 0], bad: [200, 55, 30] }[o.st];
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(17); doc.text(`${k + 1}. ${o.gh} ms entre taladros · ${o.g1} ms entre filas`, Mg, yy);
-        doc.setTextColor(...rgb); doc.text(ST_TXT[o.st] + (o.best ? ' · la mejor' : ''), Mg + 290, yy);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(70);
-        const ls = doc.splitTextToSize(o.why, W - 2 * Mg - 20); ls.forEach((l, q) => doc.text(l, Mg + 14, yy + 12 + q * 10)); yy += 18 + ls.length * 10;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+        const why = doc.splitTextToSize(o.why, cw[3] - 12), h = Math.max(30, why.length * 10.5 + 10);
+        if (o.best) { doc.setFillColor(232, 245, 236); doc.rect(Mg, yy - 11, TW, h, 'F'); }
+        let x0 = Mg; doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(String(k + 1), x0 + 8, yy + 1); x0 += cw[0];
+        doc.text(`${o.gh} ms entre taladros`, x0 + 6, yy + 1); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(70); doc.text(`${o.g1} ms entre filas`, x0 + 6, yy + 12); x0 += cw[1];
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...RGB[o.st]); doc.text(ST_TXT[o.st], x0 + 6, yy + 1); if (o.best) { doc.setFontSize(8.5); doc.text('la mejor', x0 + 6, yy + 12); } x0 += cw[2];
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(50); why.forEach((l, q) => doc.text(l, x0 + 6, yy + 1 + q * 10.5)); x0 += cw[3];
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(17); doc.text(o.gi ? String(M.dOpts.filter(x => x.id.startsWith(o.gi + '.')).length) : '—', x0 + cw[4] - 6, yy + 1, { align: 'right' });
+        doc.setDrawColor(210); doc.setLineWidth(0.5); doc.line(Mg, yy + h - 11, Mg + TW, yy + h - 11); yy += h;
       });
-      // tabla de secuencias
-      const counts = M.rows.map(r => r.length), colW = Math.min(100, (W - 2 * Mg - 60 - 60) / counts.length);
-      const headS = () => { let xx = Mg; doc.setFillColor(31, 78, 120); doc.rect(Mg, yy - 10, 60 + colW * counts.length + 60, 15, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.text('Secuencia', xx + 4, yy); xx += 60; counts.forEach((c, i) => { doc.text(`F${i + 1} (${c})`, xx + 4, yy); xx += colW; }); doc.text('Último (ms)', xx + 56, yy, { align: 'right' }); yy += 16; };
-      yy += 10; if (yy > PH - 80) { doc.addPage([W, PH], 'landscape'); yy = 40; } headS();
-      M.dOpts.forEach((o, k) => {
-        const hh = Math.max(o.extra ? 26 : 16, Math.max(...o.rows.map(r => r.length)) * 10 + 4) + (k === 0 || M.dOpts[k - 1].gh !== o.gh || M.dOpts[k - 1].g1 !== o.g1 ? 16 : 0);
-        if (yy + hh > PH - 24) { doc.addPage([W, PH], 'landscape'); yy = 40; headS(); }
-        if (k === 0 || M.dOpts[k - 1].gh !== o.gh || M.dOpts[k - 1].g1 !== o.g1) { doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text(`${ST_TXT[o.st]} · ${o.gh} ms entre taladros · ${o.g1} ms entre filas`, Mg, yy + 2); yy += 16; }
-        let xx = Mg; doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(o.id, xx + 4, yy);
-        if (o.extra) { doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(90); doc.text('números que sobran', xx + 4, yy + 9); }
-        xx += 60; doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(17);
-        o.rows.forEach(r => { r.forEach((d, q) => doc.text(nameD(d), xx + 4, yy + q * 10)); xx += colW; });
-        doc.text(o.end.toLocaleString('es-PE'), xx + 56, yy, { align: 'right' });
-        const h0 = Math.max(o.extra ? 26 : 16, Math.max(...o.rows.map(r => r.length)) * 10 + 4);
-        doc.setDrawColor(210); doc.setLineWidth(0.4); doc.line(Mg, yy + h0 - 8, xx + 60, yy + h0 - 8); yy += h0 + 2;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90);
+      doc.text('Las distribuciones "No recomendada" no llevan secuencias. Las secuencias de cada distribución están en la página siguiente.', Mg, Math.min(yy + 8, PH - 16));
+      // ---- página(s): secuencias, sin partir una distribución entre páginas ----
+      const counts = M.rows.map(r => r.length), idW = 122, endW = 62, colW = (TW - idW - endW) / counts.length, rowH = 17, grpH = 20;
+      const headS = () => { let xx = Mg; doc.setFillColor(31, 78, 120); doc.rect(Mg, yy - 11, TW, 17, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('Secuencia', xx + 6, yy); xx += idW; counts.forEach((c, i) => { doc.text(`F${i + 1} (${c} tal.)`, xx + 6, yy); xx += colW; }); doc.text('Último (ms)', Mg + TW - 6, yy, { align: 'right' }); yy += 17; };
+      const newPage = cont => { doc.addPage([W, PH], 'landscape'); title('SECUENCIAS CON TODOS LOS NÚMEROS' + (cont ? ' (continuación)' : '')); yy = 52; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(70); doc.text('Un número de fanel distinto por taladro. La primera de cada distribución es la de siempre; las demás usan los números que sobran.', Mg, yy); yy += 20; headS(); };
+      newPage(false);
+      const groups = []; M.dOpts.forEach(o => { const g = groups[groups.length - 1]; if (g && g.gh === o.gh && g.g1 === o.g1) g.items.push(o); else groups.push({ gh: o.gh, g1: o.g1, st: o.st, items: [o] }); });
+      groups.forEach(g => {
+        const need = grpH + g.items.length * rowH + 4;
+        if (yy + need > PH - 20) newPage(true);
+        doc.setFillColor(238, 238, 238); doc.rect(Mg, yy - 11, TW, grpH - 3, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...RGB[g.st]); doc.text(ST_TXT[g.st], Mg + 6, yy + 1);
+        doc.setTextColor(17); doc.text(`${g.gh} ms entre taladros · ${g.g1} ms entre filas`, Mg + 6 + doc.getTextWidth(ST_TXT[g.st]) + 10, yy + 1);
+        yy += grpH;
+        g.items.forEach(o => {
+          let xx = Mg; doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(17); doc.text(o.id, xx + 6, yy);
+          if (o.extra) { doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(110); doc.text('(números que sobran)', xx + 24, yy); }
+          xx += idW; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(17);
+          o.rows.forEach(r => { doc.text(r.map(nameD).join(' · '), xx + 6, yy); xx += colW; });
+          doc.text(o.end.toLocaleString('es-PE'), Mg + TW - 6, yy, { align: 'right' });
+          doc.setDrawColor(225); doc.setLineWidth(0.4); doc.line(Mg, yy + 6, Mg + TW, yy + 6); yy += rowH;
+        });
+        yy += 4;
       });
       M.dB.forEach((b, k) => plan(b, [`SECUENCIA ${M.dOpts[k].id} (${M.dOpts[k].gh} MS ENTRE TALADROS · ${M.dOpts[k].g1} MS ENTRE FILAS)`, lab.toUpperCase()].filter(Boolean).join(' - ')));
     }
