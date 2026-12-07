@@ -403,6 +403,8 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <p class="note" id="mrecnote"></p>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mplan2" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     <div class="scroll" id="mplan2nw" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="mplan2n" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
+    <h2 style="margin-top:22px;font-size:18px">Distribución de tiempo <span class="note" style="font-weight:400">· en blanco y negro, sin números de fanel: orden de cada taladro en su fila, tiempo entre taladros y entre filas (cada fila empieza por la caja elegida en "Tiempos recomendados")</span></h2>
+    <div id="mdistw"></div>
   </section>
   </div>
   <div id="mCampo" hidden>
@@ -2622,6 +2624,13 @@ function mCompute() {
   M.recB = rec.short ? [] : recs.map((o, k) => mBlast(o.rows, (lab ? lab + ' · ' : '') + 'tiempos recomendados · opción ' + (k + 1), `${all.length} taladros · un número por taladro · mínimo 100 ms entre taladros${k ? ' · usa los números que deja la opción 1' : ''}`, $('#mstart').value));
   M.b2 = M.recB[M.recSel] || null;
   mRecRender();
+  try { mDistRender(); } catch (e) {}
+}
+const mDistOpt = () => ({ lab: ($('#mlab').value || '').trim(), tAb: $('#mtecho').value === 'abajo', piso: $('#mstart').value === 'piso' });
+function mDistRender() {
+  const counts = (M.rows || []).map(h => h.length); if (!counts.length) { $('#mdistw').innerHTML = ''; return; }
+  $('#mdistw').innerHTML = C_DIST.map(([gh, g1]) => `<div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas data-gh="${gh}" data-g1="${g1}" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>`).join('');
+  $('#mdistw').querySelectorAll('canvas').forEach(cv => cDistCanvas(cv, counts, +cv.dataset.gh, +cv.dataset.g1, 1.2, mDistOpt()));
 }
 function mRecRender() {
   const B = M.recB || [];
@@ -2729,6 +2738,12 @@ async function mPdf() {
       { const hh = PH - 50 - 30, ww = Math.min(iw, hh * 1500 / 860), hh2 = ww * 860 / 1500; doc.addImage(vPlanCanvas(document.createElement('canvas'), M.b1, 2, 'nums').toDataURL('image/jpeg', 0.92), 'JPEG', (W - ww) / 2, 46, ww, hh2); }
     } else plan(M.b1, ['TIEMPOS USADOS EN PLANTA', lab.toUpperCase()].filter(Boolean).join(' - '));
     (M.recB || []).forEach((b, k) => plan(b, ['TIEMPOS RECOMENDADOS EN PLANTA - OPCIÓN ' + (k + 1), lab.toUpperCase()].filter(Boolean).join(' - ')));
+    C_DIST.forEach(([gh, g1]) => {
+      doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
+      doc.text(['DISTRIBUCIÓN DE TIEMPO - ' + gh + ' MS ENTRE TALADROS Y ' + g1 + ' MS ENTRE FILAS', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
+      const h = PH - 50 - 20, w2 = Math.min(W - 2 * Mg, h * 1500 / 820), h2 = w2 * 820 / 1500;
+      doc.addImage(cDistCanvas(document.createElement('canvas'), M.rows.map(r => r.length), gh, g1, 2, mDistOpt()).toDataURL('image/jpeg', 0.92), 'JPEG', (W - w2) / 2, 44, w2, h2);
+    });
     await saveFile(`${hasW ? 'Vibracion' : 'Tiempos'}_${(lab || 'voladura').replace(/[^\w-]+/g, '_')}.pdf`, doc.output('arraybuffer'));
     $('#mdlnote').textContent = $('#dlnote').textContent;
   } finally { busy(false); }
@@ -3002,18 +3017,19 @@ function cCompute() {
 }
 
 /* esquema en blanco y negro: solo el orden de los taladros y los tiempos entre ellos (sin MS/LP) */
-function cDistCanvas(cv, counts, gh, g1, sc) {
+function cDistCanvas(cv, counts, gh, g1, sc, o) {
+  o = o || { lab: ($('#clab').value || '').trim(), tAb: $('#ctecho').value === 'abajo', piso: $('#cfirst').value === 'piso' };
   const W = 1500, H = 820, ctx = cv.getContext('2d');
   cv.width = W * sc; cv.height = H * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   const n = counts.length, tot = counts.reduce((a, b) => a + b, 0), x0 = 190, x1 = W - 30, dx = (x1 - x0) / n, yT = 140, yB = 680, yc = (yT + yB) / 2;
   const font = (w, s) => ctx.font = `${w} ${s}px Helvetica, Arial, sans-serif`;
   const K = '#000', G = '#555';
-  const lab = ($('#clab').value || '').trim();
+  const lab = o.lab;
   ctx.fillStyle = K; ctx.textAlign = 'left'; font('bold', 30); ctx.fillText('Distribución de tiempo' + (lab ? ' · ' + lab : ''), 30, 46);
   font('normal', 20); ctx.fillStyle = G; ctx.fillText(`${gh} ms entre taladros · ${g1} ms entre filas · ${n} filas, ${tot} taladros`, 30, 78);
   // veta y cajas
-  const tAb = $('#ctecho').value === 'abajo';
+  const tAb = o.tAb;
   ctx.strokeStyle = K; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 - 30, yT); ctx.lineTo(x1 + 10, yT); ctx.moveTo(x0 - 30, yB); ctx.lineTo(x1 + 10, yB); ctx.stroke();
   font('bold', 17); ctx.fillStyle = K; ctx.textAlign = 'right';
   ctx.fillText(tAb ? 'CAJA PISO' : 'CAJA TECHO', x1 + 6, yT + 24); ctx.fillText(tAb ? 'CAJA TECHO' : 'CAJA PISO', x1 + 6, yB - 12);
@@ -3024,7 +3040,7 @@ function cDistCanvas(cv, counts, gh, g1, sc) {
   ctx.restore(); ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.strokeRect(40, yT, 110, yB - yT);
   ctx.save(); ctx.translate(95, yc); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#fff'; ctx.fillRect(-90, -17, 180, 34); ctx.fillStyle = K; font('bold', 20); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('CARA LIBRE', 0, 0); ctx.restore(); ctx.textBaseline = 'alphabetic';
   // taladros: el 1 de cada fila es el de la caja elegida
-  const firstTop = ($('#cfirst').value === 'piso') === tAb, pos = [];
+  const firstTop = o.piso === tAb, pos = [];
   counts.forEach((m, i) => {
     const x = x0 + dx * (i + 0.5), gy = Math.min(200, (yB - yT - 120) / Math.max(1, m));
     ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(x, yT + 4); ctx.lineTo(x, yB - 4); ctx.stroke(); ctx.setLineDash([]);
