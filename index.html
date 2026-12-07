@@ -2824,7 +2824,12 @@ async function mPdf() {
       const h = PH - 50 - 20, w2 = Math.min(W - 2 * Mg, h * 1500 / 820), h2 = w2 * 820 / 1500;
       doc.addImage(cDistCanvas(document.createElement('canvas'), M.rows.map(r => r.length), gh, g1, 2, mDistOpt()).toDataURL('image/jpeg', 0.92), 'JPEG', (W - w2) / 2, 44, w2, h2);
     });
-    await saveFile(`${hasW ? 'Vibracion' : 'Tiempos'}_${(lab || 'voladura').replace(/[^\w-]+/g, '_')}.pdf`, doc.output('arraybuffer'));
+    // nombre: Vibración de Voladura Tiempos Usados y Recomendación - Labor Nivel - Fecha (dd-mm-aa)
+    let fd = '';
+    { const mt = (M.wave && M.wave.meta) || {}, f0 = mt.EventDate ? fmtDate(mt.EventDate) : '', m1 = f0.match(/^(\d{2})\/(\d{2})\/\d{2}(\d{2})$/), m2 = String(M.name || '').match(/_(20\d{2})(\d{2})(\d{2})\d{0,6}\./);
+      if (m1) fd = `${m1[1]}-${m1[2]}-${m1[3]}`; else if (m2) fd = `${m2[3]}-${m2[2]}-${m2[1].slice(2)}`; else { const d = new Date(); fd = [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map(x => String(x).padStart(2, '0')).join('-'); } }
+    const fname = ['Vibración de Voladura Tiempos Usados y Recomendación', lab, fd].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    await saveFile(fname + '.pdf', doc.output('arraybuffer'));
     $('#mdlnote').textContent = $('#dlnote').textContent;
   } finally { busy(false); }
 }
