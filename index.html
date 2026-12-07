@@ -305,7 +305,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <label class="f">Caja piso en la vista en sección<select id="vpiso"><option value="auto">Automático (por la inclinación)</option><option value="der">Lado derecho</option><option value="izq">Lado izquierdo</option></select></label>
       <span class="note" id="vpisonote" style="align-self:flex-end;flex-basis:100%"></span>
     </div>
-    <h3 style="margin:16px 0 6px;font-size:16px">Tiempos: elige una de las 3 recomendaciones</h3>
+    <h3 style="margin:16px 0 6px;font-size:16px">Tiempos: elige una de las 5 distribuciones (ordenadas de mejor a peor)</h3>
     <div class="scroll" id="vrec"><p class="note">Carga el diseño para ver las recomendaciones.</p></div>
     <details style="margin-top:8px"><summary>Cambiar los tiempos a mano</summary>
     <div class="row" style="margin-top:6px">
@@ -2153,33 +2153,53 @@ function vBuild(list, D, P, maxS) {
   }
   return { blasts, err };
 }
-// 3 recomendaciones: 50, 75 y 100 ms entre taladros; 100 ms entre secciones (200 desde la 9ª); el primer tiempo que deja más secciones
-const VREC = [50, 75, 100];
+// recomendaciones: las 5 distribuciones (entre taladros / entre secciones), cada una con el primer tiempo que deja menos disparos
+const VREC = [[50, 75], [50, 100], [75, 75], [75, 100], [100, 100]];
+const V_TOL = { PC: { 0: [0, 5], 1: [18, 32], 2: [42.5, 57.5], 3: [67.5, 82.5], 4: [92.5, 107.5], 5: [117.5, 132.5], 6: [142.5, 157.5], 7: [167.5, 182.5], 8: [192.5, 207.5], 9: [217.5, 232.5], 10: [242.5, 265], 11: [285, 315], 12: [335, 365], 13: [385, 415], 14: [435, 465], 15: [485, 530], 16: [570, 630], 17: [670, 730], 18: [770, 830], 19: [870, 930], 20: [970, 1050] },
+  PL: { 1: [400, 600], 2: [850, 1150], 3: [1350, 1650], 4: [1850, 2150], 5: [2350, 2650], 6: [2800, 3200], 7: [3275, 3725], 8: [3775, 4225], 9: [4275, 4725], 10: [4775, 5225], 11: [5325, 5875], 12: [5925, 6475], 13: [6510, 7090], 14: [7105, 7695], 15: [7710, 8345], 16: [8360, 9100] } };
+const vTol = d => (V_TOL[d.tipo] && V_TOL[d.tipo][d.serie]) || [d.ms * 0.9, d.ms * 1.1];
+const V_WAVE = 30; // ms que dura la onda de un taladro (monitoreos en Americana)
+function vRecEval(gh, g1, blasts) {
+  const sep = Math.min(gh, g1), lw = gh <= g1 ? 'entre taladros' : 'entre secciones', bad = [];
+  blasts.forEach(b => b.rows.forEach((r, k) => { if (!k) return; const p = vTol(b.rows[k - 1].d), q = vTol(r.d); if (p[1] + V_WAVE > q[0]) bad.push(`${nameD(b.rows[k - 1].d)}–${nameD(r.d)}`); }));
+  let st = sep >= 100 ? 'ok' : sep >= 75 ? 'mid' : 'bad';
+  let why = sep >= 100 ? `${sep} ms o más entre todos los taladros: las ondas (~${V_WAVE} ms) salen separadas, con margen para la dispersión del fanel.` : sep >= 75 ? `${sep} ms ${lw}: las ondas se separan, pero con poco margen para la dispersión del fanel.` : `${sep} ms ${lw} es poco: con la dispersión del fanel las ondas se pueden montar y sube la vibración.`;
+  const u = [...new Set(bad)], ms = u.filter(x => x.includes('MS')), lp = u.filter(x => !x.includes('MS'));
+  if (ms.length) { if (st === 'ok') st = 'mid'; why += ` Con la tolerancia de fábrica pueden montarse: ${ms.slice(0, 3).join(', ')}${ms.length > 3 ? '…' : ''}.`; }
+  else why += ' Con la tolerancia de fábrica los rangos de los MS no se cruzan.';
+  if (lp.length) why += ` Ojo: en los LP altos los rangos de fábrica se cruzan (${lp.slice(0, 2).join(', ')}${lp.length > 2 ? '…' : ''}); conviene no llegar a ellos o dejar menos secciones por disparo.`;
+  const short = (sep >= 100 ? `${sep} ms o más entre todos: ondas separadas` : sep >= 75 ? `${sep} ms ${lw}: poco margen` : `${sep} ms ${lw}: las ondas se montan`) + (ms.length ? ` · pueden montarse ${ms.slice(0, 2).join(', ')}${ms.length > 2 ? '…' : ''}` : ' · rangos de fábrica de los MS sin cruzarse');
+  return { st, why, short, lp };
+}
 function vRecs(list, D, P) {
   const starts = D.filter(d => d.ms <= 300).map(d => d.ms);
-  return VREC.map((gh, k) => {
+  const out = VREC.map(([gh, g1], k) => {
     let best = null; const all = [];
     for (const t0 of starts) {
-      const Q = { ...P, gh, g1: 100, nf: 8, g2: 100, t0 }, r = vBuild(list, D, Q, 0);
+      const Q = { ...P, gh, g1, nf: 8, g2: g1, t0 }, r = vBuild(list, D, Q, 0);
       if (r.err || !r.blasts.length) continue;
       all.push({ t0, nb: r.blasts.length, f: r.blasts[0].secs.length });
       const sc = [-r.blasts.length, r.blasts[0].secs.length, gh >= 100 ? (t0 === gh ? 1 : 0) : -t0];
-      if (!best || sc[0] > best.sc[0] || (sc[0] === best.sc[0] && (sc[1] > best.sc[1] || (sc[1] === best.sc[1] && sc[2] > best.sc[2])))) best = { k, gh, t0, sc, r, d0: D.find(d => d.ms === t0) };
+      if (!best || sc[0] > best.sc[0] || (sc[0] === best.sc[0] && (sc[1] > best.sc[1] || (sc[1] === best.sc[1] && sc[2] > best.sc[2])))) best = { k, gh, g1, t0, sc, r, d0: D.find(d => d.ms === t0) };
     }
-    if (best) best.alt = all.filter(a => a.nb === best.r.blasts.length && a.f === best.r.blasts[0].secs.length).map(a => D.find(d => d.ms === a.t0));
+    if (best) { best.alt = all.filter(a => a.nb === best.r.blasts.length && a.f === best.r.blasts[0].secs.length).map(a => D.find(d => d.ms === a.t0)); Object.assign(best, vRecEval(gh, g1, best.r.blasts)); }
     return best;
   }).filter(Boolean);
+  // orden: evaluación, luego menos disparos, luego más secciones en el 1° disparo, luego más separación
+  const o = { ok: 0, mid: 1, bad: 2 };
+  out.sort((a, b) => o[a.st] - o[b.st] || a.r.blasts.length - b.r.blasts.length || b.r.blasts[0].secs.length - a.r.blasts[0].secs.length || (b.gh + b.g1) - (a.gh + a.g1));
+  return out;
 }
-const vRecName = () => { const P = vP(), i = (V.recs || []).findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === 100 && P.g2 === 100); return i < 0 ? 'Tiempos personalizados' : 'Opción ' + (i + 1); };
-function vApplyRec(rc) { $('#vgh').value = rc.gh; $('#vt0').value = rc.t0; $('#vgr1').value = 100; $('#vnf').value = 8; $('#vgr2').value = 100; }
+const vRecName = () => { const P = vP(), i = (V.recs || []).findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === rc.g1 && P.g2 === rc.g1); return i < 0 ? 'Tiempos personalizados' : 'Opción ' + (i + 1); };
+function vApplyRec(rc) { $('#vgh').value = rc.gh; $('#vt0').value = rc.t0; $('#vgr1').value = rc.g1; $('#vnf').value = 8; $('#vgr2').value = rc.g1; }
 function vRecRender(list, D, P) {
-  const R = vRecs(list, D, P); V.recs = R;
+  const R = vRecs(list, D, P); V.recs = R; V.recsN = list.length;
   if (V.autoRec && R.length) { V.autoRec = false; vApplyRec(R[0]); vCompute(); return true; }
-  const cur = R.findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === 100 && P.g2 === 100);
-  const nS = list.length;
-  $('#vrec').innerHTML = !R.length ? '' : `<table><thead><tr><th>Recomendación</th><th class="n">Entre taladros</th><th class="n">Entre secciones</th><th>Empezar en</th><th>Igual de bueno empezar en</th><th class="n">Disparos</th><th class="n">Secciones en el 1° disparo</th><th class="n">Secciones por disparo (prom.)</th><th></th></tr></thead><tbody>${
-    R.map((rc, i) => `<tr class="click${i === cur ? ' sel' : ''}" data-r="${i}"><td><b>Opción ${i + 1}</b>${i === 0 ? ' <span class="rec">recomendada</span>' : ''}</td><td class="n">${rc.gh} ms</td><td class="n">100 ms</td><td>${tagD(rc.d0)} ${rc.t0} ms</td><td class="note">${rc.alt.length < 2 ? 'solo este' : rc.alt.every((d, i) => !i || (d.tipo === rc.alt[i - 1].tipo && d.serie === rc.alt[i - 1].serie + 1)) ? nameD(rc.alt[0]) + ' a ' + nameD(rc.alt[rc.alt.length - 1]) : rc.alt.map(nameD).join(', ')}</td><td class="n">${rc.r.blasts.length}</td><td class="n">${rc.r.blasts[0].secs.length}</td><td class="n">${f1(nS / rc.r.blasts.length)}</td><td>${i === cur ? '<b>en uso</b>' : '<button type="button" class="ghost mini">Usar</button>'}</td></tr>`).join('')}</tbody></table>
-    <p class="note" style="margin:4px 0 0">Para cada opción se probó empezar en cada retardo hasta 300 ms y se dejó el que da menos disparos y más secciones en el 1° disparo; la columna de al lado muestra los otros inicios que dan lo mismo.${cur < 0 ? ' <b>Ahora estás usando tiempos personalizados.</b>' : ''}</p>`;
+  const cur = R.findIndex(rc => P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === rc.g1 && P.g2 === rc.g1);
+  const nS = list.length, ST = { ok: 'Recomendada', mid: 'Aceptable', bad: 'No recomendada' }, SC = { ok: '#3fae5f', mid: '#d29a00', bad: '#e0533a' };
+  $('#vrec').innerHTML = !R.length ? '' : `<div class="scroll"><table><thead><tr><th>Opción</th><th class="n">Entre taladros</th><th class="n">Entre secciones</th><th>Evaluación</th><th>Empezar en</th><th>Igual de bueno empezar en</th><th class="n">Disparos</th><th class="n">Secciones en el 1° disparo</th><th class="n">Secciones por disparo (prom.)</th><th></th></tr></thead><tbody>${
+    R.map((rc, i) => `<tr class="click${i === cur ? ' sel' : ''}" data-r="${i}" title="${esc(rc.why)}"><td><b>Opción ${i + 1}</b>${i === 0 ? ' <span class="rec">la mejor</span>' : ''}</td><td class="n">${rc.gh} ms</td><td class="n">${rc.g1} ms</td><td style="min-width:260px"><b style="color:${SC[rc.st]}">${ST[rc.st]}</b><div class="note" style="white-space:normal">${esc(rc.short)}</div></td><td>${tagD(rc.d0)} ${rc.t0} ms</td><td class="note">${rc.alt.length < 2 ? 'solo este' : rc.alt.every((d, i) => !i || (d.tipo === rc.alt[i - 1].tipo && d.serie === rc.alt[i - 1].serie + 1)) ? nameD(rc.alt[0]) + ' a ' + nameD(rc.alt[rc.alt.length - 1]) : rc.alt.map(nameD).join(', ')}</td><td class="n">${rc.r.blasts.length}</td><td class="n">${rc.r.blasts[0].secs.length}</td><td class="n">${f1(nS / rc.r.blasts.length)}</td><td>${i === cur ? '<b>en uso</b>' : '<button type="button" class="ghost mini">Usar</button>'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note" style="margin:4px 0 0">Las 5 distribuciones, ordenadas por evaluación y luego por menos disparos. La evaluación usa la separación entre taladros y entre secciones, lo que dura la onda de un taladro (~${V_WAVE} ms en los monitoreos) y la tolerancia de fábrica FAMESA de cada fanel. Para cada opción se probó empezar en cada retardo hasta 300 ms y se dejó el que da menos disparos y más secciones en el 1° disparo. Pasa el mouse por una fila para ver el detalle.${(() => { const lp = [...new Set(R.flatMap(rc => rc.lp))]; return lp.length ? ` <b>Ojo:</b> en los LP altos los rangos de fábrica se cruzan (${lp.slice(0, 3).join(', ')}${lp.length > 3 ? '…' : ''}): conviene no llegar a ellos o dejar menos secciones por disparo.` : ''; })()}${cur < 0 ? ' <b>Ahora estás usando tiempos personalizados.</b>' : ''}</p>`;
   $('#vrec').querySelectorAll('tr[data-r]').forEach(tr => tr.onclick = () => { vApplyRec(R[+tr.dataset.r]); V.sel = 0; vCompute(); });
 }
 function vCompute(keepSel) {
@@ -2412,13 +2432,37 @@ function vSummary(doc) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(60);
   doc.text('Cada disparo empieza de cero con la cara libre que deja el anterior. En las páginas siguientes: diseño de carguío y secuencia en planta de cada disparo.', M, y + 12);
 }
+// página: las 5 distribuciones evaluadas
+function vRecPage(doc) {
+  const R = V.recs || []; if (!R.length) return;
+  const W = 842, M = 30, TW = W - 2 * M, P = vP(), ST = { ok: 'Recomendada', mid: 'Aceptable', bad: 'No recomendada' }, RGB = { ok: [23, 128, 58], mid: [176, 120, 0], bad: [200, 55, 30] };
+  doc.addPage([842, 595], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
+  doc.text(['RECOMENDACIONES DE TIEMPOS', vTitle(V.blasts[0])].filter(Boolean).join(' - '), M, 36);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(70);
+  doc.text(`Las 5 distribuciones, de mejor a peor. Evaluación por separación, duración de la onda (~${V_WAVE} ms) y tolerancia de fábrica FAMESA. En uso: ${vRecName()}.`, M, 52);
+  const cw = [62, 70, 74, 300, 70, 52, 66, TW - 62 - 70 - 74 - 300 - 70 - 52 - 66]; let y = 74;
+  doc.setFillColor(31, 78, 120); doc.rect(M, y - 11, TW, 17, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+  ['Opción', 'Entre taladros', 'Entre secciones', 'Evaluación', 'Empezar en', 'Disparos', 'Secc. 1° disp.', 'Secc./disparo'].forEach((t, q) => doc.text(t, M + cw.slice(0, q).reduce((a, b) => a + b, 0) + 5, y));
+  y += 16;
+  R.forEach((rc, i) => {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); const why = doc.splitTextToSize(rc.why, cw[3] - 10), h = Math.max(28, 14 + why.length * 9.5);
+    const inUse = P.gh === rc.gh && P.t0 === rc.t0 && P.g1 === rc.g1 && P.g2 === rc.g1;
+    if (inUse) { doc.setFillColor(232, 245, 236); doc.rect(M, y - 11, TW, h, 'F'); }
+    let x = M; const put = (t, bold, col) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(9.5); doc.setTextColor(...(col || [17, 17, 17])); doc.text(String(t), x + 5, y + 1); };
+    put(`Opción ${i + 1}`, true); if (i === 0) { doc.setFontSize(7.5); doc.setTextColor(23, 128, 58); doc.text('la mejor', x + 5, y + 11); } if (inUse) { doc.setFontSize(7.5); doc.setTextColor(17); doc.text('en uso', x + 5, y + (i === 0 ? 20 : 11)); } x += cw[0];
+    put(rc.gh + ' ms'); x += cw[1]; put(rc.g1 + ' ms'); x += cw[2];
+    put(ST[rc.st], true, RGB[rc.st]); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(70); why.forEach((l, q) => doc.text(l, x + 5, y + 11 + q * 9.5)); x += cw[3];
+    put(`${nameD(rc.d0)} (${rc.t0} ms)`); x += cw[4]; put(rc.r.blasts.length); x += cw[5]; put(rc.r.blasts[0].secs.length); x += cw[6]; put(f1(V.recsN / rc.r.blasts.length));
+    doc.setDrawColor(210); doc.setLineWidth(0.5); doc.line(M, y + h - 11, M + TW, y + h - 11); y += h;
+  });
+}
 async function vPdf(all) {
   if (!window.jspdf || !V.blasts.length) return;
   busy(true);
   try {
     const doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, 595] });
     const lab = ($('#vlabor').value || 'Veta').replace(/[^\w-]+/g, '');
-    if (all) { vSummary(doc); V.blasts.forEach(b => vPages(doc, b, false)); }
+    if (all) { vSummary(doc); vRecPage(doc); V.blasts.forEach(b => vPages(doc, b, false)); }
     else vPages(doc, V.blasts[V.sel], true);
     const b = V.blasts[V.sel];
     await saveFile(all ? `Veta_${lab}_todos_los_disparos.pdf` : `Veta_${lab}_Disparo${b.num}_${b.secs[0].name}-${b.secs[b.secs.length - 1].name}.pdf`, doc.output('arraybuffer'));
