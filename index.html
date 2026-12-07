@@ -2266,16 +2266,15 @@ function vPlanCanvas(cv, b, sc, gaps) {
     hs.forEach((r, j) => pos.set(r, { x, y: yc + (j - (m - 1) / 2) * gy - 14 }));
   });
   // recorrido
-  ctx.strokeStyle = ctx.fillStyle = nums ? '#3a3a3a' : 'rgba(90,90,90,.55)'; ctx.lineWidth = nums ? 2.4 : 2;
+  ctx.strokeStyle = 'rgba(90,90,90,.55)'; ctx.fillStyle = 'rgba(90,90,90,.55)'; ctx.lineWidth = 2;
   for (let k = 1; k < b.rows.length; k++) {
     const a = pos.get(b.rows[k - 1]), c = pos.get(b.rows[k]); const L = Math.hypot(c.x - a.x, c.y - a.y); if (L < 1) continue;
-    let ux = (c.x - a.x) / L, uy = (c.y - a.y) / L, sx = a.x + ux * 13, sy = a.y + uy * 13, ex = c.x - ux * 14, ey = c.y - uy * 14;
-    if (nums && Math.abs(c.x - a.x) < 1) { sx = ex = a.x + Math.min(90, dx - 6) / 2 + 12; sy = a.y + 30; ey = c.y + 30; } // dentro de la fila: flecha al costado de los cajetines
+    const ux = (c.x - a.x) / L, uy = (c.y - a.y) / L, sx = a.x + ux * 13, sy = a.y + uy * 13, ex = c.x - ux * 14, ey = c.y - uy * 14;
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - ux * 9 - uy * 4.5, ey - uy * 9 + ux * 4.5); ctx.lineTo(ex - ux * 9 + uy * 4.5, ey - uy * 9 - ux * 4.5); ctx.closePath(); ctx.fill();
   }
   // taladros con su fanel
-  const tw = Math.min(nums ? 90 : 84, dx - 6), bh = nums ? 32 : 28;
+  const tw = Math.min(84, dx - 6), bh = 28;
   b.rows.forEach((r, k) => {
     const { x, y } = pos.get(r);
     ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.stroke();
@@ -2283,9 +2282,9 @@ function vPlanCanvas(cv, b, sc, gaps) {
     font('normal', 15); ctx.fillStyle = '#555'; ctx.textAlign = 'left'; ctx.fillText(String(r.h), x + 12, y - 9);
     const pl = r.d.tipo === 'PL';
     ctx.fillStyle = pl ? '#ffd400' : '#fff'; ctx.fillRect(x - tw / 2, y + 16, tw, bh);
-    ctx.strokeStyle = pl ? '#b89a00' : '#d40000'; ctx.lineWidth = nums ? 2 : 1; ctx.strokeRect(x - tw / 2, y + 16, tw, bh);
-    font('bold', Math.min(nums ? 22 : 20, tw * 0.26)); ctx.fillStyle = pl ? '#111' : '#d40000'; ctx.textAlign = 'center'; ctx.fillText(nameD(r.d), x, y + (nums ? 40 : 37));
-    if (!nums) { font('normal', Math.min(17, tw * 0.22)); ctx.fillStyle = '#333'; ctx.fillText(r.d.ms.toLocaleString('es-PE') + ' ms', x, y + 62); }
+    ctx.strokeStyle = pl ? '#b89a00' : '#d40000'; ctx.lineWidth = 1; ctx.strokeRect(x - tw / 2, y + 16, tw, bh);
+    font('bold', Math.min(20, tw * 0.27)); ctx.fillStyle = pl ? '#111' : '#d40000'; ctx.textAlign = 'center'; ctx.fillText(nameD(r.d), x, y + 37);
+    font('normal', Math.min(17, tw * 0.22)); ctx.fillStyle = '#333'; ctx.fillText(r.d.ms.toLocaleString('es-PE') + ' ms', x, y + 62);
   });
   if (gaps === true) {
     const pill = (txt, x, y, col, size) => { font('bold', size); const w = ctx.measureText(txt).width + 14, h = size + 10; ctx.fillStyle = '#fff'; ctx.fillRect(x - w / 2, y - h / 2, w, h); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x - w / 2, y - h / 2, w, h); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 1); ctx.textBaseline = 'alphabetic'; };
