@@ -392,7 +392,10 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     </div>
     <p class="note" id="mdlnote"></p>
     <div class="kpis" id="mkpis" style="margin-top:12px"></div>
-    <h2 id="mcharth" style="margin-top:20px;font-size:18px">Vibración (PVS) y retardos usados</h2>
+    <div class="row" style="margin-top:20px;align-items:flex-end;justify-content:space-between;gap:12px">
+      <h2 id="mcharth" style="margin:0;font-size:18px">Vibración (PVS) y retardos usados</h2>
+      <label class="f" id="maxisw">Eje de tiempo del gráfico<select id="maxis"><option value="nom">Tiempo nominal (0 = iniciación, MS 2 en 50 ms)</option><option value="ms2">Desde el primer fanel (0 = MS 2)</option></select></label>
+    </div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mchart" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     <div class="scroll" style="margin-top:14px"><table id="mtab"></table></div>
     <h2 style="margin-top:20px;font-size:18px">Tiempos usados en planta</h2>
@@ -2599,7 +2602,7 @@ function mCompute() {
   $('#mhead').textContent = (lab ? lab + ' · ' : '') + `${rows.length} filas, ${all.length} taladros`;
   const minSep = Math.min(...R.flatMap(r => r.gaps.map(Math.abs).concat(r.fromPrev == null ? [] : [r.fromPrev])));
   $('#mkpis').innerHTML = (!hasW ? [[rows.length, 'filas'], [all.length, 'taladros'], [Number.isFinite(minSep) ? minSep + ' ms' : '—', 'menor separación'], [R.filter(r => r.dup).length, 'filas con número repetido']] : [[f1(top.pvs) + ' mm/s', 'PVS máximo'], ['Fila ' + (top.i + 1), 'donde ocurre'], [top.tp != null ? Math.round(top.tp) + ' ms' : '—', 'tiempo nominal del pico'], [dist ? dist + ' m' : '—', 'a la última fila'], [R.filter(r => r.dup).length, 'filas con número repetido']]).map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
-  $('#mcharth').hidden = $('#mchart').parentElement.hidden = !hasW;
+  $('#mcharth').hidden = $('#maxisw').hidden = $('#mchart').parentElement.hidden = !hasW;
   if (hasW) mChart($('#mchart'), 1.2);
   $('#mtab').innerHTML = `<thead><tr><th>Fila</th><th>Retardos</th><th class="n">Tiempos (ms)</th><th class="n">Entre taladros (ms)</th><th class="n">Desde la fila anterior (ms)</th>${hasW ? '<th class="n">PVS máx. (mm/s)</th><th class="n">Tiempo del pico (ms)</th><th>Qué se ve</th>' : '<th>Observación</th>'}</tr></thead><tbody>${
     R.map(r => `<tr${r === top ? ' class="sel"' : ''}><td><b>F${r.i + 1}</b></td><td>${r.hs.map(tagD).join(' ')}</td><td class="n">${r.hs.map(d => d.ms).join(', ')}</td><td class="n">${r.gaps.length ? r.gaps.join(', ') : '—'}</td><td class="n">${r.fromPrev ?? '—'}</td>${hasW ? `<td class="n"><b>${f1(r.pvs)}</b></td><td class="n">${r.tp != null ? Math.round(r.tp) : '—'}</td>` : ''}<td>${esc(r.obs)}</td></tr>`).join('')}</tbody>` +
@@ -2737,15 +2740,16 @@ function mChart(cv, sc) {
   const lab = ($('#mlab').value || '').trim(), dist = +$('#mdist').value || 0;
   ctx.fillText(`${lab ? lab + ' · ' : ''}Vibración (PVS) y retardos usados`, 20, 34);
   font('normal', 16); ctx.fillStyle = '#555';
-  ctx.fillText(`PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}${dist ? ` · sismógrafo a ${dist} m de la última fila` : ''} · la 1ª llegada se alineó con ${M.res.off} ms · franja de color = rango de fábrica del fanel (FAMESA, Serie Nacional)`, 20, 58);
+  ctx.fillText(`PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}${dist ? ` · sismógrafo a ${dist} m de la última fila` : ''} · la 1ª llegada se alineó con ${$('#maxis').value === 'ms2' ? '0 ms (primer fanel)' : M.res.off + ' ms'} · franja de color = rango de fábrica del fanel (FAMESA, Serie Nacional)`, 20, 58);
   // rejilla
   ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 1; font('normal', 14); ctx.fillStyle = '#555'; ctx.textAlign = 'right';
   const ys = ymax <= 30 ? 5 : ymax <= 80 ? 10 : 20;
   for (let v = 0; v <= ymax; v += ys) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(Rr, Y(v)); ctx.stroke(); ctx.fillText(v, L - 8, Y(v) + 5); }
   const span = xb - xa, xs = span > 4000 ? 500 : span > 2000 ? 250 : span > 800 ? 100 : 50;
+  const o0 = $('#maxis').value === 'ms2' ? M.res.off : 0; // eje desde el primer fanel: se resta su tiempo nominal
   ctx.textAlign = 'center';
-  for (let t = Math.ceil(xa / xs) * xs; t <= xb; t += xs) { ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), B); ctx.stroke(); ctx.fillText(t.toLocaleString('es-PE'), X(t), B + 20); }
-  ctx.fillText('Tiempo nominal (ms)', (L + Rr) / 2, B + 44);
+  for (let v = Math.ceil((xa - o0) / xs) * xs; v + o0 <= xb; v += xs) { const t = v + o0; ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), B); ctx.stroke(); ctx.fillText((v || 0).toLocaleString('es-PE'), X(t), B + 20); }
+  ctx.fillText(o0 ? `Tiempo desde el primer fanel (ms) · 0 = salida del primer fanel (${M.res.off} ms nominal)` : 'Tiempo nominal (ms) · 0 = iniciación', (L + Rr) / 2, B + 44);
   ctx.save(); ctx.translate(24, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('PVS (mm/s)', 0, 0); ctx.restore();
   // ventanas de cada fila
   R.forEach((r, i) => { const c = COL[i % COL.length]; ctx.fillStyle = c + '12'; ctx.fillRect(X(Math.max(xa, r.w0)), T, X(Math.min(xb, r.w1)) - X(Math.max(xa, r.w0)), B - T); font('bold', 15); ctx.fillStyle = c; ctx.fillText('F' + (i + 1), (X(Math.max(xa, r.w0)) + X(Math.min(xb, r.w1))) / 2, B + 64); });
@@ -3061,6 +3065,8 @@ async function mXlsx() {
   finally { busy(false); }
 }
 $('#mxlsx').onclick = mXlsx;
+$('#maxis').addEventListener('change', () => { try { localStorage.setItem('sv-maxis', $('#maxis').value); } catch (e) {} if (M.res && M.res.hasW) mChart($('#mchart'), 1.2); });
+try { const v = localStorage.getItem('sv-maxis'); if (v === 'nom' || v === 'ms2') $('#maxis').value = v; } catch (e) {}
 /* ---- llegada de cada taladro contra la tolerancia de fábrica ---- */
 function mHoleArrivals() {
   const res = M.res, w = M.wave; if (!res) return [];
