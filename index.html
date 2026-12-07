@@ -388,7 +388,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <h2><b>3</b> Resultado</h2>
     <div class="row" style="justify-content:space-between">
       <div id="mhead" style="font-weight:700;font-size:18px"></div>
-      <div class="row" style="gap:8px"><button id="mxlsx" class="ghost" title="Excel con el gráfico de picos VPP por retardo (hojas Config, Datos, Retardos y Gráfico)">Descargar Excel</button><button id="mpdf">Descargar PDF</button></div>
+      <div class="row" style="gap:8px"><button id="mxlsx" class="ghost" title="Excel con el gráfico de picos VPP por retardo (hojas Config, Datos, Retardos y Gráfico)">Descargar Excel</button><button id="mtolx" class="ghost" title="Excel con cada taladro contra la tolerancia de fábrica FAMESA (Revisar voladura, Dispersión y Conclusiones)">Excel de tolerancias</button><button id="mpdf">Descargar PDF</button></div>
     </div>
     <p class="note" id="mdlnote"></p>
     <div class="kpis" id="mkpis" style="margin-top:12px"></div>
@@ -3061,6 +3061,95 @@ async function mXlsx() {
   finally { busy(false); }
 }
 $('#mxlsx').onclick = mXlsx;
+/* ---- llegada de cada taladro contra la tolerancia de fábrica ---- */
+function mHoleArrivals() {
+  const res = M.res, w = M.wave; if (!res) return [];
+  const out = []; (M.rows || []).forEach((hs, i) => [...hs].sort((a, b) => a.ms - b.ms).forEach(d => out.push({ fila: 'F' + (i + 1), ri: i, d, t: null, vpp: null })));
+  if (!res.hasW) return out;
+  const { shift, top, R } = res, dt = w.n > 1 ? Math.abs(w.t[1] - w.t[0]) : 1, hw = Math.max(1, Math.round(1.5 / dt)), cache = new Map();
+  const env = q => { let v = cache.get(q); if (v == null) { v = 0; for (let z = Math.max(0, q - hw); z <= Math.min(w.n - 1, q + hw); z++) v = Math.max(v, w.p[z]); cache.set(q, v); } return v; };
+  const thr = Math.max(2.5, 0.12 * top.pvs);
+  const idx = tn => { let lo = 0, hi = w.n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (w.t[m] + shift < tn) lo = m + 1; else hi = m; } return lo; };
+  // busca la subida más fuerte entre a y b (ms nominales); devuelve inicio de la onda y su VPP
+  const pulse = (a, b) => { let best = null; for (let q = idx(a); q < w.n && w.t[q] + shift <= b; q++) { const e = env(q); let lo = e, zl = q; for (let z = q - 1; z >= 0 && w.t[q] - w.t[z] <= 15; z--) { const v = env(z); if (v < lo) { lo = v; zl = z; } } if (!best || e - lo > best.rise) best = { rise: e - lo, q, lo, zl }; }
+    if (!best || best.rise < thr) return null;
+    let z = best.q; const lim = best.lo + 0.25 * best.rise; while (z > best.zl && env(z - 1) > lim) z--;
+    let vpp = 0; for (let k = best.q; k < w.n && w.t[k] - w.t[best.q] <= 25; k++) vpp = Math.max(vpp, w.p[k]);
+    return { t: Math.round(w.t[z] + shift), vpp }; };
+  // una misma onda no se cuenta para dos taladros: se queda con el que sale primero
+  out.forEach(h => { const [a, b] = tolD(h.d); const p = pulse(a - 10, b + M_LAG); if (p && !out.some(o => o !== h && o.t != null && Math.abs(o.t - p.t) < 15)) { h.t = p.t; h.vpp = p.vpp; } });
+  // pico de una fila fuera de todos los rangos: se asigna al taladro de esa fila que no tuvo llegada
+  R.forEach(r => { if (r.tp == null || r.pvs < thr) return; if (r.hs.some(d => { const [a, b] = tolD(d); return r.tp >= a - 5 && r.tp <= b + M_LAG; })) return;
+    const hz = out.filter(h => h.ri === r.i && h.t == null); if (!hz.length) return;
+    const p = pulse(r.tp - 40, r.tp + 2); if (!p) return; const h = hz.reduce((x, y) => Math.abs(y.d.ms - r.tp) < Math.abs(x.d.ms - r.tp) ? y : x); h.t = p.t; h.vpp = Math.max(p.vpp, r.pvs); });
+  return out;
+}
+async function mTolXlsx() {
+  if (!window.ExcelJS || !M.res) { $('#mdlnote').textContent = 'Primero completa los tiempos usados.'; return; }
+  busy(true);
+  try {
+    const wb = new ExcelJS.Workbook(), lab = ($('#mlab').value || '').trim(), A = 'Arial', YEL = 'FFFFF2CC', HDR = 'FF1F4E78';
+    const hdr = (ws, row, hs, wd) => { const r = ws.getRow(row); r.height = 30; hs.forEach((h, i) => { const c = r.getCell(i + 1); c.value = h; c.font = { name: A, size: 10, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: HDR } }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = box; }); wd.forEach((w, i) => ws.getColumn(i + 1).width = w); };
+    const cell = (ws, ref, v, o = {}) => { const c = ws.getCell(ref); c.value = v; c.font = { name: A, size: 10, bold: !!o.bold, color: o.color ? { argb: o.color } : undefined }; if (o.fill) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: o.fill } }; if (o.fmt) c.numFmt = o.fmt; if (o.border !== false) c.border = box; c.alignment = { horizontal: o.h || (typeof v === 'number' || (v && v.formula) ? 'right' : 'left'), vertical: 'middle', wrapText: !!o.wrap }; return c; };
+    const ws = wb.addWorksheet('Revisar voladura', { views: [{ state: 'frozen', ySplit: 5 }] }); // primera pestaña
+    // --- Dispersión ---
+    const wd = wb.addWorksheet('Dispersión');
+    wd.mergeCells('A1:H1'); cell(wd, 'A1', 'Escala de tiempos de retardo fanel – FAMESA, Serie Nacional (Control de Calidad, 06.07.2023)', { bold: true, border: false });
+    wd.mergeCells('A2:H2'); cell(wd, 'A2', 'La tolerancia de fábrica es fija en ms por grupo de números: en % baja al subir el número y vuelve a subir al cambiar de grupo. En amarillo: valores de la tabla de FAMESA.', { wrap: true, border: false }); wd.getRow(2).height = 30;
+    const heads = ['Número', 'Nominal (ms)', 'Mín (ms)', 'Máx (ms)', 'Tolerancia − (ms)', 'Tolerancia + (ms)', 'Dispersión − (%)', 'Dispersión + (%)'];
+    const block = (r0, title, tipo, rng) => { cell(wd, 'A' + r0, title, { bold: true, border: false }); hdr(wd, r0 + 1, heads, [12, 13, 11, 11, 14, 14, 14, 14]);
+      rng.forEach((n, k) => { const r = r0 + 2 + k, d = DEF_DELAYS.find(x => x.tipo === tipo && x.serie === n), [mn, mx] = FAM_TOL[tipo][n];
+        cell(wd, 'A' + r, (tipo === 'PC' ? 'MS ' : 'LP ') + n, { bold: true, h: 'center' }); cell(wd, 'B' + r, d.ms, { fill: YEL, fmt: '#,##0.0' }); cell(wd, 'C' + r, mn, { fill: YEL, fmt: '#,##0.0' }); cell(wd, 'D' + r, mx, { fill: YEL, fmt: '#,##0.0' });
+        cell(wd, 'E' + r, { formula: `B${r}-C${r}` }, { fmt: '#,##0.0' }); cell(wd, 'F' + r, { formula: `D${r}-B${r}` }, { fmt: '#,##0.0' }); cell(wd, 'G' + r, { formula: `E${r}/B${r}` }, { fmt: '0.0%' }); cell(wd, 'H' + r, { formula: `F${r}/B${r}` }, { fmt: '0.0%' }); }); };
+    block(4, 'Periodo corto (MS)', 'PC', Array.from({ length: 20 }, (_, i) => i + 1));
+    block(28, 'Periodo largo (LP)', 'PL', Array.from({ length: 16 }, (_, i) => i + 1));
+    wd.views = [{ state: 'frozen', ySplit: 2 }];
+    // --- Revisar voladura ---
+    ws.mergeCells('A1:I1'); cell(ws, 'A1', 'Revisar una voladura contra la tolerancia de fábrica', { bold: true, border: false });
+    ws.mergeCells('A2:I2'); cell(ws, 'A2', 'Llegada medida = ms en que empieza la onda de ese taladro en el registro (la 1ª llegada alineada con el tiempo del primer fanel). Vacía = no se ve su onda. Lo amarillo se puede cambiar; lo demás se calcula con la hoja Dispersión.', { wrap: true, border: false }); ws.getRow(2).height = 32;
+    cell(ws, 'A4', 'Labor', { bold: true }); ws.mergeCells('B4:D4'); cell(ws, 'B4', lab || '—', { fill: YEL });
+    hdr(ws, 5, ['Fila', 'Fanel', 'Llegada medida (ms)', '¿Dentro de tolerancia?', 'Diferencia vs nominal (ms)', 'Mín (ms)', 'Máx (ms)', 'Nominal (ms)', 'VPP pico (mm/s)'], [8, 10, 14, 16, 16, 11, 11, 12, 13]);
+    const H = mHoleArrivals(), n = Math.max(H.length + 10, 30), list = '"' + [...Array.from({ length: 20 }, (_, i) => 'MS ' + (i + 1)), ...Array.from({ length: 16 }, (_, i) => 'LP ' + (i + 1))].join(',') + '"';
+    for (let k = 0; k < n; k++) {
+      const r = 6 + k, h = H[k];
+      cell(ws, 'A' + r, h ? h.fila : null, { fill: YEL, h: 'center' });
+      const cb = cell(ws, 'B' + r, h ? nameD(h.d) : null, { fill: YEL, h: 'center' }); cb.dataValidation = { type: 'list', allowBlank: true, formulae: [list] };
+      cell(ws, 'C' + r, h && h.t != null ? h.t : null, { fill: YEL, fmt: '#,##0' });
+      cell(ws, 'D' + r, { formula: `IF(B${r}="","",IF(C${r}="","Sin llegada",IF(AND(C${r}>=F${r},C${r}<=G${r}),"Sí","No")))` }, { h: 'center', bold: true });
+      cell(ws, 'E' + r, { formula: `IF(OR(B${r}="",C${r}=""),"",C${r}-H${r})` }, { fmt: '+#,##0;-#,##0;0' });
+      [['F', 3], ['G', 4], ['H', 2]].forEach(([c, col]) => cell(ws, c + r, { formula: `IF(B${r}="","",VLOOKUP(B${r},'Dispersión'!$A$6:$D$45,${col},FALSE))` }, { fmt: '#,##0.0' }));
+      cell(ws, 'I' + r, h && h.vpp != null ? Math.round(h.vpp * 100) / 100 : null, { fill: YEL, fmt: '0.00' });
+    }
+    ws.addConditionalFormatting({ ref: `D6:D${5 + n}`, rules: [
+      { type: 'containsText', operator: 'containsText', text: 'Sí', style: { font: { color: { argb: 'FF17803A' }, bold: true } }, priority: 1 },
+      { type: 'containsText', operator: 'containsText', text: 'No', style: { font: { color: { argb: 'FFC8371E' }, bold: true }, fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FFFDE3DC' } } }, priority: 2 },
+      { type: 'containsText', operator: 'containsText', text: 'Sin llegada', style: { font: { color: { argb: 'FFB07800' }, bold: true } }, priority: 3 }] });
+    // --- Conclusiones ---
+    const wc = wb.addWorksheet('Conclusiones'); wc.getColumn(1).width = 52; wc.getColumn(2).width = 12; wc.getColumn(3).width = 60;
+    cell(wc, 'A1', 'Lo que sale de la tabla de dispersión', { bold: true, border: false });
+    hdr(wc, 3, ['Concepto', 'Valor', 'Cómo se calcula'], [52, 12, 60]);
+    const dur = M.rank && M.rank.dur ? Math.round(M.rank.dur) : 30;
+    const C = [['Duración de la onda de un taladro (ms)', dur, 'Medido en este monitoreo (cámbialo si hace falta)', YEL],
+      ['Margen con 100 ms entre MS altos, peor caso (ms)', { formula: "100-'Dispersión'!F21-'Dispersión'!E22" }, '100 ms − 30 (MS 16 sale tarde) − 30 (MS 17 sale temprano)'],
+      ['¿Alcanza para separar las ondas?', { formula: 'IF(B5>B4,"Sí","No")' }, 'Margen mayor que la duración de la onda'],
+      ['Margen con 50 ms entre MS 11–14, peor caso (ms)', { formula: "50-'Dispersión'!F16-'Dispersión'!E17" }, '50 ms − 15 (MS 11 sale tarde) − 15 (MS 12 sale temprano)'],
+      ['¿Alcanza para separar las ondas?', { formula: 'IF(B7>B4,"Sí","No")' }, 'Margen mayor que la duración de la onda'],
+      ['Taladros fuera de tolerancia en esta voladura', { formula: `COUNTIF('Revisar voladura'!D6:D${5 + n},"No")` }, 'Cuenta "No" en Revisar voladura'],
+      ['Taladros sin llegada en su rango', { formula: `COUNTIF('Revisar voladura'!D6:D${5 + n},"Sin llegada")` }, 'Cuenta "Sin llegada" en Revisar voladura']];
+    C.forEach(([a, b, c, f], k) => { const r = 4 + k; cell(wc, 'A' + r, a); cell(wc, 'B' + r, b, { fill: f, h: 'right' }); cell(wc, 'C' + r, c, { wrap: true }); });
+    const notes = ['• En %, la dispersión baja con el número: MS 1–MS 3 y LP 1–LP 3 son los más dispersos; del MS 4 en adelante queda entre ~3 % y 7.5 %.',
+      '• En ms, la dispersión sube con el número: ±7.5 (MS 2–9), ±15 (MS 11–14), ±30 (MS 16–19), +50 (MS 20); en LP de ±150 a casi ±300 ms. Para separar taladros importan los ms.',
+      '• Una llegada fuera de su rango no es dispersión normal del fanel: revisar fanel (lote), amarre o el macizo.'];
+    cell(wc, 'A13', 'Notas', { bold: true, border: false }); notes.forEach((t, k) => { wc.mergeCells(`A${14 + k}:C${14 + k}`); cell(wc, 'A' + (14 + k), t, { wrap: true, border: false }); wc.getRow(14 + k).height = 28; });
+    // fecha para el nombre
+    let fd = ''; { const mt = (M.wave && M.wave.meta) || {}, f0 = mt.EventDate ? fmtDate(mt.EventDate) : '', m1 = f0.match(/^(\d{2})\/(\d{2})\/\d{2}(\d{2})$/), m2 = String(M.name || '').match(/_(20\d{2})(\d{2})(\d{2})\d{0,6}\./);
+      if (m1) fd = `${m1[1]}-${m1[2]}-${m1[3]}`; else if (m2) fd = `${m2[3]}-${m2[2]}-${m2[1].slice(2)}`; }
+    const fname = ['Tolerancia de faneles', lab, fd].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    await saveFile(fname + '.xlsx', await xBuffer(wb));
+    $('#mdlnote').textContent = $('#dlnote').textContent;
+  } finally { busy(false); }
+}
+$('#mtolx').onclick = mTolXlsx;
 window.SV.M = M; window.SV.mCompute = mCompute; window.SV.vibXlsx = vibXlsx; window.SV.mFindWave = mFindWave;
 
 /* ================= CAMPO: sin diseño, solo taladros por fila ================= */
