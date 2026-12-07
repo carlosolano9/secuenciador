@@ -2531,7 +2531,7 @@ function mBlast(rows, title, sub, caja) {
     // posición en el plano: el taladro 1 arriba o abajo (el dibujo ordena por "lat")
     const row = hs.map((d, j) => { const pos = first === 'arriba' ? j : m - 1 - j; return { sec: 'F' + (i + 1), si: i, h: j + 1, lat: tAb ? m - 1 - pos : pos, d }; });
     row.sort((p, q) => p.d.ms - q.d.ms || p.h - q.h); // orden en que salen
-    row.forEach((r, k) => { r.first = k === 0; out.push(r); });
+    row.forEach((r, k) => { r.first = k === 0; r.h = k + 1; out.push(r); }); // número de taladro = orden de salida en su fila
   });
   let prev = null; out.forEach(r => { r.gap = prev == null ? null : r.d.ms - prev; prev = r.d.ms; });
   return { num: 1, secs: rows.map((_, i) => ({ name: 'F' + (i + 1) })), rows: out, n: out.length, dur: Math.max(...out.map(r => r.d.ms)), title, sub, cl: 'CARA LIBRE', clSub: '', techoAbajo: tAb };
