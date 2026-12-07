@@ -377,7 +377,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
         <label class="f">Distancia del sismógrafo a la última fila (m)<input id="mdist" type="number" min="0" step="1" style="width:8em"></label>
         <label class="f">En el plano, la caja techo va<select id="mtecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
         <label class="f">La columna "Taladro 1" es el taladro de la<select id="mfirst"><option value="piso">Caja piso</option><option value="techo">Caja techo</option></select></label>
-        <label class="f">Tiempos recomendados: cada fila empieza (primer número) por el taladro de la<select id="mstart"><option value="piso">Caja piso</option><option value="techo">Caja techo</option></select></label>
+        <label class="f">Secuencias: cada fila empieza (primer número) por el taladro de la<select id="mstart"><option value="piso">Caja piso</option><option value="techo">Caja techo</option></select></label>
         <span class="note" style="max-width:340px">Lo normal es empezar por la caja piso, para cuidar la caja techo. El plano pone cada taladro arriba o abajo según dónde va la caja techo.</span>
         <label class="f">La 1ª llegada de la onda corresponde a (ms)<input id="moff" type="number" step="5" style="width:8em" placeholder="auto"></label>
         <span class="note" style="max-width:340px">Vacío = el tiempo del primer retardo (el sismógrafo se dispara con el primer taladro).</span>
@@ -398,11 +398,6 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <h2 style="margin-top:20px;font-size:18px">Tiempos usados en planta</h2>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mplan1" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="mplan1n" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
-    <h2 style="margin-top:20px;font-size:18px">Tiempos recomendados en planta</h2>
-    <div id="mrecopts"></div>
-    <p class="note" id="mrecnote"></p>
-    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mplan2" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
-    <div class="scroll" id="mplan2nw" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="mplan2n" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     <h2 style="margin-top:22px;font-size:18px">Distribuciones recomendadas según la vibración</h2>
     <div id="mdrank"></div>
     <h2 style="margin-top:18px;font-size:18px">Secuencias con todos los números <span class="note" style="font-weight:400">· para cada distribución recomendada o aceptable: la de siempre y otras con los números que sobran (MS y LP)</span></h2>
@@ -412,7 +407,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="mdplan" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
       <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="mdplanN" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     </div>
-    <h2 style="margin-top:22px;font-size:18px">Distribución de tiempo <span class="note" style="font-weight:400">· en blanco y negro, en el orden de la evaluación, sin números de fanel (cada fila empieza por la caja elegida en "Tiempos recomendados")</span></h2>
+    <h2 style="margin-top:22px;font-size:18px">Distribución de tiempo <span class="note" style="font-weight:400">· en blanco y negro, en el orden de la evaluación, sin números de fanel (cada fila empieza por la caja elegida en "Secuencias")</span></h2>
     <div id="mdistw"></div>
   </section>
   </div>
@@ -2528,39 +2523,6 @@ $('#mstart').addEventListener('change', () => { try { localStorage.setItem('sv-t
 try { const t = localStorage.getItem('sv-t1m'); if (t === 'piso' || t === 'techo') $('#mstart').value = t; } catch (e) {}
 try { const t1 = localStorage.getItem('sv-t1'); if (t1 === 'piso' || t1 === 'techo') $('#mfirst').value = t1; } catch (e) {}
 
-function mRecommend(counts, used = new Set(), t0 = 100, slack = 0) {
-  // used: números ya usados en otras opciones; si hay uno libre a menos de "slack" ms del tiempo mínimo, se prefiere
-  const D = M_ALL(), key = d => d.tipo + d.serie, taken = new Set(); let prev = null; const out = [];
-  for (const c of counts) {
-    const row = [];
-    for (let j = 0; j < c; j++) {
-      const need = prev == null ? t0 : prev + Math.max(100, 0.12 * prev); // la dispersión del fanel crece con el tiempo
-      const cand = D.filter(d => d.ms >= need && !taken.has(key(d)));
-      if (!cand.length) return { rows: out, short: true };
-      const d = cand.find(x => !used.has(key(x)) && x.ms <= need + slack) || cand[0];
-      taken.add(key(d)); row.push(d); prev = d.ms;
-    }
-    out.push(row);
-  }
-  return { rows: out, short: false };
-}
-// 3 opciones: la 1 es la de siempre; la 2 y la 3 usan, en lo posible, los números que la 1 deja sin usar
-function mRecs(counts) {
-  const key = d => d.tipo + d.serie, o1 = mRecommend(counts);
-  if (o1.short) return [o1];
-  const u1 = new Set(o1.rows.flat().map(key)), ms = os => new Set(os.flatMap(o => o.rows.flat()).filter(d => d.tipo === 'PC').map(d => d.serie));
-  let best = null;
-  for (const a of [25, 50, 75, 125, 150, 175, 200]) {
-    const o2 = mRecommend(counts, u1, a, 100); if (o2.short) continue;
-    const u2 = new Set([...u1, ...o2.rows.flat().map(key)]);
-    for (const b of [25, 50, 75, 125, 150, 175, 200]) {
-      const o3 = mRecommend(counts, u2, b, 100); if (o3.short) continue;
-      const cov = ms([o1, o2, o3]).size, end = Math.max(...o2.rows.flat().map(d => d.ms), ...o3.rows.flat().map(d => d.ms));
-      if (!best || cov > best.cov || (cov === best.cov && end < best.end)) best = { cov, end, o2, o3 };
-    }
-  }
-  return best ? [o1, best.o2, best.o3] : [o1];
-}
 // caja: 'piso' o 'techo' = de qué caja es el taladro 1 de cada fila; con eso y la orientación del plano sale si va arriba o abajo
 function mBlast(rows, title, sub, caja) {
   const tAb = $('#mtecho').value === 'abajo', out = [], first = (caja === 'piso') === tAb ? 'arriba' : 'abajo';
@@ -2613,9 +2575,7 @@ function mCompute() {
     if (hasW && !r.joint && r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
     r.obs = ob.join(' · ') || (hasW ? 'Sale separada' : 'Bien separada');
   });
-  const recs = mRecs(rows.map(h => h.length)), rec = recs[0];
-  M.recs = recs; if (!(M.recSel < recs.length)) M.recSel = 0;
-  M.res = { R, top, shift, off, rec, d0, hasW };
+  M.res = { R, top, shift, off, d0, hasW };
   $('#mres').hidden = false;
   const lab = ($('#mlab').value || '').trim(), dist = +$('#mdist').value || 0;
   $('#mhead').textContent = (lab ? lab + ' · ' : '') + `${rows.length} filas, ${all.length} taladros`;
@@ -2630,9 +2590,6 @@ function mCompute() {
   M.b1 = mBlast(rows, (lab ? lab + ' · ' : '') + 'tiempos usados', `${rows.length} filas · ${all.length} taladros${hasW ? ` · PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}` : ''}${dist && hasW ? ` · sismógrafo a ${dist} m de la última fila` : ''}`, first);
   vPlanCanvas($('#mplan1'), M.b1, 1.2, true);
   vPlanCanvas($('#mplan1n'), M.b1, 1.2, 'nums');
-  M.recB = rec.short ? [] : recs.map((o, k) => mBlast(o.rows, (lab ? lab + ' · ' : '') + 'tiempos recomendados · opción ' + (k + 1), `${all.length} taladros · un número por taladro · mínimo 100 ms entre taladros${k ? ' · usa los números que deja la opción 1' : ''}`, $('#mstart').value));
-  M.b2 = M.recB[M.recSel] || null;
-  mRecRender();
   try { mDistRender(); } catch (e) {}
 }
 const mDistOpt = () => ({ lab: ($('#mlab').value || '').trim(), tAb: $('#mtecho').value === 'abajo', piso: $('#mstart').value === 'piso' });
@@ -2742,23 +2699,6 @@ function mDistRender() {
   $('#mdistw').innerHTML = rk.list.map((o, k) => `<div style="margin-top:14px;font-weight:700">${k + 1}. ${o.gh} ms entre taladros · ${o.g1} ms entre filas · <span style="color:${ST_COL[o.st]}">${ST_TXT[o.st]}</span></div><div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:6px"><canvas data-gh="${o.gh}" data-g1="${o.g1}" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>`).join('');
   $('#mdistw').querySelectorAll('canvas').forEach(cv => cDistCanvas(cv, counts, +cv.dataset.gh, +cv.dataset.g1, 1.2, mDistOpt()));
 }
-function mRecRender() {
-  const B = M.recB || [];
-  if (!B.length) { $('#mplan2').hidden = true; $('#mplan2nw').hidden = true; $('#mrecopts').innerHTML = ''; $('#mrecnote').textContent = 'Con esa cantidad de taladros no alcanzan los faneles para dejar 100 ms entre todos.'; return; }
-  $('#mplan2').hidden = false; $('#mplan2nw').hidden = false; M.b2 = B[M.recSel];
-  vPlanCanvas($('#mplan2'), M.b2, 1.2, true);
-  vPlanCanvas($('#mplan2n'), M.b2, 1.2, 'nums');
-  const use = {}; M.recs.forEach((o, k) => o.rows.flat().forEach(d => { if (d.tipo === 'PC') (use[d.serie] = use[d.serie] || new Set()).add(k + 1); }));
-  const nCov = Object.keys(use).length;
-  $('#mrecopts').innerHTML = `<div class="row" style="gap:8px;align-items:center">${B.map((b, k) => `<button type="button" class="${k === M.recSel ? '' : 'ghost '}mini" data-o="${k}">Opción ${k + 1}${k === 0 ? ' (la de siempre)' : ''}</button>`).join('')}</div>
-    <div class="scroll" style="margin-top:10px"><table class="mcov"><thead><tr><th>Fanel MS</th>${Array.from({ length: 20 }, (_, i) => `<th class="n">${i + 1}</th>`).join('')}</tr></thead><tbody>${
-      M.recs.map((o, k) => { const set = new Set(o.rows.flat().filter(d => d.tipo === 'PC').map(d => d.serie)); return `<tr${k === M.recSel ? ' class="sel"' : ''}><td><b>Opción ${k + 1}</b></td>${Array.from({ length: 20 }, (_, i) => `<td class="n">${set.has(i + 1) ? '●' : ''}</td>`).join('')}</tr>`; }).join('')}
-      <tr><td>Sin usar</td>${Array.from({ length: 20 }, (_, i) => `<td class="n warn">${use[i + 1] ? '' : '○'}</td>`).join('')}</tr></tbody></table></div>
-    <p class="note" style="margin:4px 0 0">Entre las ${B.length} opciones se usan <b>${nCov} de los 20</b> números MS. Las tres cumplen lo mismo: un número por taladro y al menos 100 ms entre taladros. MS 16 a MS 19 salen en todas porque son los únicos tiempos entre 600 y 1000 ms.</p>`;
-  $('#mrecopts').querySelectorAll('[data-o]').forEach(bt => bt.onclick = () => { M.recSel = +bt.dataset.o; mRecRender(); });
-  $('#mrecnote').textContent = M.recSel === 0 ? 'Opción 1: cada taladro con su propio número, empezando en MS 4. Entre un taladro y el siguiente hay al menos 100 ms, y en los tiempos altos se deja un 12 % del tiempo como margen por la dispersión del fanel (por eso puede saltarse algún número).'
-    : `Opción ${M.recSel + 1}: mismas reglas que la opción 1, pero elige los números que las otras opciones dejan sin usar, para ir gastando todo el stock del polvorín.`;
-}
 function mChart(cv, sc) {
   const W = 1500, H = 620, ctx = cv.getContext('2d'), { R, top, shift } = M.res, w = M.wave;
   cv.width = W * sc; cv.height = H * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0);
@@ -2847,7 +2787,6 @@ async function mPdf() {
       doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17); doc.text(['TIEMPOS USADOS EN PLANTA - DISTRIBUCIÓN DE NÚMEROS', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
       { const hh = PH - 50 - 30, ww = Math.min(iw, hh * 1500 / 860), hh2 = ww * 860 / 1500; doc.addImage(vPlanCanvas(document.createElement('canvas'), M.b1, 2, 'nums').toDataURL('image/jpeg', 0.92), 'JPEG', (W - ww) / 2, 46, ww, hh2); }
     } else plan(M.b1, ['TIEMPOS USADOS EN PLANTA', lab.toUpperCase()].filter(Boolean).join(' - '));
-    (M.recB || []).forEach((b, k) => plan(b, ['TIEMPOS RECOMENDADOS EN PLANTA - OPCIÓN ' + (k + 1), lab.toUpperCase()].filter(Boolean).join(' - ')));
     if (M.rank) { // evaluación de distribuciones y secuencias con todos los números
       doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17);
       doc.text(['DISTRIBUCIONES RECOMENDADAS SEGÚN LA VIBRACIÓN', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
