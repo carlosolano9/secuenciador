@@ -2498,6 +2498,12 @@ async function mLoad(file) {
 }
 function fmtDate(v) { if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10).split('-').reverse().join('/'); } const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v).slice(0, 24); }
 function fmtTime(v) { if (typeof v === 'number') { const s = Math.round((v % 1) * 86400); return [s / 3600 | 0, (s % 3600) / 60 | 0, s % 60].map(x => String(x).padStart(2, '0')).join(':'); } return String(v); }
+// tolerancia de fábrica FAMESA, Serie Nacional (Control de Calidad, escala de tiempos de retardo fanel): [mín, máx] en ms
+const FAM_TOL = {
+  PC: { 0: [0, 5], 1: [18, 32], 2: [42.5, 57.5], 3: [67.5, 82.5], 4: [92.5, 107.5], 5: [117.5, 132.5], 6: [142.5, 157.5], 7: [167.5, 182.5], 8: [192.5, 207.5], 9: [217.5, 232.5], 10: [242.5, 265], 11: [285, 315], 12: [335, 365], 13: [385, 415], 14: [435, 465], 15: [485, 530], 16: [570, 630], 17: [670, 730], 18: [770, 830], 19: [870, 930], 20: [970, 1050] },
+  PL: { 1: [400, 600], 2: [850, 1150], 3: [1350, 1650], 4: [1850, 2150], 5: [2350, 2650], 6: [2800, 3200], 7: [3275, 3725], 8: [3775, 4225], 9: [4275, 4725], 10: [4775, 5225], 11: [5325, 5875], 12: [5925, 6475], 13: [6510, 7090], 14: [7105, 7695], 15: [7710, 8345], 16: [8360, 9100] } };
+const tolD = d => (FAM_TOL[d.tipo] && FAM_TOL[d.tipo][d.serie]) || [d.ms * 0.9, d.ms * 1.1];
+const M_LAG = 40; // la onda llega y alcanza su pico unos ms después de la salida
 const M_ALL = () => Core.delaysFrom(DEF_DELAYS.filter(d => d.ms > 0)).sort((a, b) => a.ms - b.ms);
 function mParseDel(txt) {
   const rows = [], errs = [];
@@ -2573,6 +2579,18 @@ function mCompute() {
     if (r.joint) ob.push(`Mismos tiempos que ${r.joint.filter(x => x !== r.i + 1).map(x => 'F' + x).join(', ')}: salen juntas (${r.joint.reduce((a, x) => a + R[x - 1].hs.length, 0)} taladros), pico compartido`);
     else if (r.fromPrev != null && r.fromPrev < 60) ob.push(`Solo ${r.fromPrev} ms desde la fila anterior`);
     if (hasW && !r.joint && r.pvs < 0.15 * top.pvs) ob.push('Casi no se ve llegada en su tiempo: puede haber salido desfasado o junto a otra fila');
+    if (hasW) { // contra la tolerancia de fábrica: ¿cada fanel tiene llegada en su rango? ¿el pico cae en algún rango?
+      const thr = Math.max(2.5, 0.12 * top.pvs), seenK = new Set(), miss = [];
+      const dtw = w.n > 1 ? Math.abs(w.t[1] - w.t[0]) : 1, hw = Math.max(1, Math.round(1.5 / dtw)), envC = new Map();
+      const envW = q => { let v = envC.get(q); if (v == null) { v = 0; for (let z = Math.max(0, q - hw); z <= Math.min(w.n - 1, q + hw); z++) v = Math.max(v, w.p[z]); envC.set(q, v); } return v; };
+      r.hs.forEach(d => { const k = d.tipo + d.serie; if (seenK.has(k)) return; seenK.add(k); const [a, b] = tolD(d); let mx = 0;
+        // subida de la envolvente (no la cola de la onda anterior): envolvente menos su mínimo de los 15 ms previos
+        for (let q = 0; q < w.n; q++) { const tn = w.t[q] + shift; if (tn < a || tn > b + M_LAG) continue; const e = envW(q); let lo = e; for (let z = q - 1; z >= 0 && w.t[q] - w.t[z] <= 15; z--) lo = Math.min(lo, envW(z)); if (e - lo > mx) mx = e - lo; }
+        if (mx < thr) miss.push(`${nameD(d)} (${a}–${b} ms)`); });
+      if (miss.length) ob.push(`Sin llegada en el rango de fábrica de ${miss.join(', ')}`);
+      if (r.tp != null && r.pvs >= thr && !r.hs.some(d => { const [a, b] = tolD(d); return r.tp >= a - 5 && r.tp <= b + M_LAG; }))
+        ob.push(`Pico a ${Math.round(r.tp)} ms, fuera del rango de fábrica de ${r.hs.map(d => `${nameD(d)} (${tolD(d)[0]}–${tolD(d)[1]})`).join(', ')}: anomalía, no es la dispersión normal del fanel`);
+    }
     r.obs = ob.join(' · ') || (hasW ? 'Sale separada' : 'Bien separada');
   });
   M.res = { R, top, shift, off, d0, hasW };
@@ -2634,6 +2652,12 @@ function mDistRank() {
     else { o.st = 'bad'; o.why = `${sep} ms ${lw}${d} es poco: con la dispersión del fanel las ondas se montan y sube la vibración.`; }
     worse.forEach(k => { const [g, pc] = k.split('|').map(Number); if (o.gh <= g) { if (o.st === 'ok') o.st = 'mid'; else if (o.st === 'mid') o.st = 'bad'; o.why += ` En esta voladura, con ${g} ms entre taladros la vibración fue ${pc}% más alta que con más separación.`; } });
   });
+  // con la tolerancia de fábrica: ¿el máximo de un taladro más lo que dura su onda alcanza al mínimo del siguiente?
+  const cnt = (M.rows || []).map(h => h.length), dw = dur || 30;
+  list.forEach(o => { let r = mSeq(cnt, o.gh, o.gh, o.g1); if (!r) for (const t0 of [25, 50, 75, 100]) { r = mSeq(cnt, t0, o.gh, o.g1); if (r) break; } if (!r) return;
+    const seq = r.flat(), bad = []; for (let k = 1; k < seq.length; k++) { const p = tolD(seq[k - 1]), q = tolD(seq[k]); if (p[1] + dw > q[0]) bad.push(`${nameD(seq[k - 1])}–${nameD(seq[k])}`); }
+    if (bad.length) { if (o.st === 'ok') o.st = 'mid'; o.why += ` Con la tolerancia de fábrica pueden montarse: ${bad.slice(0, 4).join(', ')}${bad.length > 4 ? '…' : ''}.`; }
+    else o.why += ' Con la tolerancia de fábrica, los rangos de los faneles no se cruzan.'; });
   const ordS = { ok: 0, mid: 1, bad: 2 };
   list.sort((a, b) => ordS[a.st] - ordS[b.st] || b.score - a.score || (b.gh + b.g1) - (a.gh + a.g1));
   const firstOk = list.find(o => o.st !== 'bad'); if (firstOk) firstOk.best = true;
@@ -2713,7 +2737,7 @@ function mChart(cv, sc) {
   const lab = ($('#mlab').value || '').trim(), dist = +$('#mdist').value || 0;
   ctx.fillText(`${lab ? lab + ' · ' : ''}Vibración (PVS) y retardos usados`, 20, 34);
   font('normal', 16); ctx.fillStyle = '#555';
-  ctx.fillText(`PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}${dist ? ` · sismógrafo a ${dist} m de la última fila` : ''} · la 1ª llegada se alineó con ${M.res.off} ms`, 20, 58);
+  ctx.fillText(`PVS máx. ${f1(top.pvs)} mm/s en la fila ${top.i + 1}${dist ? ` · sismógrafo a ${dist} m de la última fila` : ''} · la 1ª llegada se alineó con ${M.res.off} ms · franja de color = rango de fábrica del fanel (FAMESA, Serie Nacional)`, 20, 58);
   // rejilla
   ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 1; font('normal', 14); ctx.fillStyle = '#555'; ctx.textAlign = 'right';
   const ys = ymax <= 30 ? 5 : ymax <= 80 ? 10 : 20;
@@ -2738,6 +2762,7 @@ function mChart(cv, sc) {
     r.hs.forEach(d => {
       const key = d.tipo + d.serie; seen[key] = (seen[key] || 0) + 1; if (seen[key] > 1) return;
       const n = r.hs.filter(q => q.tipo + q.serie === key).length;
+      { const [a, b] = tolD(d); ctx.fillStyle = c + '30'; ctx.fillRect(X(a), T, Math.max(2, X(b) - X(a)), B - T); }
       ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(X(d.ms), T); ctx.lineTo(X(d.ms), B); ctx.stroke(); ctx.setLineDash([]);
       ctx.save(); ctx.translate(X(d.ms) + 5, T + 6); ctx.rotate(Math.PI / 2); font('bold', 14); ctx.fillStyle = c; ctx.textAlign = 'left'; ctx.fillText(nameD(d) + (n > 1 ? ' ×' + n : ''), 0, 0); ctx.restore();
     });
