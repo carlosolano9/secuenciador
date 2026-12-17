@@ -3725,7 +3725,7 @@ hook();
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fx = (v, d = 1) => v == null || !isFinite(v) ? '—' : (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const DEF = { B: 1.5, Bv: 1.0, e: 0.7, ez: 1.0, hp: 1.6, kB: 10, dtMin: 8, dist: 30, K: 500, a: 1.6, nMC: 500, rate: 'auto', op: 0.4, ret: true, color: 'carga', src: 'dis' };
+  const DEF = { B: 1.5, Bv: 1.0, e: 0.7, ez: 1.0, hp: 1.6, kB: 10, dtMin: 8, dist: 30, K: 500, a: 1.6, nMC: 500, espIS: 6, ppvc: 700, hpK: 700, hpA: 0.7, hpB: 1.5, dTal: 64, sobM: 0, showDmg: true, rate: 'auto', op: 0.4, ret: true, color: 'carga', src: 'dis' };
   let ST = {}; try { ST = JSON.parse(localStorage.getItem('sv-sim') || '{}'); } catch (e) {}
   ST = Object.assign({}, DEF, ST);
   const save = () => { try { localStorage.setItem('sv-sim', JSON.stringify(ST)); } catch (e) {} };
@@ -3835,12 +3835,35 @@ hook();
       const rg = TOL[d.tipo] && TOL[d.tipo][d.serie]; if (rg) { const m = (rg[0] + rg[1]) / 2, sg = (rg[1] - rg[0]) / 6; return Math.max(0, m + sg * gauss(r)); }
       return Math.max(0, h.t * (1 + 0.03 * gauss(r))); });
   }
+  /* Daño hacia atrás (Holmberg–Persson completo): v = K·[q·∫ dx/(R0²+x²)^(β/2α)]^α, en un punto a d m detrás del plano de la última fila, frente al centro de la carga */
+  function hpPPV(q, H, d, K) {
+    const e = (+ST.hpB || 1.5) / (2 * (+ST.hpA || 0.7)), n = 120, dx = H / n; let s2 = 0;
+    for (let i = 0; i < n; i++) { const x = -H / 2 + (i + 0.5) * dx; s2 += dx / Math.pow(d * d + x * x, e); }
+    return K * Math.pow(q * s2, +ST.hpA || 0.7);
+  }
+  function dmgDepth(q, H, K) {
+    const pc = +ST.ppvc || 700; let lo = 0.02, hi = 40;
+    if (hpPPV(q, H, hi, K) >= pc) return hi; if (hpPPV(q, H, lo, K) < pc) return 0;
+    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (hpPPV(q, H, m, K) >= pc) lo = m; else hi = m; }
+    return lo;
+  }
+  function damage(M) {
+    const last = M.secs[M.secs.length - 1], hs = last.holes.filter(h => h.kg > 0 && h.Lc > 0);
+    const run = K => hs.map(h => ({ h, q: h.kg / h.Lc, d: dmgDepth(h.kg / h.Lc, h.Lc, K) }));
+    let K = +ST.hpK || 700, cal = false;
+    if (+ST.sobM > 0 && hs.length) { // calibración: K tal que el daño promedio de la última fila = sobrerotura medida
+      let lo = 1, hi = 20000; for (let k = 0; k < 40; k++) { const m = Math.sqrt(lo * hi), r = run(m), av = r.reduce((a, x) => a + x.d, 0) / r.length; if (av < +ST.sobM) lo = m; else hi = m; }
+      K = Math.sqrt(lo * hi); cal = true; }
+    const out = run(K), mx = out.reduce((a, x) => x.d > a.d ? x : a, { d: 0 }), avg = out.length ? out.reduce((a, x) => a + x.d, 0) / out.length : 0;
+    const dm = (+ST.dTal || 64) / 1000;
+    return { last, holes: out, max: mx, avg, K, cal, r20: 20 * dm, r40: 40 * dm };
+  }
   function analyze(M) {
     neighbors(M);
     const T = M.all.map(h => h.t), kg = M.all.map(h => h.kg), rel = relief(M, T), w = win8(T, kg), ev = [...new Set(T.filter(x => x != null))].sort((a, b) => a - b);
     M.T = T; M.rel = rel; M.w = w; M.ev = ev; M.kgTot = kg.reduce((a, b) => a + b, 0);
     M.sin = M.all.filter(h => rel[h.id] && rel[h.id].st === 'sin'); M.inv = M.all.filter(h => rel[h.id] && rel[h.id].inv && rel[h.id].st === 'sin');
-    M.mc = null; return M;
+    M.dm = damage(M); M.mc = null; return M;
   }
   function monteCarlo(M) {
     const N = clamp(+ST.nMC || 500, 50, 5000), cnt = M.all.map(() => 0), mx = []; let bad = 0, inv = 0;
@@ -3873,7 +3896,7 @@ hook();
         ${kind === 'c' ? `<label>Altura del pivot <input type="number" step="0.1" data-k="hp" style="width:70px"> m</label><label>Espaciamiento en la zanja <input type="number" step="0.1" data-k="ez" style="width:70px"> m</label>` : `<label>Espaciamiento entre taladros <input type="number" step="0.05" data-k="e" style="width:70px"> m</label>`}</div>
       <div class="stage" hidden><canvas class="c3"></canvas>
         <div class="ov"><button data-v="iso">Isométrica</button><button data-v="frente">${kind === 'c' ? 'Desde la cara libre' : 'En sección'}</button><button data-v="lado">Lateral</button><button data-v="planta">Planta</button><button data-a="big">⤢ Ampliar</button>
-          <label>Color <select data-k="color"><option value="carga">Carga</option><option value="tiempo">Tiempo de salida</option><option value="fila">${kind === 'c' ? 'Fila' : 'Sección'}</option></select></label><label>Roca <input type="range" min="0" max="0.9" step="0.05" data-k="op"></label><label><input type="checkbox" data-k="ret"> Retardos</label></div>
+          <label>Color <select data-k="color"><option value="carga">Carga</option><option value="tiempo">Tiempo de salida</option><option value="fila">${kind === 'c' ? 'Fila' : 'Sección'}</option></select></label><label>Roca <input type="range" min="0" max="0.9" step="0.05" data-k="op"></label><label><input type="checkbox" data-k="ret"> Retardos</label><label><input type="checkbox" data-k="showDmg"> Daño</label></div>
         <div class="lg"></div><div class="tip"></div>
         <div class="tl"><button data-a="rst" title="Al inicio">⏮</button><button class="go" data-a="play">▶ Disparar</button><select data-k="rate"><option value="auto">Cámara lenta adaptativa</option><option value="0.05">×0.05</option><option value="0.2">×0.2</option><option value="1">Tiempo real</option></select><span class="lb"></span><canvas></canvas></div></div>
       <div class="res"></div>`;
@@ -3881,7 +3904,7 @@ hook();
     const q = s => sec.querySelector(s), I = { kind, sec, M: null, R: null, t: -500, playing: false, sig: '', open: false, fl: [] };
     sec.querySelectorAll('[data-k]').forEach(el => { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!ST[k]; else el.value = ST[k];
       el.addEventListener(el.type === 'range' ? 'input' : 'change', () => { ST[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' ? +el.value : el.value; save();
-        if (['op', 'ret', 'color'].includes(k)) { if (I.R) { applyLook(I); draw(I); } } else refresh(I, true); }); });
+        if (['op', 'ret', 'color'].includes(k)) { if (I.R) { applyLook(I); draw(I); } } else if (k === 'showDmg') { renderRes(I); if (I.R) setT(I, I.t); } else refresh(I, true); }); });
     sec.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-v],[data-mc],tr[data-hid]'); if (!b) return;
       if (b.dataset.v) { view(I, b.dataset.v); draw(I); return; }
       if (b.matches('tr[data-hid]')) { if (I.R) { const h = I.M.all[+b.dataset.hid]; pause(I); setT(I, h.t + 0.5); sec.querySelector('.stage').scrollIntoView({ block: 'nearest' }); } return; }
@@ -3892,7 +3915,8 @@ hook();
       if (a === 'rst') { pause(I); setT(I, I.t0); }
       if (a === 'big') { sec.classList.toggle('big'); b.textContent = sec.classList.contains('big') ? '⤡ Reducir' : '⤢ Ampliar'; setTimeout(() => resize(I), 50); }
     });
-    sec.addEventListener('change', e => { const k = e.target.dataset.p; if (!k) return; ST[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; save(); analyze(I.M); renderRes(I); if (I.R) rebuild(I); });
+    sec.addEventListener('change', e => { const k = e.target.dataset.p; if (!k) return; ST[k] = e.target.type === 'checkbox' ? e.target.checked : +e.target.value; save();
+      if (k === 'showDmg') { const o = sec.querySelector('[data-k=showDmg]'); if (o) o.checked = ST.showDmg; if (I.R) setT(I, I.t); return; } analyze(I.M); renderRes(I); if (I.R) rebuild(I); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && sec.classList.contains('big')) { sec.classList.remove('big'); q('[data-a=big]').textContent = '⤢ Ampliar'; setTimeout(() => resize(I), 50); } });
     return I;
   }
@@ -3925,6 +3949,14 @@ hook();
     if (M.mc) { const m = M.mc, top = m.cnt.map((c, i) => [c, i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8);
       h += `<div class="kpis">${k(fx(100 * m.bad / m.N, 1) + ' %', 'corridas con algún taladro sin cara libre', m.bad / m.N > 0.05)}${k(fx(100 * m.inv / m.N, 1) + ' %', I.kind === 'c' ? 'corridas con una fila que sale antes que la de adelante' : 'corridas con una sección que sale antes que la de adelante', m.inv / m.N > 0.05)}${k(fx(m.p50) + ' / ' + fx(m.p95) + ' kg', 'carga máx. en 8 ms (P50 / P95)')}${k(fx(vpp(m.p95), 0) + ' mm/s', 'VPP con la carga P95')}</div>`;
       if (top.length) h += `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>${I.kind === 'c' ? 'Fila' : 'Sección'}</th><th class="n">Taladro</th><th>Fanel</th><th class="n">Sin cara libre</th></tr></thead><tbody>${top.map(([c, i]) => { const x = M.all[i]; return `<tr data-hid="${i}" style="cursor:pointer"><td>${esc(M.secs[x.si].name)}</td><td class="n">${x.h}</td><td>${esc(nameD(x.d))}</td><td class="n">${fx(100 * c / m.N, 1)} %</td></tr>`; }).join('')}</tbody></table></div>`; }
+    { const D = M.dm, fz = (key, l, u, s2 = 'any') => `<label>${l}<span><input type="number" step="${s2}" data-p="${key}" value="${ST[key]}" style="width:90px"> ${u}</span></label>`;
+      h += `<h3 style="margin:16px 0 4px;font-size:16px">Roca in situ detrás de la última ${I.kind === 'c' ? 'fila' : 'sección'} (${esc(D.last.name)}) ${D.cal ? '<span class="ok" style="font-size:13px">· calibrado con tu sobrerotura</span>' : '<span class="warn" style="font-size:13px">· sin calibrar</span>'}</h3>
+      <label style="display:inline-flex;gap:6px;font-size:14px;margin:2px 0 8px"><input type="checkbox" data-p="showDmg" ${ST.showDmg ? 'checked' : ''}> Mostrar el daño en el 3D</label>
+      <div class="kpis">${k(fx(D.avg, 1) + ' m', `daño promedio hacia atrás${D.cal ? '' : ' (sin calibrar)'}`, D.avg > M.B + 0.05)}${k(fx(D.max.d, 1) + ' m', `daño máximo${D.max.h ? ' (taladro ' + D.max.h.h + ')' : ''}`)}${k(fx(D.r20, 1) + '–' + fx(D.r40, 1) + ' m', `regla práctica 20–40 diámetros (Ø ${fx(+ST.dTal, 0)} mm)`)}${k(fx(D.K, 0), D.cal ? 'K calibrado' : 'K usado')}</div>
+      <div class="grid2">${fz('sobM', 'Sobrerotura medida detrás del último anillo (0 = sin medir)', 'm', 0.1)}${fz('dTal', 'Diámetro del taladro', 'mm', 1)}${fz('ppvc', 'VPP crítica de la roca in situ', 'mm/s')}${fz('hpK', 'Holmberg–Persson: K (si no hay medición)', '')}${fz('hpA', 'Holmberg–Persson: α', '')}${fz('hpB', 'Holmberg–Persson: β', '')}${fz('espIS', 'Espesor de roca que se muestra', 'm', 0.5)}</div>
+      <p class="note">Holmberg–Persson completo: v = K·[q·∫dx/(R₀²+x²)<sup>β/2α</sup>]<sup>α</sup>, con q = kg/m cargados de cada taladro de la última ${I.kind === 'c' ? 'fila' : 'sección'}, en un punto detrás del plano de la fila frente al centro de su carga. Donde v supera la VPP crítica la roca se fractura (zona naranja en 3D).
+      ${D.cal ? `K se ajustó a ${fx(D.K, 0)} para que el daño promedio de esta fila sea la sobrerotura que mediste (${fx(+ST.sobM, 1)} m); úsalo para comparar diseños y cargas en tu roca.` : `<b>Sin calibrar</b>: con los valores de la literatura (roca dura) el modelo sobreestima, sobre todo con columnas largas. Toma el resultado para comparar diseños entre sí; para un valor real, anota la sobrerotura que mediste en campo y K se calibra solo.`}
+      ${D.avg > M.B + 0.05 ? ' <span class="bad">El daño pasa del burden: la primera fila del próximo disparo quedará en roca fracturada.</span>' : ''}</p>`; }
     if (I.kind === 'v') h += `<p class="note" style="margin-top:10px">En vetas se cuida la caja techo: en cada sección debe salir primero el taladro de la caja piso. ${M.secs.every(s => { const hs = s.holes.filter(x => x.t != null); const p = hs.find(x => x.caja === 'Piso'); return !p || hs.every(x => x.t >= p.t); }) ? '<span class="ok">Se cumple en todas las secciones de este disparo.</span>' : '<span class="bad">Hay secciones donde la caja piso no sale primero.</span>'}</p>`;
     I.sec.querySelector('.res').innerHTML = h;
   }
@@ -3950,7 +3982,7 @@ hook();
     tc.addEventListener('pointerdown', e => { dn = true; tc.setPointerCapture(e.pointerId); go(e); }); tc.addEventListener('pointermove', e => { if (dn) go(e); }); tc.addEventListener('pointerup', () => dn = false);
   }
   function resize(I) { if (!I.R) return; const c = I.sec.querySelector('canvas.c3'), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; I.R.r.setSize(w, h, false); I.R.cam.aspect = w / h; I.R.cam.updateProjectionMatrix(); timeline(I); draw(I); }
-  function bounds(M) { let x0 = 1e9, x1 = -1e9, y0 = 0, y1 = 3; M.all.forEach(h => h.poly.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); })); return { x0, x1, y0, y1, z0: -M.B, z1: (M.secs[M.secs.length - 1].z || 0) + M.B }; }
+  function bounds(M) { let x0 = 1e9, x1 = -1e9, y0 = 0, y1 = 3; M.all.forEach(h => h.poly.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); })); return { x0, x1, y0, y1, z0: -M.B, z1: (M.secs[M.secs.length - 1].z || 0) + M.B / 2 + Math.min(+ST.espIS, 8) }; }
   function view(I, v) {
     const b = I.Bx, k = I.R.k, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, cz = (b.z0 + b.z1) / 2, sz = Math.max(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0);
     Object.assign(k, { tx: cx, ty: cy, tz: cz });
@@ -3976,8 +4008,15 @@ hook();
     const root = R.root = new THREE.Group(); R.scene.add(root); I.Bx = bounds(M); const b = I.Bx, Bz = M.B, Y = new THREE.Vector3(0, 1, 0);
     // galería (subnivel) a lo largo de las filas
     const gw = 4, gh = 3.8, gz0 = b.z0 - 4, gz1 = b.z1 + 4, gx = I.kind === 'v' ? 0 : 0;
-    const gal = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gz1 - gz0), new THREE.MeshLambertMaterial({ color: 0x6f746f, transparent: true, opacity: 0.25, side: THREE.BackSide, depthWrite: false })); gal.position.set(gx, gh / 2 - (I.kind === 'c' ? 0 : 0.0) - (I.kind === 'c' ? 0 : gh), (gz0 + gz1) / 2); root.add(gal);
-    const ge = new THREE.LineSegments(new THREE.EdgesGeometry(gal.geometry), new THREE.LineBasicMaterial({ color: 0x9aa3a0, transparent: true, opacity: 0.5 })); ge.position.copy(gal.position); root.add(ge);
+    // labor con techo en arco (bóveda): paredes rectas y arco con flecha = 1/3 del ancho
+    const yb = I.kind === 'v' ? -gh : 0, fl = gw / 3, hw = gh - fl, rr = (fl * fl + (gw / 2) ** 2) / (2 * fl), yc = yb + gh - rr, a0 = Math.asin((gw / 2) / rr);
+    const shp = new THREE.Shape(); shp.moveTo(-gw / 2, yb); shp.lineTo(gw / 2, yb); shp.lineTo(gw / 2, yb + hw);
+    for (let i = 1; i <= 24; i++) { const a = -a0 + 2 * a0 * i / 24; shp.lineTo(rr * Math.sin(-a), yc + rr * Math.cos(a)); }
+    shp.lineTo(-gw / 2, yb);
+    const gg = new THREE.ExtrudeGeometry(shp, { depth: gz1 - gz0, bevelEnabled: false, steps: 1 }); gg.translate(gx, 0, gz0);
+    const gal = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: 0x6f746f, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })); root.add(gal);
+    const ge = new THREE.LineSegments(new THREE.EdgesGeometry(gg, 20), new THREE.LineBasicMaterial({ color: 0x9aa3a0, transparent: true, opacity: 0.55 })); root.add(ge);
+    for (let z = Math.ceil(gz0 / 2) * 2; z <= gz1; z += 2) { const pts = shp.getPoints().map(p => new THREE.Vector3(p.x + gx, p.y, z)); root.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x9aa3a0, transparent: true, opacity: 0.22 }))); }
     // cara libre
     const ff = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1), new THREE.MeshBasicMaterial({ color: 0xffe06e, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
     ff.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (M.secs[0].z || 0) - Bz / 2 - 0.02); if (M.secs[0].kind !== 'zan') root.add(ff);
@@ -3991,6 +4030,15 @@ hook();
       const lb = on ? label(nameD(h.d)) : null; if (lb) { const tp = c0.clone().addScaledVector(u, h.L + 0.45); lb.position.copy(tp); root.add(lb); }
       I.parts.push({ h, rock, ch, tc, lb });
     });
+    { // roca in situ detrás de la última fila y zona dañada
+      const D = M.dm, ls = D.last, zb = ls.z + Bz / 2 + 0.01, pts = ls.holes.flatMap(x => x.poly);
+      const hull = (P) => { P = P.map(p => [+p[0].toFixed(3), +p[1].toFixed(3)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = [];
+        for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (const p of P.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
+      const hp = hull(pts);
+      if (hp.length > 2) { const ins = new THREE.Mesh(prism(hp, zb, zb + +ST.espIS), new THREE.MeshLambertMaterial({ color: 0x5f6360, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); root.add(ins);
+        const ed = new THREE.LineSegments(new THREE.EdgesGeometry(ins.geometry, 30), new THREE.LineBasicMaterial({ color: 0xb8c0bb, transparent: true, opacity: 0.6 })); root.add(ed); I.insitu = ins; }
+      I.dmg = D.holes.filter(x => x.d > 0.01).map(x => { const m = new THREE.Mesh(prism(x.h.poly, zb + 0.01, zb + 0.01 + Math.min(x.d, +ST.espIS)), new THREE.MeshLambertMaterial({ color: 0xf07a2a, transparent: true, opacity: 0.8, side: THREE.DoubleSide })); m.renderOrder = 1; m.visible = false; m.userData.h = x.h; root.add(m); return m; });
+    }
     particles(I); applyLook(I); legend(I); view(I, I.vista || 'iso');
     I.t0 = Math.min(0, (M.ev[0] || 0)) - 400; I.tEnd = (M.ev[M.ev.length - 1] || 0) + 2200; I.t = I.t0; setT(I, I.t0); resize(I);
   }
@@ -4002,7 +4050,7 @@ hook();
   function legend(I) {
     const M = I.M, mxT = M.ev[M.ev.length - 1] || 1;
     I.sec.querySelector('.lg').innerHTML = (ST.color === 'tiempo' ? `<div><i style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(u => '#' + tCol(u * mxT, mxT).getHexString()).join(',')})"></i>0 → ${fx(mxT / 1000, 2)} s</div>` : `<div><i style="background:#ee9b28"></i>Columna cargada</div>`) +
-      `<div><i style="background:#8b7b66"></i>Taco</div><div><i style="background:#555a5c"></i>Sin cargar</div><div><i style="background:#8a8a82"></i>Roca de cada taladro</div><div><i style="background:#d04a3c"></i>Sin cara libre</div><div><i style="background:#ffe06e"></i>Cara libre inicial</div>`;
+      `<div><i style="background:#8b7b66"></i>Taco</div><div><i style="background:#555a5c"></i>Sin cargar</div><div><i style="background:#8a8a82"></i>Roca de cada taladro</div><div><i style="background:#d04a3c"></i>Sin cara libre</div><div><i style="background:#ffe06e"></i>Cara libre inicial</div><div><i style="background:#5f6360"></i>Roca in situ detrás</div><div><i style="background:#f07a2a"></i>Zona dañada (VPP > crítica)</div>`;
   }
   function particles(I) {
     const M = I.M, b = I.Bx, Bz = M.B, r = rng(5), P = [], yF = Math.min(b.y0, 0);
@@ -4041,7 +4089,8 @@ hook();
     I.parts.forEach(p => { const h = p.h, f = h.t != null && h.t <= I.t, sin = I.M.rel[h.id] && I.M.rel[h.id].st === 'sin';
       if (I.playing && f && h.t > prev) I.fl.push({ h, w: now, bad: sin });
       [p.ch, p.tc, p.lb].forEach(o => { if (o) o.visible = !f && (o !== p.lb || !!ST.ret); });
-      p.rock.visible = !f || sin; p.rock.material.color.set(f && sin ? 0xd04a3c : 0x8a8a82); p.rock.material.opacity = f && sin ? 0.75 : ST.op; });
+      p.rock.visible = !f || sin;
+      if (I.dmg) I.dmg.forEach(m => { const hh = m.userData.h; m.visible = !!ST.showDmg && hh.t != null && hh.t <= I.t; }); p.rock.material.color.set(f && sin ? 0xd04a3c : 0x8a8a82); p.rock.material.opacity = f && sin ? 0.75 : ST.op; });
     partPos(I); label3(I); timeline(I); draw(I);
   }
   function rate(I) { if (ST.rate !== 'auto') return +ST.rate; let dm = Infinity; for (const e of I.M.ev) { const d = Math.abs(e - I.t); if (e - I.t > -300 && d < dm) dm = d; } return 0.05 + 0.55 * clamp((dm - 40) / 300, 0, 1); }
