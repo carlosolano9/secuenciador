@@ -1366,6 +1366,17 @@ async function loadPdf(file) {
     F.n++;
   }
   if (kgm.length) { kgm.sort((a, b) => a - b); $('#factor').value = kgm[kgm.length >> 1].toFixed(3); }
+  // secciones sin nombre en el PDF (rótulo dibujado, sin texto): tomar el rango del nombre del archivo, p. ej. "SECC A05_A09" -> A 05 ... A 09
+  const sinNom = S.rings.filter(r => r.file === F.id && /^Pág\. \d+$/.test(r.name));
+  const nm = file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+  const mr = nm.match(/([A-Z]{1,2})\s?-?\s?(\d{1,3})\s*(?:-|–|a|al|y|\s)\s*(?:\1)\s?-?\s?(\d{1,3})\s*$/i) || nm.match(/SECC?\w*\s+([A-Z]{1,2})\s?-?\s?(\d{1,3})\s*(?:-|–|a|al|y|\s)\s*(?:[A-Z]{1,2})?\s?-?\s?(\d{1,3})/i);
+  if (sinNom.length && mr) {
+    const a = +mr[2], b = +mr[3], w = mr[2].length, pre = mr[1].toUpperCase();
+    if (b >= a && b - a + 1 === sinNom.length) sinNom.forEach((r, k) => { r.name = pre + ' ' + String(a + k).padStart(w, '0'); });
+  }
+  if (sinNom.length === 1 && !mr) { const m1 = nm.match(/SECC?\w*\s+([A-Z]{1,2})\s?-?\s?(\d{1,3})\b/i); if (m1) sinNom[0].name = m1[1].toUpperCase() + ' ' + m1[2]; }
+  const nv = nm.match(/\b(?:NV|NIVEL)\.?\s*(\d{1,3}(?:\.\d)?)\b/i);
+  S.rings.filter(r => r.file === F.id && !r.nivel && nv).forEach(r => { r.nivel = 'NIVEL ' + nv[1]; });
   S.files.push(F);
 }
 async function loadXls(file) {
