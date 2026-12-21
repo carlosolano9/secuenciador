@@ -1411,7 +1411,7 @@ async function loadXls(file) {
   if (!S.seq.length) S.seq = newRings.map(r => r.id);
 }
 function renderFiles() {
-  $('#files').innerHTML = S.files.map(f => `<span class="chip">${esc(f.name)} · ${f.err ? '<span class="warn">' + esc(f.err) + '</span>' : f.n ? f.n + ' filas' : '<span class="warn">0 filas: no encontré la tabla de taladros (Taladro / Longitud / Inclinación) en este PDF</span>'}</span>`).join('');
+  $('#files').innerHTML = S.files.map(f => `<span class="chip">${esc(f.name)} · ${f.err ? '<span class="warn">' + esc(f.err) + '</span>' : f.n ? f.n + ' filas' + (S.rings.some(r => r.file === f.id && /^Pág\. \d+$/.test(r.name)) ? ' · <span class="warn">el PDF no trae el nombre de las secciones: agrega la fila y toca su nombre (✎) para ponerlo; las siguientes se numeran solas</span>' : '') : '<span class="warn">0 filas: no encontré la tabla de taladros (Taladro / Longitud / Inclinación) en este PDF</span>'}</span>`).join('');
 }
 function renderPick() {
   const groups = S.files.filter(f => f.n).map(f => `<optgroup label="${esc(f.name)}">` + S.rings.filter(r => r.file === f.id).map(r => `<option value="${r.id}">${esc(r.name)} — ${r.holes.length} tal.${S.seq.includes(r.id) ? ' ✓' : ''}</option>`).join('') + '</optgroup>');
@@ -1478,12 +1478,24 @@ function renderSeq() {
       (pm => r.holes.map((x, i) => `<tr class="${x.on ? '' : 'off'}"><td><input type="checkbox" data-r="${id}" data-i="${i}" data-k="on" ${x.on ? 'checked' : ''} aria-label="Disparar taladro ${x.h}"></td><td class="n">${x.h}${x.added ? ' <span class="tag pc">agregado</span>' : ''}</td><td class="n">${f2(x.L)}</td><td class="n">${x.inc}</td><td class="n"><input type="number" step="0.1" data-r="${id}" data-i="${i}" data-k="Lc" value="${x.Lc}" aria-label="Longitud cargada ${x.h}"></td><td class="n">${f1(x.Lc * ringKgm(r))}</td><td class="n">${c.mode === 'Manual' ? `<input type="number" min="0" max="6" data-r="${id}" data-i="${i}" data-k="ceb" value="${cebOf(x, c)}" aria-label="Cebos ${x.h}">` : cebOf(x, c)}</td><td><input type="checkbox" data-r="${id}" data-i="${i}" data-k="piso" ${pm[x.h] ? 'checked' : ''} aria-label="Taladro de piso ${x.h}"></td><td>${x.added ? `<button class="mini ghost" data-del="${id}:${i}">Quitar</button>` : ''}</td></tr>`).join(''))(pisoMap(r)) +
       `</tbody></table><div class="row" style="margin-top:10px"><span class="note">Agregar taladro copiado de:</span><select data-cp="${id}" aria-label="Copiar taladro">${S.rings.map(q => q.holes.map(x => `<option value="${q.id}:${x.h}">${esc(q.name)} · tal. ${x.h} (${f2(x.L)} m, ${x.inc}°)</option>`).join('')).join('')}</select><button class="mini" data-addh="${id}">Agregar</button></div><div class="row" style="margin-top:8px"><span class="note">o taladro nuevo:</span><label class="f">Long. perf. (m)<input type="number" step="0.01" data-nl="${id}" style="width:6em"></label><label class="f">Inclin. (°)<input type="number" step="0.1" data-ni="${id}" style="width:5.5em"></label><label class="f">Long. carg. (m)<input type="number" step="0.01" data-nc="${id}" style="width:6em" placeholder="auto"></label><button class="mini" data-newh="${id}" style="align-self:flex-end">Agregar nuevo</button></div>` +
       (r.primersPlan ? `<p class="note">Según el plano: ${r.primersPlan} cebos, ${r.chargedLen} m cargados, ${r.chargedKg} kg.</p>` : '') + '</div>' : '';
-    return `<div class="ring"><header><span class="ord">${k + 1}</span><span class="nm">${esc(r.name)}</span><span class="meta">${r.dir ? '<b style="color:var(--brick)">' + (r.dir === 'out' ? 'Desde el ' + (r.start || longest(r)) + ' hacia ambos lados' : hasLx(r) ? (r.dir === 'asc' ? 'Sentido izquierda → derecha' : 'Sentido derecha → izquierda') : (r.dir === 'asc' ? 'Sentido 1 → último' : 'Sentido último → 1')) + '</b> · ' : ''}${esc(r.fname)}${r.page ? ' · pág. ' + r.page : ''} · ${on.length}/${r.holes.length} taladros · ${f1(kg)} kg</span>
+    return `<div class="ring"><header><span class="ord">${k + 1}</span><span class="nm" data-ren="${id}" title="Toca para cambiar el nombre" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${esc(r.name)} ✎</span><span class="meta">${r.dir ? '<b style="color:var(--brick)">' + (r.dir === 'out' ? 'Desde el ' + (r.start || longest(r)) + ' hacia ambos lados' : hasLx(r) ? (r.dir === 'asc' ? 'Sentido izquierda → derecha' : 'Sentido derecha → izquierda') : (r.dir === 'asc' ? 'Sentido 1 → último' : 'Sentido último → 1')) + '</b> · ' : ''}${esc(r.fname)}${r.page ? ' · pág. ' + r.page : ''} · ${on.length}/${r.holes.length} taladros · ${f1(kg)} kg</span>
       <button class="mini ghost" data-up="${k}" ${k ? '' : 'disabled'} aria-label="Subir">↑</button><button class="mini ghost" data-dn="${k}" ${k < S.seq.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>
       <button class="mini" data-tg="${id}">${open.has(id) ? 'Cerrar' : 'Elegir taladros'}</button><button class="mini ghost" data-rm="${k}" aria-label="Quitar fila">✕</button></header>${body}</div>`;
   }).join('');
 }
 $('#seq').addEventListener('click', e => {
+  const rn = e.target.closest('[data-ren]');
+  if (rn) {
+    const r = ringById(+rn.dataset.ren), v = prompt('Nombre de la sección (ej. A 05). Las páginas siguientes del mismo PDF que no tengan nombre se numeran solas.', r.name);
+    if (v == null || !v.trim()) return;
+    r.name = v.trim().toUpperCase().replace(/\s+/g, ' ');
+    const m = r.name.match(/^(.*?)(\d+)$/);
+    if (m) {
+      const w = m[2].length; let n = +m[2];
+      S.rings.filter(q => q.file === r.file && q.page > r.page).sort((a, b) => a.page - b.page).forEach(q => { if (/^Pág\. \d+$/.test(q.name)) q.name = m[1] + String(++n).padStart(w, '0'); });
+    }
+    renderPick2(); recompute(); return;
+  }
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset;
   if (d.up) { const k = +d.up; [S.seq[k - 1], S.seq[k]] = [S.seq[k], S.seq[k - 1]]; }
