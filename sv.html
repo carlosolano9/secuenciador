@@ -167,6 +167,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <details class="more"><summary>Más ajustes</summary>
       <div class="row" style="margin-top:8px">
         <label class="f">Taladros de piso: inclinación hasta (°)<input type="number" id="pisoang" value="5" step="1"></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="pisofull" style="width:auto"> Taladros de piso: cargar toda la longitud</label>
         <label class="f" id="tolbox">Alternar de lado si el otro taladro mide al menos (%)<input type="number" id="tol" value="70" min="0" max="100" step="5"></label>
         <label class="f">Zanja = filas con todos los taladros de al menos (°)<input type="number" id="zang" value="80" min="60" max="90" step="1" style="width:5em"></label>
         <span class="note" style="align-self:flex-end" id="modenote"></span>
@@ -1102,6 +1103,11 @@ const Core = (() => {
       if (peak < 0 && i > 0 && inc[i] < inc[i - 1] - 0.005 && i > m) peak = i;
       phi[i] = peak >= 0 && i >= peak ? 180 - inc[i] : inc[i];
     }
+    // lado derecho: si al final la inclinación vuelve a subir (después de bajar), esos taladros van por debajo de la horizontal (piso del otro hastial)
+    if (peak >= 0 && n - 1 > peak && inc[n - 1] < 45) {
+      let t = n - 1; while (t - 1 > peak && inc[t - 1] < inc[t]) t--;
+      if (t < n - 1) for (let i = t + 1; i < n; i++) phi[i] = 180 + inc[i];
+    }
     return { phi, leftStart: peak >= 0 };
   }
 
@@ -1470,6 +1476,9 @@ function dRenderDel() {
 }
 document.querySelectorAll('[data-dd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.dd; S.delays.forEach(d => { if (d.ms > 0) d.use = k === 'all' || d.tipo === k; }); dSaveDel(); renderDelays(); recompute(); });
 $('#dtab').addEventListener('change', e => { if (e.target.dataset.du) { dSaveDel(); dRenderDel(); } });
+try { $('#pisofull').checked = localStorage.getItem('sv-pisofull') === '1'; } catch (e) {}
+$('#pisofull').addEventListener('change', () => { try { localStorage.setItem('sv-pisofull', $('#pisofull').checked ? '1' : '0'); } catch (e) {} recompute(); });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.pisofull) { $('#pisofull').checked = e.target.checked; $('#pisofull').dispatchEvent(new Event('change')); } });
 const isEL = () => $('#ftype').value === 'EL';
 const elDt = () => Math.max(8, +$('#eldt').value || 25);
 const usable = () => { const t = $('#ftype').value; if (t === 'EL') return Array.from({ length: 800 }, (_, k) => ({ tipo: 'EL', serie: k + 1, ms: (k + 1) * elDt() })); return Core.delaysFrom(S.delays.filter(d => d.use && (t === 'ambos' || d.tipo === t))); };
@@ -1482,7 +1491,7 @@ const modeVal = () => $('#ver').value === '3' ? 'croquis' : $('#mode').value;
 const echVal = () => $('#ver').value === '4' ? $('#zform').value : $('#ver').value === '2' ? (['z', 'zp', 'zm'].includes($('#ech').value) ? $('#ech').value : (+$('#ech').value || 2)) : 0;
 const hasLx = r => r.holes.length && r.holes.every(x => x.lx != null);
 const edgeHole = r => { const hs = r.holes.filter(x => x.on); if (!hs.length) return null; if (hasLx(r)) return hs.reduce((b, x) => (r.dir === 'asc' ? x.lx < b.lx : x.lx > b.lx) ? x : b); return r.dir === 'asc' ? hs[0] : hs[hs.length - 1]; };
-const pisoMap = r => { const sw = Core.sweep(r.holes), lim = +$('#pisoang').value, m = {}; r.holes.forEach((x, i) => m[x.h] = x.piso ?? ((sw.geo ? Core.elev(sw.phi[i]) : sw.phi[i]) <= lim)); return m; };
+const pisoMap = r => { const sw = Core.sweep(r.holes), lim = +$('#pisoang').value, m = {}; r.holes.forEach((x, i) => m[x.h] = x.piso ?? (Core.elev(sw.phi[i]) <= lim)); return m; };
 const longest = r => { const on = r.holes.filter(x => x.on); return on.length ? on.reduce((b, x) => x.L > b.L ? x : b).h : ''; };
 
 /* ---------- filas seleccionadas ---------- */
@@ -1492,7 +1501,7 @@ function renderSeq() {
   if (!S.seq.length) { $('#seq').innerHTML = '<div class="empty">Agrega las filas en el orden en que deben salir (la primera es la que está junto a la cara libre).</div>'; return; }
   $('#seq').innerHTML = S.seq.map((id, k) => {
     const r = ringById(id), on = r.holes.filter(x => x.on), kg = on.reduce((a, x) => a + x.Lc * ringKgm(r), 0);
-    const body = open.has(id) ? `<div class="holes scroll"><div class="row" style="margin:4px 0 10px"><label class="f">Cargar solo los taladros<input type="text" data-sel="${id}" placeholder="ej. 6-11 o 1,3,5-8" style="min-width:170px"></label><button class="mini" data-apsel="${id}" style="align-self:flex-end">Aplicar</button><button class="mini ghost" data-all="${id}" style="align-self:flex-end">Todos</button><button class="mini ghost" data-none="${id}" style="align-self:flex-end">Ninguno</button>${modeVal() === 'croquis' && !r.dir ? `<label class="f">Inicios de la fila<input type="text" data-starts="${id}" value="${(r.starts || []).join(',')}" placeholder="auto: ${Core.croquisStarts(r.holes.filter(x => x.on)).join(',')}" style="width:9em"></label>` : ''}<label class="f">Orden en esta fila<select data-dir="${id}"><option value="">Según criterio general</option><option value="asc" ${r.dir === 'asc' ? 'selected' : ''}>${hasLx(r) ? 'Un sentido: de izquierda a derecha en el dibujo (cara libre lateral izquierda)' : 'Un sentido: del 1 al último (cara libre lateral)'}</option><option value="desc" ${r.dir === 'desc' ? 'selected' : ''}>${hasLx(r) ? 'Un sentido: de derecha a izquierda en el dibujo (cara libre lateral derecha)' : 'Un sentido: del último al 1 (cara libre lateral)'}</option><option value="out" ${r.dir === 'out' ? 'selected' : ''}>Desde el taladro indicado hacia ambos lados (cara libre lateral al medio)</option></select></label>${(modeVal() === 'largo' || r.dir) ? `<label class="f">Empezar por el taladro<input type="number" min="1" data-start="${id}" value="${r.start || ''}" placeholder="${r.dir && r.dir !== 'out' ? (edgeHole(r) || {}).h : longest(r)}" style="width:6em"></label>` : ''}</div><table><thead><tr><th>Disparar</th><th class="n">Taladro</th><th class="n">Long. perf. (m)</th><th class="n">Inclin. (°)</th><th class="n">Long. cargada (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Piso</th><th></th></tr></thead><tbody>` +
+    const body = open.has(id) ? `<div class="holes scroll"><div class="row" style="margin:4px 0 10px"><label class="f">Cargar solo los taladros<input type="text" data-sel="${id}" placeholder="ej. 6-11 o 1,3,5-8" style="min-width:170px"></label><button class="mini" data-apsel="${id}" style="align-self:flex-end">Aplicar</button><button class="mini ghost" data-all="${id}" style="align-self:flex-end">Todos</button><label class="f" style="flex-direction:row;align-items:center;gap:6px;align-self:flex-end;margin-left:10px"><input type="checkbox" data-pisofull="1" ${$('#pisofull').checked ? 'checked' : ''} style="width:auto"> Piso: cargar toda la longitud</label><button class="mini ghost" data-none="${id}" style="align-self:flex-end">Ninguno</button>${modeVal() === 'croquis' && !r.dir ? `<label class="f">Inicios de la fila<input type="text" data-starts="${id}" value="${(r.starts || []).join(',')}" placeholder="auto: ${Core.croquisStarts(r.holes.filter(x => x.on)).join(',')}" style="width:9em"></label>` : ''}<label class="f">Orden en esta fila<select data-dir="${id}"><option value="">Según criterio general</option><option value="asc" ${r.dir === 'asc' ? 'selected' : ''}>${hasLx(r) ? 'Un sentido: de izquierda a derecha en el dibujo (cara libre lateral izquierda)' : 'Un sentido: del 1 al último (cara libre lateral)'}</option><option value="desc" ${r.dir === 'desc' ? 'selected' : ''}>${hasLx(r) ? 'Un sentido: de derecha a izquierda en el dibujo (cara libre lateral derecha)' : 'Un sentido: del último al 1 (cara libre lateral)'}</option><option value="out" ${r.dir === 'out' ? 'selected' : ''}>Desde el taladro indicado hacia ambos lados (cara libre lateral al medio)</option></select></label>${(modeVal() === 'largo' || r.dir) ? `<label class="f">Empezar por el taladro<input type="number" min="1" data-start="${id}" value="${r.start || ''}" placeholder="${r.dir && r.dir !== 'out' ? (edgeHole(r) || {}).h : longest(r)}" style="width:6em"></label>` : ''}</div><table><thead><tr><th>Disparar</th><th class="n">Taladro</th><th class="n">Long. perf. (m)</th><th class="n">Inclin. (°)</th><th class="n">Long. cargada (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Piso</th><th></th></tr></thead><tbody>` +
       (pm => r.holes.map((x, i) => `<tr class="${x.on ? '' : 'off'}"><td><input type="checkbox" data-r="${id}" data-i="${i}" data-k="on" ${x.on ? 'checked' : ''} aria-label="Disparar taladro ${x.h}"></td><td class="n">${x.h}${x.added ? ' <span class="tag pc">agregado</span>' : ''}</td><td class="n">${f2(x.L)}</td><td class="n">${x.inc}</td><td class="n"><input type="number" step="0.1" data-r="${id}" data-i="${i}" data-k="Lc" value="${x.Lc}" aria-label="Longitud cargada ${x.h}"></td><td class="n">${f1(x.Lc * ringKgm(r))}</td><td class="n">${c.mode === 'Manual' ? `<input type="number" min="0" max="6" data-r="${id}" data-i="${i}" data-k="ceb" value="${cebOf(x, c)}" aria-label="Cebos ${x.h}">` : cebOf(x, c)}</td><td><input type="checkbox" data-r="${id}" data-i="${i}" data-k="piso" ${pm[x.h] ? 'checked' : ''} aria-label="Taladro de piso ${x.h}"></td><td>${x.added ? `<button class="mini ghost" data-del="${id}:${i}">Quitar</button>` : ''}</td></tr>`).join(''))(pisoMap(r)) +
       `</tbody></table><div class="row" style="margin-top:10px"><span class="note">Agregar taladro copiado de:</span><select data-cp="${id}" aria-label="Copiar taladro">${S.rings.map(q => q.holes.map(x => `<option value="${q.id}:${x.h}">${esc(q.name)} · tal. ${x.h} (${f2(x.L)} m, ${x.inc}°)</option>`).join('')).join('')}</select><button class="mini" data-addh="${id}">Agregar</button></div><div class="row" style="margin-top:8px"><span class="note">o taladro nuevo:</span><label class="f">Long. perf. (m)<input type="number" step="0.01" data-nl="${id}" style="width:6em"></label><label class="f">Inclin. (°)<input type="number" step="0.1" data-ni="${id}" style="width:5.5em"></label><label class="f">Long. carg. (m)<input type="number" step="0.01" data-nc="${id}" style="width:6em" placeholder="auto"></label><button class="mini" data-newh="${id}" style="align-self:flex-end">Agregar nuevo</button></div>` +
       (r.primersPlan ? `<p class="note">Según el plano: ${r.primersPlan} cebos, ${r.chargedLen} m cargados, ${r.chargedKg} kg.</p>` : '') + '</div>' : '';
@@ -1548,7 +1557,7 @@ $('#seq').addEventListener('change', e => {
   if (t.dataset.dir) { ringById(+t.dataset.dir).dir = t.value || null; recompute(); return; }
   if (!t.dataset.r) return;
   const x = ringById(+t.dataset.r).holes[+t.dataset.i];
-  if (t.dataset.k === 'on') x.on = t.checked; else if (t.dataset.k === 'piso') x.piso = t.checked; else if (t.dataset.k === 'Lc') x.Lc = Math.max(0, +t.value || 0); else if (t.dataset.k === 'ceb') x.ceb = Math.max(0, parseInt(t.value) || 0);
+  if (t.dataset.k === 'on') x.on = t.checked; else if (t.dataset.k === 'piso') x.piso = t.checked; else if (t.dataset.k === 'Lc') { x.Lc = Math.max(0, +t.value || 0); x.LcMan = true; x.Lc0 = null; } else if (t.dataset.k === 'ceb') x.ceb = Math.max(0, parseInt(t.value) || 0);
   recompute();
 });
 
@@ -1595,7 +1604,16 @@ function compute() {
   return res;
 }
 const MODE_TXT = { centro: 'centro del abanico hacia los lados', largo: 'desde el taladro más largo, luego el vecino más largo y alternando lado a lado (si el otro lado no es mucho más corto)', longitud: 'desde el taladro más largo, luego el que le sigue en longitud, hasta el menor', v: 'desde el centro de cada sección (taladros verticales) y abriendo a ambos lados, alternando lado a lado', croquis: 'como el croquis TJ 135: inicios en la corona y a ~60° de cada lado al mismo tiempo, +1 tiempo por taladro, cada fila escalonada' };
+function applyPisoFull() {
+  const full = $('#pisofull').checked;
+  S.rings.forEach(r => { const pm = pisoMap(r); r.holes.forEach(x => {
+    if (x.LcMan) return;
+    if (full && pm[x.h]) { if (x.Lc0 == null) x.Lc0 = x.Lc; x.Lc = +(+x.L).toFixed(2); }
+    else if (x.Lc0 != null) { x.Lc = x.Lc0; x.Lc0 = null; }
+  }); });
+}
 function recompute() {
+  applyPisoFull();
   $('#ftnote').textContent = isEL() ? `Electrónico: un tiempo cada ${elDt()} ms; con "Máx. taladros por retardo" = 1 sale taladro por taladro.` : usable().length + ' tiempos disponibles' + ($('#ftype').value === 'ambos' ? '' : ' (solo ' + $('#ftype').value + ')') + '. Con menos tiempos, más taladros comparten retardo.';
   $('#tolbox').style.display = modeVal() === 'largo' ? '' : 'none';
   $('#elbox').style.display = isEL() ? 'flex' : 'none';
