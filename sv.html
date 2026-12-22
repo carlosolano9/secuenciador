@@ -173,6 +173,11 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       </div>
     </details>
     <p class="note" id="ftnote" style="margin-top:-4px"></p>
+    <div id="ddelbox" style="margin:2px 0 12px">
+      <div class="row" style="gap:8px;align-items:baseline"><b style="font-size:14px">Números de fanel disponibles</b><span class="note">toca un número para quitarlo si no hay en polvorín (o para volver a ponerlo)</span>
+        <span style="flex:1"></span><button type="button" class="ghost mini" data-dd="all">Todos</button><button type="button" class="ghost mini" data-dd="PC">Solo MS</button><button type="button" class="ghost mini" data-dd="PL">Solo LP</button></div>
+      <div class="chips vdel" id="ddel"></div>
+    </div>
     <div class="row">
       <select id="pick" aria-label="Fila del diseño" style="flex:1;min-width:220px"></select>
       <button id="add">Agregar fila</button>
@@ -1444,6 +1449,7 @@ document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('on', b.datas
 syncPanel($('#ver').value);
 ['ver', 'zform', 'zside', 'zang', 'mode', 'gap', 'ech', 'eldt', 'elrow', 'tol', 'pisoang', 'ftype', 'heavy', 'factor', 'maxper', 'limit', 'cebmode', 'cebbase', 't2', 't3', 't4'].forEach(id => $('#' + id).addEventListener('change', () => recompute()));
 function renderDelays() {
+  dRenderDel();
   $('#dtab tbody').innerHTML = S.delays.map((d, i) => `<tr><td>${d.tipo}</td><td class="n">${d.serie}</td><td class="n"><input type="number" data-di="${i}" value="${d.ms}" aria-label="Tiempo ${d.tipo} ${d.serie}"></td><td><input type="checkbox" data-du="${i}" ${d.use ? 'checked' : ''} aria-label="Usar ${d.tipo} ${d.serie}"></td></tr>`).join('');
 }
 $('#dtab').addEventListener('change', e => {
@@ -1452,6 +1458,18 @@ $('#dtab').addEventListener('change', e => {
   if (t.dataset.du) S.delays[+t.dataset.du].use = t.checked;
   recompute();
 });
+try { const sv = JSON.parse(localStorage.getItem('sv-ddel') || 'null'); if (Array.isArray(sv)) S.delays.forEach(d => { if (d.ms > 0) d.use = sv.includes(d.tipo + d.serie); }); } catch (e) {}
+const dSaveDel = () => { try { localStorage.setItem('sv-ddel', JSON.stringify(S.delays.filter(d => d.use && d.ms > 0).map(d => d.tipo + d.serie))); } catch (e) {} };
+function dRenderDel() {
+  const el = $('#ddel'); if (!el) return;
+  const L = S.delays.map((d, i) => ({ d, i })).filter(o => o.d.ms > 0);
+  el.innerHTML = L.map((o, k) => (k && o.d.tipo !== L[k - 1].d.tipo ? '<span class="brk"></span>' : '') +
+    `<span class="chip ${o.d.tipo === 'PC' ? 'pc' : 'pl'}${o.d.use ? '' : ' off'}" data-i="${o.i}" title="${o.d.use ? 'Toca si no hay este número' : 'Toca para volver a usarlo'}">${o.d.tipo === 'PC' ? 'MS' : 'LP'} ${o.d.serie}<small>${o.d.ms.toLocaleString('es-PE')}</small></span>`).join('');
+  el.querySelectorAll('.chip').forEach(c => c.onclick = () => { const d = S.delays[+c.dataset.i]; d.use = !d.use; dSaveDel(); renderDelays(); recompute(); });
+  $('#ddelbox').style.display = isEL() ? 'none' : '';
+}
+document.querySelectorAll('[data-dd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.dd; S.delays.forEach(d => { if (d.ms > 0) d.use = k === 'all' || d.tipo === k; }); dSaveDel(); renderDelays(); recompute(); });
+$('#dtab').addEventListener('change', e => { if (e.target.dataset.du) { dSaveDel(); dRenderDel(); } });
 const isEL = () => $('#ftype').value === 'EL';
 const elDt = () => Math.max(8, +$('#eldt').value || 25);
 const usable = () => { const t = $('#ftype').value; if (t === 'EL') return Array.from({ length: 800 }, (_, k) => ({ tipo: 'EL', serie: k + 1, ms: (k + 1) * elDt() })); return Core.delaysFrom(S.delays.filter(d => d.use && (t === 'ambos' || d.tipo === t))); };
