@@ -125,6 +125,20 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     </div>
     <div class="chips" id="files"></div>
     <p class="note" id="libnote"></p>
+    <div id="projbar" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#3333)">
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <b style="font-size:14px;align-self:center">Secuenciamientos guardados</b>
+        <button type="button" id="psave">Guardar este secuenciamiento</button>
+        <select id="plist" style="min-width:220px" aria-label="Secuenciamientos guardados"></select>
+        <button type="button" class="ghost" id="popen">Abrir</button>
+        <button type="button" class="ghost" id="pdel">Borrar</button>
+        <span style="flex:1"></span>
+        <button type="button" class="ghost" id="pdown" title="Archivo .svp con los diseños y todo lo editado, para abrirlo en otro equipo o enviarlo por WhatsApp/correo">Descargar archivo</button>
+        <button type="button" class="ghost" id="pup">Abrir archivo .svp</button>
+        <input type="file" id="pfile" hidden>
+      </div>
+      <p class="note" id="pnote" style="margin:6px 0 0"></p>
+    </div>
   </section>
 
   <section class="panel" id="p2">
@@ -1364,8 +1378,9 @@ function laborFromName(n) {
 async function loadPdf(file) {
   if (!window.pdfjsLib) throw new Error('lector de PDF no disponible');
   const data = new Uint8Array(await file.arrayBuffer());
+  const bytes = data.slice();
   const doc = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
-  const F = { id: ++uid, name: file.name, kind: 'pdf', doc, n: 0 };
+  const F = { id: ++uid, name: file.name, kind: 'pdf', doc, n: 0, bytes };
   const kgm = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const pg = await doc.getPage(p), vp = pg.getViewport({ scale: 1 }), tc = await pg.getTextContent();
@@ -1624,8 +1639,70 @@ function applyPisoFull() {
     else if (x.Lc0 != null) { x.Lc = x.Lc0; x.Lc0 = null; }
   }); });
 }
+/* ---------- guardar / abrir secuenciamientos (diseños + todo lo editado) ---------- */
+const PDB = (() => { let dbp; const open = () => dbp || (dbp = new Promise((ok, ko) => { const q = indexedDB.open('sv-proyectos', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); }));
+  const tx = async (m, f) => { const db = await open(); return new Promise((ok, ko) => { const t = db.transaction('p', m), st = t.objectStore('p'), r = f(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); }); };
+  return { put: (k, v) => tx('readwrite', st => st.put(v, k)), get: k => tx('readonly', st => st.get(k)), del: k => tx('readwrite', st => st.delete(k)), keys: () => tx('readonly', st => st.getAllKeys()) }; })();
+const P_INPUTS = () => [...document.querySelectorAll('#p2 [id], #p3 [id], #p5 [id]')].filter(el => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== 'file' && el.id !== 'factor' && el.id !== 'plist');
+const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+function projSnapshot(name) {
+  const inputs = {}; P_INPUTS().forEach(el => inputs[el.id] = el.type === 'checkbox' ? el.checked : el.value);
+  const panels = {}; document.querySelectorAll('.vpanel[data-v] [data-b]').forEach(c => panels[c.closest('.vpanel').dataset.v + ':' + c.dataset.b] = c.value);
+  return { v: 1, app: 'SV-cuerpos', name, date: new Date().toISOString(), uid,
+    files: S.files.map(f => ({ id: f.id, name: f.name, kind: f.kind, n: f.n, err: f.err || null, bytes: f.bytes || null })),
+    rings: JSON.parse(JSON.stringify(S.rings)), seq: S.seq.slice(), delays: JSON.parse(JSON.stringify(S.delays)), sel: S.sel, userSel: S.userSel, planKgm: S.planKgm || null, inputs, panels };
+}
+async function projRestore(P) {
+  if (!P || !Array.isArray(P.rings)) throw new Error('archivo no válido');
+  const files = [];
+  for (const f of P.files || []) {
+    const F = { id: f.id, name: f.name, kind: f.kind, n: f.n, err: f.err || undefined };
+    if (f.bytes) { const u = f.bytes instanceof Uint8Array ? f.bytes : typeof f.bytes === 'string' ? b64d(f.bytes) : new Uint8Array(Object.values(f.bytes)); F.bytes = u; if (window.pdfjsLib) F.doc = await pdfjsLib.getDocument({ data: u.slice(), isEvalSupported: false }).promise; }
+    files.push(F);
+  }
+  $('#precover')?.remove();
+  S.files = files; S.rings = P.rings; S.seq = P.seq || []; S.delays = P.delays || S.delays; S.sel = P.sel ?? null; S.userSel = !!P.userSel; S.planKgm = P.planKgm || null;
+  uid = Math.max(P.uid || 0, ...S.rings.map(r => r.id), ...S.files.map(f => f.id));
+  const inp = P.inputs || {}; P_INPUTS().forEach(el => { if (el.id in inp) { if (el.type === 'checkbox') el.checked = !!inp[el.id]; else el.value = inp[el.id]; } });
+  const pn = P.panels || {}; document.querySelectorAll('.vpanel[data-v] [data-b]').forEach(c => { const k = c.closest('.vpanel').dataset.v + ':' + c.dataset.b; if (k in pn) c.value = pn[k]; });
+  try { $('#pisofull').dispatchEvent(new Event('change')); } catch (e) {}
+  calcFactor(); showVer($('#ver').value); renderFiles(); renderPick2(); renderDelays(); recompute();
+}
+async function projList(sel) {
+  let ks = []; try { ks = (await PDB.keys()).filter(k => k !== '__auto').sort(); } catch (e) {}
+  $('#plist').innerHTML = ks.length ? ks.map(k => `<option${k === sel ? ' selected' : ''}>${esc(k)}</option>`).join('') : '<option value="">(ninguno guardado todavía)</option>';
+}
+const pnote = t => { $('#pnote').textContent = t; };
+$('#psave').onclick = async () => {
+  if (!S.seq.length) { pnote('Primero agrega filas a la secuencia.'); return; }
+  const def = (($('#labor').value || S.rings.find(r => r.id === S.seq[0])?.labor || 'Secuenciamiento') + ' ' + new Date().toLocaleDateString('es-PE')).trim();
+  const name = prompt('Nombre para guardar este secuenciamiento:', $('#plist').value || def); if (!name) return;
+  try { await PDB.put(name.trim(), projSnapshot(name.trim())); await projList(name.trim()); pnote('Guardado en este equipo: «' + name.trim() + '». Para abrirlo en otro equipo usa «Descargar archivo».'); }
+  catch (e) { pnote('No se pudo guardar: ' + e.message); }
+};
+$('#popen').onclick = async () => { const k = $('#plist').value; if (!k) return; try { await projRestore(await PDB.get(k)); pnote('Abierto: «' + k + '».'); } catch (e) { pnote('No se pudo abrir: ' + e.message); } };
+$('#pdel').onclick = async () => { const k = $('#plist').value; if (!k || !confirm('¿Borrar «' + k + '» de este equipo?')) return; await PDB.del(k); await projList(); pnote('Borrado.'); };
+$('#pdown').onclick = () => {
+  if (!S.files.length) { pnote('No hay diseños cargados.'); return; }
+  const name = $('#plist').value || ($('#labor').value || 'Secuenciamiento'), P = projSnapshot(name);
+  P.files.forEach(f => { if (f.bytes) f.bytes = b64e(f.bytes); });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(P)], { type: 'application/json' }));
+  a.download = (name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Secuenciamiento') + '.svp'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  pnote('Descargado «' + a.download + '». Ábrelo con «Abrir archivo .svp» en cualquier equipo.');
+};
+$('#pup').onclick = () => $('#pfile').click();
+$('#pfile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const P = JSON.parse(await f.text()); await projRestore(P); pnote('Abierto el archivo «' + f.name + '».'); } catch (er) { pnote('No se pudo abrir el archivo: ' + er.message); } };
+// guardado automático del último trabajo
+let autoT = 0;
+function autoSave() { clearTimeout(autoT); autoT = setTimeout(() => { if (S.files.length && S.seq.length) PDB.put('__auto', projSnapshot('Último trabajo')).catch(() => {}); }, 1500); }
+(async () => { await projList(); try { const A = await PDB.get('__auto'); if (A && A.rings && A.rings.length && !S.files.length) {
+  const d = new Date(A.date); const b = document.createElement('button'); b.id = 'precover'; b.type = 'button'; b.className = 'ghost'; b.textContent = 'Recuperar el último trabajo (' + d.toLocaleDateString('es-PE') + ' ' + d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) + ')';
+  b.onclick = async () => { await projRestore(A); b.remove(); pnote('Recuperado el último trabajo.'); }; $('#projbar .row').insertBefore(b, $('#psave'));
+} } catch (e) {} })();
+
 function recompute() {
-  applyPisoFull();
+  applyPisoFull(); try { autoSave(); } catch (e) {}
   $('#ftnote').textContent = isEL() ? `Electrónico: un tiempo cada ${elDt()} ms; con "Máx. taladros por retardo" = 1 sale taladro por taladro.` : usable().length + ' tiempos disponibles' + ($('#ftype').value === 'ambos' ? '' : ' (solo ' + $('#ftype').value + ')') + '. Con menos tiempos, más taladros comparten retardo.';
   $('#tolbox').style.display = modeVal() === 'largo' ? '' : 'none';
   $('#elbox').style.display = isEL() ? 'flex' : 'none';
