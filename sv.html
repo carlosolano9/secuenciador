@@ -193,13 +193,16 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <div class="grid2" style="margin-top:10px">
         <div>
           <div class="row">
-            <label class="f">Factor de carga (kg/m)<input type="number" id="factor" step="0.001" value="2.574"></label>
+            <label class="f">Densidad del ANFO (g/cm³)<input type="number" id="dens" step="0.01" min="0.5" max="1.4" value="0.88" style="width:7em"></label>
+            <label class="f">Diámetro de carguío (mm)<input type="number" id="diam" step="1" min="20" max="150" value="64" style="width:7em"></label>
+            <label class="f">ANFO por metro (kg/m)<input type="number" id="factor" step="0.001" value="2.831" readonly tabindex="-1" style="width:7em;background:transparent;border-style:dashed" title="Se calcula: densidad × π × diámetro² / 4"></label>
+            <span class="note" id="factnote" style="align-self:flex-end;max-width:360px"></span>
             <label class="f">Máx. taladros por retardo<input type="number" id="maxper" min="1" max="6" value="3"></label>
             <label class="f">Carga límite por retardo (kg)<input type="number" id="limit" step="1" value="50"></label>
             <label class="f">No juntar 2 taladros de más de (kg)<input type="number" id="heavy" step="1" value="25"></label>
           </div>
 
-          <p class="note">El factor se toma de los PDF (Cargar peso ÷ Cargar longitud) al cargarlos. La carga límite solo sirve para marcar la opción recomendada. "No juntar 2 taladros de más de": dos taladros con más de esa carga nunca salen en el mismo retardo (0 = sin límite).</p>
+          <p class="note">El ANFO por metro se calcula con la densidad y el diámetro de carguío (kg/m = densidad × π × diámetro² ÷ 4); con tubo de 51 mm pon 51. La carga límite solo sirve para marcar la opción recomendada. "No juntar 2 taladros de más de": dos taladros con más de esa carga nunca salen en el mismo retardo (0 = sin límite).</p>
           <div class="row" style="margin-top:10px">
             <label class="f">Cebos por taladro<select id="cebmode"><option value="Regla">Regla por longitud</option><option value="Manual">Manual (columna editable)</option></select></label>
             <label class="f">Longitud de referencia<select id="cebbase"><option>Perforada</option><option>Cargada</option></select></label>
@@ -1376,7 +1379,7 @@ async function loadPdf(file) {
       holes: r.holes.map((x, i) => ({ ...x, Lc: lc[i], ceb: x.cebPlan ?? null, lx: r.labels && r.labels[x.h] ? r.labels[x.h].x : null, on: !(lc[i] <= 0), added: false })) });
     F.n++;
   }
-  if (kgm.length) { kgm.sort((a, b) => a - b); $('#factor').value = kgm[kgm.length >> 1].toFixed(3); }
+  if (kgm.length) { kgm.sort((a, b) => a - b); S.planKgm = kgm[kgm.length >> 1]; calcFactor(); }
   // secciones sin nombre en el PDF (rótulo dibujado, sin texto): tomar el rango del nombre del archivo, p. ej. "SECC A05_A09" -> A 05 ... A 09
   const sinNom = S.rings.filter(r => r.file === F.id && /^Pág\. \d+$/.test(r.name));
   const nm = file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
@@ -1485,7 +1488,16 @@ const usable = () => { const t = $('#ftype').value; if (t === 'EL') return Array
 const cebOf = (x, c) => c.mode === 'Manual' && x.ceb != null ? x.ceb : x.cebPlan != null ? x.cebPlan : Core.ruleCebos(x.L, x.Lc, c.rule);
 const ringById = id => S.rings.find(r => r.id === id);
 // kg por metro propio de la fila cuando el diseño trae la carga por taladro (tabla resumen); si no, el factor general
-const ringKgm = r => (r.holes.some(x => x.kgPlan != null) && r.chargedKg > 0 && r.chargedLen > 0) ? r.chargedKg / r.chargedLen : cfg().factor;
+const ringKgm = r => cfg().factor;
+function calcFactor() {
+  const d = +$('#dens').value || 0.88, D = +$('#diam').value || 64, f = d * Math.PI * D * D / 4000;
+  $('#factor').value = f.toFixed(3);
+  const pk = S.planKgm; $('#factnote').textContent = pk ? `El plano usa ${pk.toFixed(2)} kg/m (con Ø ${D} mm equivale a una densidad de ${(pk * 4000 / (Math.PI * D * D)).toFixed(2)} g/cm³).` : 'kg/m = densidad × π × diámetro² ÷ 4';
+  try { localStorage.setItem('sv-anfo', JSON.stringify({ d, D })); } catch (e) {}
+}
+try { const a = JSON.parse(localStorage.getItem('sv-anfo') || 'null'); if (a) { $('#dens').value = a.d; $('#diam').value = a.D; } } catch (e) {}
+calcFactor();
+['dens', 'diam'].forEach(id => $('#' + id).addEventListener('input', () => { calcFactor(); recompute(); }));
 const VER_TXT = { 1: 'Abanicos (radiales)', 4: 'Zanja y luego abanicos', 2: 'Filas con cara libre al costado', 3: 'Varias filas como el croquis TJ 135' };
 const modeVal = () => $('#ver').value === '3' ? 'croquis' : $('#mode').value;
 const echVal = () => $('#ver').value === '4' ? $('#zform').value : $('#ver').value === '2' ? (['z', 'zp', 'zm'].includes($('#ech').value) ? $('#ech').value : (+$('#ech').value || 2)) : 0;
