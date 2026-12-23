@@ -2396,8 +2396,10 @@ async function drawSections(R, host, token) {
 
 /* ---------- hoja de carguío (PDF vectorial) ---------- */
 function cargaPages(doc, R, PH) {
-  const W = 842, M = 30, rowH = 12.5, c = cfg();
-  const cols = [['Fila', 62, 'l'], ['Taladro', 46, 'r'], ['Retardo', 46, 'r'], ['Long. perf. (m)', 70, 'r'], ['Long. carg. (m)', 70, 'r'], ['Carga (kg)', 58, 'r'], ['Cebos', 44, 'r'], ['Fanel', 54, 'c'], ['Tiempo (ms)', 62, 'r'], ['Kg por retardo', 70, 'r'], ['Observación', 200, 'l']];
+  const W = 842, M = 30, rowH = 14, c = cfg(), lim = +($('#limit') && $('#limit').value) || Infinity;
+  const cols = [['Taladro', 80, 'c'], ['Fanel', 84, 'c'], ['Tiempo (ms)', 84, 'r'], ['Long. perforada (m)', 104, 'r'], ['Long. cargada (m)', 104, 'r'], ['Carga (kg)', 84, 'r'], ['Cebos', 64, 'c'], ['Kg por retardo', 112, 'c']];
+  const TW = cols.reduce((a, q) => a + q[1], 0), X0 = M + (W - 2 * M - TW) / 2;
+  const tx = (t, x, w, a, y) => doc.text(t, a === 'r' ? x + w - 8 : a === 'c' ? x + w / 2 : x + 6, y, { align: a === 'r' ? 'right' : a === 'c' ? 'center' : 'left' });
   const head = (title, first) => {
     doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
     doc.text(title, M, 38);
@@ -2417,57 +2419,65 @@ function cargaPages(doc, R, PH) {
       });
       put('   (orden de salida)');
     }
-    if (first) doc.text(`Taladros: ${R.n}   ·   Carga total: ${f1(R.kg)} kg   ·   Máx. por retardo: ${f1(R.mic)} kg   ·   Retardos: ${R.used}   ·   Faneles: ${R.fan}   ·   Factor: ${R.rings.some(q => ringById(q.id).holes.some(x => x.kgPlan != null)) ? 'carga del diseño' : c.factor + ' kg/m'}   ·   Cara libre antes de ${R.rings[0].name}`, M, 68);
-    let x = M, y = 84;
-    doc.setFillColor(31, 78, 120); doc.rect(M, y - 9.5, cols.reduce((a, q) => a + q[1], 0), 14, 'F');
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
-    cols.forEach(([t, w, a]) => { doc.text(t, a === 'r' ? x + w - 4 : a === 'c' ? x + w / 2 : x + 4, y, { align: a === 'r' ? 'right' : a === 'c' ? 'center' : 'left' }); x += w; });
-    return y + 14;
+    let y = 68;
+    if (first) { // resumen en recuadros
+      const K = [['Taladros', String(R.n)], ['Carga total', f1(R.kg) + ' kg'], ['Máx. por retardo', f1(R.mic) + ' kg'], ['Retardos', String(R.used)], ['Faneles', String(R.fan)], ['Factor', R.rings.some(q => ringById(q.id).holes.some(x => x.kgPlan != null)) ? 'del diseño' : c.factor + ' kg/m'], ['Cara libre', 'antes de ' + R.rings[0].name]];
+      const bw = (W - 2 * M - 6 * 6) / 7;
+      K.forEach(([k, v], i) => { const x = M + i * (bw + 6); doc.setFillColor(242, 244, 247); doc.roundedRect(x, y, bw, 34, 3, 3, 'F'); doc.setTextColor(90); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.text(k, x + 7, y + 12); doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); if (k === 'Máx. por retardo' && R.mic > lim) doc.setTextColor(200, 55, 30); doc.text(v, x + 7, y + 27); });
+      y += 46;
+    } else y += 6;
+    doc.setFillColor(31, 78, 120); doc.rect(X0, y, TW, 18, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+    let x = X0; cols.forEach(([t, w, a]) => { tx(t, x, w, a, y + 12); x += w; });
+    return y + 18;
   };
   const T = ['DISEÑO DE CARGUÍO', ($('#labor').value || '').trim(), ($('#nivel').value || '').trim()].filter(Boolean).join(' - ').toUpperCase();
-  let y = head(T, true), last = -1, ring = null;
-  doc.setFontSize(8.5);
+  let y = head(T, true), last = -1, ring = null, band = 0;
+  const ringInfo = name => { const rr = R.rows.filter(q => q.ring === name); return `${rr.length} taladros · ${f1(rr.reduce((a, q) => a + q.kg, 0))} kg`; };
   for (const r of R.rows) {
-    if (y > PH - 40) { doc.addPage([W, PH], 'landscape'); y = head(T + ' (continuación)', false); doc.setFontSize(8.5); }
-    if (r.ring !== ring) { ring = r.ring; doc.setDrawColor(17); doc.setLineWidth(0.8); doc.line(M, y - 9, W - M - 30, y - 9); }
-    else if (r.slot !== last) { doc.setDrawColor(200); doc.setLineWidth(0.3); doc.line(M, y - 9, W - M - 30, y - 9); }
-    const first = r.slot !== last; last = r.slot;
-    const obs = (r.piso ? 'Piso. ' : '') + (r.added ? 'Taladro agregado' + (r.from && r.from !== 'nuevo' ? ' (copia de ' + r.from + ')' : '') : '') + (r.Lc <= 0.05 ? (r.added ? '; ' : '') + 'Sin carga estimada: revisar' : '');
-    const vals = [r.ring, String(r.h), first ? String(r.slot + 1) : '', f2(r.L), f2(r.Lc), f1(r.kg), String(r.ceb), nameD(r.d), r.d.ms.toLocaleString('es-PE'), first ? f1(r.kgd) : '', obs];
-    let x = M;
+    const newRing = r.ring !== ring, need = rowH + (newRing ? 18 : 0);
+    if (y + need > PH - 18) { doc.addPage([W, PH], 'landscape'); y = head(T + ' (continuación)', false); if (!newRing) { doc.setFillColor(223, 232, 242); doc.rect(X0, y, TW, 16, 'F'); doc.setTextColor(31, 78, 120); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text(`Fila ${r.ring} (continuación)`, X0 + 8, y + 11.5); y += 16; } }
+    if (newRing) { ring = r.ring; doc.setFillColor(223, 232, 242); doc.rect(X0, y, TW, 18, 'F'); doc.setTextColor(31, 78, 120); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('Fila ' + r.ring, X0 + 8, y + 12.5); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(70); doc.text(ringInfo(r.ring), X0 + 70, y + 12.5); y += 18; }
+    const first = r.slot !== last; if (first) band ^= 1; last = r.slot;
+    if (band) { doc.setFillColor(247, 247, 247); doc.rect(X0, y, TW, rowH, 'F'); }
+    if (first) { doc.setDrawColor(205); doc.setLineWidth(0.5); doc.line(X0, y, X0 + TW, y); }
+    const yy = y + 10; let x = X0;
     cols.forEach(([t, w, a], i) => {
-      doc.setFont('helvetica', i === 7 || i === 6 ? 'bold' : 'normal'); doc.setTextColor(17);
-      if (i === 7) {
-        if (r.d.tipo === 'PL') { doc.setFillColor(255, 212, 0); doc.rect(x + 6, y - 8.5, w - 12, 11, 'F'); }
-        else doc.setTextColor(212, 0, 0);
-      }
-      doc.text(vals[i], a === 'r' ? x + w - 4 : a === 'c' ? x + w / 2 : x + 4, y, { align: a === 'r' ? 'right' : a === 'c' ? 'center' : 'left' });
+      doc.setTextColor(17); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+      if (i === 0) { doc.setFont('helvetica', 'bold'); tx(String(r.h), x, w, a, yy); if (r.piso || r.added || r.Lc <= 0.05) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.8); doc.setTextColor(r.Lc <= 0.05 ? 200 : 120, r.Lc <= 0.05 ? 55 : 120, r.Lc <= 0.05 ? 30 : 120); doc.text(r.Lc <= 0.05 ? 'revisar' : r.added ? 'agregado' : 'piso', x + w / 2 + 11, yy); } }
+      else if (i === 1) { const nm = nameD(r.d), pl = r.d.tipo === 'PL'; doc.setFillColor(...(pl ? [255, 212, 0] : [200, 30, 30])); doc.roundedRect(x + w / 2 - 22, y + 2, 44, rowH - 4, 2, 2, 'F'); doc.setTextColor(pl ? 17 : 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); tx(nm, x, w, 'c', yy - 0.5); }
+      else if (i === 2) tx(r.d.ms.toLocaleString('es-PE'), x, w, a, yy);
+      else if (i === 3) tx(f2(r.L), x, w, a, yy);
+      else if (i === 4) tx(f2(r.Lc), x, w, a, yy);
+      else if (i === 5) tx(f1(r.kg), x, w, a, yy);
+      else if (i === 6) { doc.setFont('helvetica', 'bold'); tx(String(r.ceb), x, w, a, yy); }
+      else if (i === 7 && first) { const over = r.kgd > lim; doc.setFillColor(...(over ? [253, 227, 220] : [226, 239, 218])); doc.roundedRect(x + 18, y + 1.5, w - 36, rowH - 3, 2, 2, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...(over ? [200, 55, 30] : [23, 128, 58])); tx(f1(r.kgd) + ' kg', x, w, 'c', yy); }
       x += w;
     });
     y += rowH;
   }
-  // conteo de faneles
-  const C = conteo(R.rows);
-  const need = 60 + Math.ceil(C.length / 4) * rowH;
-  if (y + need > PH - 30) { doc.addPage([W, PH], 'landscape'); y = 50; } else y += 18;
-  doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
-  doc.text('Cantidad de Faneles', M, y); y += 16;
-  doc.setFontSize(8.5);
-  const per = Math.ceil(C.length / 4), cw = 190;
+  doc.setDrawColor(31, 78, 120); doc.setLineWidth(1); doc.line(X0, y, X0 + TW, y);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8); doc.setTextColor(100);
+  doc.text(`Las filas sombreadas juntas salen en el mismo retardo. Kg por retardo: verde = dentro del límite${isFinite(lim) ? ' (' + lim + ' kg)' : ''}, rojo = lo pasa. "piso" = taladro de piso cargado en toda su longitud.`, X0, y + 12);
+  y += 12;
+  // cantidad de faneles
+  const C = conteo(R.rows), cw = 96, perRow = Math.floor((W - 2 * M) / cw), nr = Math.ceil(C.length / perRow);
+  const need = 70 + nr * 22;
+  if (y + 34 + need > PH - 30) { doc.addPage([W, PH], 'landscape'); doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(T + ' (continuación)', M, 38); y = 72; } else y += 34;
+  doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+  doc.text('Cantidad de faneles a sacar del polvorín', M, y); doc.setDrawColor(200); doc.setLineWidth(0.8); doc.line(M, y + 6, W - M, y + 6); y += 22;
   C.forEach((v, i) => {
-    const cx = M + Math.floor(i / per) * cw, cy = y + (i % per) * rowH;
-    doc.setFont('helvetica', 'bold');
-    if (v.d.tipo === 'PL') { doc.setFillColor(255, 212, 0); doc.rect(cx, cy - 8.5, 40, 11, 'F'); doc.setTextColor(17); } else doc.setTextColor(212, 0, 0);
-    doc.text(nameD(v.d), cx + 3, cy);
-    doc.setTextColor(17); doc.setFont('helvetica', 'normal');
-    doc.setFont('helvetica', 'bold'); doc.text(`${v.fan} Und.`, cx + 78, cy, { align: 'right' });
+    const cx = M + (i % perRow) * cw, cy = y + Math.floor(i / perRow) * 22, pl = v.d.tipo === 'PL';
+    doc.setFillColor(...(pl ? [255, 212, 0] : [200, 30, 30])); doc.roundedRect(cx, cy - 10, 42, 15, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8); doc.setTextColor(pl ? 17 : 255); doc.text(nameD(v.d), cx + 21, cy, { align: 'center' });
+    doc.setTextColor(17); doc.setFontSize(9.5); doc.text(`${v.fan}`, cx + 50, cy); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90); doc.text('und.', cx + 50 + doc.getTextWidth(String(v.fan)) * 9.5 / 8 + 3, cy);
   });
-  y += per * rowH + 8;
-  const pc = C.filter(v => v.d.tipo === 'PC').reduce((a, v) => a + v.fan, 0), pl = C.filter(v => v.d.tipo === 'PL').reduce((a, v) => a + v.fan, 0);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(17);
-  const el = C.filter(v => v.d.tipo === 'EL').reduce((a, v) => a + v.fan, 0);
-  doc.text(el ? `Total: ${el} detonadores electrónicos (uno por cebo), programados taladro por taladro según la tabla` : `Total: PC ${pc} Und. + PL ${pl} Und. = ${pc + pl} Und.`, M, y);
-  y += 26; doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  y += nr * 22 + 6;
+  const pc = C.filter(v => v.d.tipo === 'PC').reduce((a, v) => a + v.fan, 0), pl = C.filter(v => v.d.tipo === 'PL').reduce((a, v) => a + v.fan, 0), el = C.filter(v => v.d.tipo === 'EL').reduce((a, v) => a + v.fan, 0);
+  const tot = el ? `Total: ${el} detonadores electrónicos (uno por cebo), programados taladro por taladro según la tabla` : `Total: MS (PC) ${pc} und.  +  LP (PL) ${pl} und.  =  ${pc + pl} faneles`;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); const tw = doc.getTextWidth(tot) + 24;
+  doc.setFillColor(242, 244, 247); doc.roundedRect(M, y, tw, 22, 3, 3, 'F'); doc.setTextColor(17); doc.text(tot, M + 12, y + 15);
+  y += 46; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(17);
   doc.text('Responsable de carguío: ____________________________     Supervisor: ____________________________     Fecha / guardia: ________________', M, Math.min(y, PH - 22));
 }
 
