@@ -97,6 +97,19 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .mcov td,.mcov th{padding:3px 6px;min-width:22px}.mcov td.n{text-align:center}
 .vsub{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .vsub[hidden]{display:none}
+.wz{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}.wz[hidden]{display:none}
+.wznav{position:sticky;top:10px;margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 10px}
+.wznav h3{font-size:15px;margin:0 4px 6px}.wznav .g{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);margin:12px 6px 4px}
+.wznav button{display:flex;gap:9px;align-items:center;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:6px 8px;border-radius:6px;font-size:14px;font-weight:400;min-height:36px;box-shadow:none}
+.wznav button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}.wznav button.on{background:color-mix(in srgb,var(--ink) 11%,transparent);font-weight:700}
+.wznav i,.sidx i{font-style:normal;min-width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.wznav i.ok{background:#2e9d4f;border-color:#2e9d4f;color:#fff}.wznav i.wr{background:#d29a00;border-color:#d29a00;color:#fff}
+.wzfoot{display:flex;justify-content:space-between;gap:8px;margin-top:18px;border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap}
+.sidx{position:sticky;top:0;z-index:30;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin-top:8px;scrollbar-width:thin}.sidx[hidden]{display:none}
+.sidx button{flex:none;white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:20px;padding:4px 12px 4px 5px;font-size:13px;font-weight:400;min-height:32px;display:inline-flex;gap:6px;align-items:center;box-shadow:none}
+.sidx button.on{border-color:var(--ink);font-weight:700}.sidx button:disabled{opacity:.45}
+@media(max-width:860px){.wz{grid-template-columns:1fr;gap:0}.wznav{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;gap:4px;padding:6px;margin-top:10px}.wznav h3,.wznav .g{display:none}.wznav button{white-space:nowrap;width:auto;flex:none}}
+@media(max-width:600px){.mtab{padding:6px 10px;font-size:15px}.mtab span{font-size:11px}}
 .stab{border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);min-height:44px;padding:6px 16px;font-weight:700;font-size:15px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
 .stab span{font-weight:400;font-size:12px;color:var(--soft)}
 .stab.on{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
@@ -113,11 +126,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <button type="button" class="mtab" data-m="ana" aria-selected="false">Análisis <span>vibración, daño, fragmentación, perforación</span></button>
   </div>
   <div class="vsub" id="asub" role="tablist" aria-label="Análisis" hidden>
-    <button type="button" class="stab" data-s="a-reg">Registros y ley <span>atenuación, carga por retardo</span></button>
-    <button type="button" class="stab" data-s="a-onda">Onda elemental <span>tiempos que no suman ondas</span></button>
-    <button type="button" class="stab" data-s="a-dano">Daño <span>halos H&amp;P en la caja</span></button>
-    <button type="button" class="stab" data-s="a-frag">Fragmentación <span>Kuz-Ram</span></button>
-    <button type="button" class="stab" data-s="a-desv">Perforación <span>longitud real y desviación</span></button>
+    <button type="button" class="stab" data-s="a-vib">Análisis de vibraciones <span>registros, historial, norma</span></button>
+    <button type="button" class="stab" data-s="a-lej">Campo lejano <span>ley de atenuación, carga por retardo</span></button>
+    <button type="button" class="stab" data-s="a-onda">Onda elemental <span>retardos que no suman ondas</span></button>
+    <button type="button" class="stab" data-s="a-cer">Campo cercano y daño <span>H&amp;P, halos, ábaco</span></button>
+    <button type="button" class="stab" data-s="a-frag">Fragmentación <span>Kuz-Ram, Swebrec</span></button>
+    <button type="button" class="stab" data-s="a-desv">Perforación <span>longitud real, desviación</span></button>
   </div>
   <div class="vsub" id="vsub" role="tablist" aria-label="Vetas" hidden>
     <button type="button" class="stab" data-s="veta">Diseño <span>secuencia desde el PDF de AEGIS</span></button>
@@ -509,11 +523,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
   </section>
   </div>
   <div id="mAna" hidden>
-  <!-- ============ REGISTROS Y LEY DE ATENUACIÓN ============ -->
-  <div data-ap="a-reg">
-  <section class="panel">
-    <h2><b>1</b> Registros del sismógrafo</h2>
-    <p class="note" style="margin-top:0">Carga varios CSV del Instantel (uno por voladura o por punto de monitoreo). Pon la distancia al disparo y la carga máxima por retardo de cada uno: con eso se arma la ley de atenuación. También puedes agregar mediciones a mano (de tu BD de vibraciones) sin la onda.</p>
+  <!-- ============ ANÁLISIS DE VIBRACIONES ============ -->
+  <div class="wz" data-ap="a-vib" data-name="Análisis de vibraciones">
+  <div class="wzmain">
+  <section class="panel" data-step="Registros" data-grp="Registros" data-done="#aRegTab tbody tr">
+    <h2><b></b> Registros del sismógrafo</h2>
+    <p class="note" style="margin-top:0">Carga los CSV del Instantel del mismo punto de monitoreo (o de varios puntos). Pon la distancia al disparo y la carga máxima por retardo: con eso se arma también el modelo de campo lejano. Puedes agregar mediciones a mano desde tu BD de vibraciones.</p>
     <div class="row" style="align-items:stretch;gap:10px">
       <div class="drop" id="adrop" tabindex="0" role="button" aria-label="Cargar registros" style="flex:1;min-width:260px;padding:14px">
         <strong>Arrastra aquí uno o varios CSV del sismógrafo</strong><br><span class="note">o haz clic · Instantel (Blastware / THOR) con la forma de onda</span>
@@ -522,25 +537,58 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <div style="display:flex;flex-direction:column;gap:8px;justify-content:center">
         <button type="button" class="ghost mini" id="aFromMon">+ Usar la onda cargada en Vetas · Monitoreo</button>
         <button type="button" class="ghost mini" id="aAddMan">+ Agregar medición a mano</button>
-        <button type="button" class="ghost mini" id="aPasteBtn">Pegar mediciones desde Excel</button>
+        <button type="button" class="ghost mini" data-paste="1">Pegar mediciones desde Excel</button>
         <button type="button" class="ghost mini" id="aClear">Quitar todos</button>
       </div>
     </div>
-    <div id="aPasteBox" hidden style="margin-top:8px">
-      <p class="note" style="margin:0 0 4px">Pega columnas en este orden: <b>Nombre · Distancia (m) · Carga por retardo (kg) · PPV (mm/s) · Frecuencia (Hz, opcional)</b>. Una fila por medición.</p>
-      <textarea id="aPaste" rows="5" style="width:100%;font-family:ui-monospace,monospace" placeholder="TJ 710 06/12	45	32	19.6	85"></textarea>
-      <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="mini" id="aPasteOk">Agregar</button><span class="note" id="aPasteNote"></span></div>
+    <div class="apaste" hidden style="margin-top:8px">
+      <p class="note" style="margin:0 0 4px">Pega columnas en este orden: <b>Nombre · Fecha (dd/mm/aaaa) · Distancia (m) · Carga por retardo (kg) · PVS (mm/s) · Frecuencia (Hz, opcional)</b>. Una fila por medición.</p>
+      <textarea rows="5" style="width:100%;font-family:ui-monospace,monospace" placeholder="TJ 710	06/12/2026	45	32	19.6	85"></textarea>
+      <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="mini" data-pasteok="1">Agregar</button><span class="note"></span></div>
     </div>
-    <div class="scroll" style="margin-top:10px"><table id="aRegTab"></table></div>
-    <div class="row" style="margin-top:18px;align-items:flex-end;justify-content:space-between;gap:12px">
-      <h2 style="margin:0;font-size:18px">Cumplimiento de norma de todos los registros</h2>
+    <p class="note" id="aRegMsg"></p>
+    <div class="scroll" style="margin-top:10px"><table id="aRegTab" class="aregtab"></table></div>
+  </section>
+  <section class="panel" data-step="Historial y evolución" data-grp="Análisis" data-done="#aEvoTab tbody tr">
+    <h2><b></b> Historial: cómo evolucionan las voladuras</h2>
+    <p class="note" style="margin-top:0">Los registros ordenados por fecha. Sirve para ver si los cambios en la voladura (tiempos, carga por retardo, entubado) bajaron la vibración en el punto de monitoreo.</p>
+    <div class="kpis" id="aEvoK"></div>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="aEvoC" style="display:block;width:100%;min-width:620px;height:auto"></canvas></div>
+    <div class="scroll" style="margin-top:10px"><table id="aEvoTab"></table></div>
+  </section>
+  <section class="panel" data-step="Cumplimiento de norma" data-grp="Análisis" data-done="#aNormTab tbody tr" data-warn="#aNormNote .bad">
+    <div class="row" style="align-items:flex-end;justify-content:space-between;gap:12px">
+      <h2 style="margin:0"><b></b> Cumplimiento de norma</h2>
       <label class="f">Norma<select id="aNorm"></select></label>
     </div>
     <p class="note" id="aNormNote" style="margin:6px 0 8px"></p>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="aNormC" style="display:block;width:100%;min-width:620px;height:auto"></canvas></div>
+    <p class="note" style="margin:4px 0 0">Puntos más tenues = registros más antiguos; más fuertes = los más recientes.</p>
+    <div class="scroll" style="margin-top:10px"><table id="aNormTab"></table></div>
   </section>
-  <section class="panel">
-    <h2><b>2</b> Ley de atenuación <span class="note" style="font-weight:400">· regresión con los registros marcados</span></h2>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte de vibraciones</h2>
+    <p class="note" style="margin-top:0">El PDF lleva la tabla de registros, el historial, el cumplimiento de norma con su gráfico y el detalle por registro. El Excel lleva todos los registros para tu BD.</p>
+    <div class="row" style="gap:8px"><button type="button" id="aVibPdf">Descargar PDF</button><button type="button" class="ghost" id="aVibXlsx">Descargar Excel</button></div>
+  </section>
+  </div></div>
+
+  <!-- ============ CAMPO LEJANO ============ -->
+  <div class="wz" data-ap="a-lej" data-name="Modelo de campo lejano" hidden>
+  <div class="wzmain">
+  <section class="panel" data-step="Mediciones" data-grp="Mediciones" data-done="#lMedTab tbody tr">
+    <h2><b></b> Mediciones</h2>
+    <p class="note" style="margin-top:0">Son los mismos registros de "Análisis de vibraciones" (con distancia, carga por retardo y PVS). Aquí puedes agregar más a mano o pegarlos desde tu BD. Para la ley sirven varias distancias distintas.</p>
+    <div class="row" style="gap:8px"><button type="button" class="ghost mini" id="lAddMan">+ Agregar medición a mano</button><button type="button" class="ghost mini" data-paste="1">Pegar mediciones desde Excel</button></div>
+    <div class="apaste" hidden style="margin-top:8px">
+      <p class="note" style="margin:0 0 4px">Columnas: <b>Nombre · Fecha · Distancia (m) · Carga por retardo (kg) · PVS (mm/s) · Frecuencia (Hz, opcional)</b>.</p>
+      <textarea rows="5" style="width:100%;font-family:ui-monospace,monospace"></textarea>
+      <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="mini" data-pasteok="1">Agregar</button><span class="note"></span></div>
+    </div>
+    <div class="scroll" style="margin-top:10px"><table id="lMedTab" class="aregtab"></table></div>
+  </section>
+  <section class="panel" data-step="Regresión" data-grp="Modelo" data-done="#aLawK div" data-warn="#aLawNote .bad">
+    <h2><b></b> Regresión <span class="note" style="font-weight:400">· PPV contra distancia escalada</span></h2>
     <div class="row" style="gap:12px;align-items:flex-end">
       <label class="f">Modelo<select id="aModel">
         <option value="dev">Devine · DE = D / √W</option>
@@ -548,36 +596,41 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
         <option value="lan">Langefors–Kihlström · √(W / D^1.5)</option>
       </select></label>
       <label class="f">Confianza (%)<input id="aConf" type="number" min="50" max="99" step="1" value="80" style="width:6em"></label>
-      <span class="note" style="max-width:420px">La recta de confianza sube la recta media (50 %) en z × error estándar de los residuos (distribución normal, una cola). Con 80 %, 8 de cada 10 voladuras quedarían por debajo.</span>
+      <span class="note" style="max-width:420px">La recta de diseño sube la recta media (50 %) en z × error estándar de los residuos (normal, una cola). Con 80 %, 8 de cada 10 voladuras quedarían por debajo.</span>
     </div>
     <div class="kpis" id="aLawK" style="margin-top:10px"></div>
     <div class="scroll" style="margin-top:8px"><table id="aLawTab"></table></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="aLawC" style="display:block;width:100%;min-width:620px;height:auto"></canvas></div>
     <p class="note" id="aLawNote"></p>
   </section>
-  <section class="panel">
-    <h2><b>3</b> Carga máxima por retardo <span class="note" style="font-weight:400">· ábaco con la ley de atenuación</span></h2>
+  <section class="panel" data-step="Ábaco de carga" data-grp="Aplicación" data-done="#aAbTab tbody tr">
+    <h2><b></b> Ábaco: carga máxima por retardo</h2>
     <div class="row" style="gap:12px;align-items:flex-end">
       <label class="f">PPV límite (mm/s)<input id="aPPVlim" type="number" min="1" step="1" value="50" style="width:7em"></label>
       <label class="f">Distancias (m)<input id="aDists" type="text" value="10, 15, 20, 30, 40, 50, 75, 100" style="width:18em"></label>
       <label class="f">Distancia a la labor que se cuida (m)<input id="aDuse" type="number" min="1" step="1" value="30" style="width:7em"></label>
     </div>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="aAbC" style="display:block;width:100%;min-width:620px;height:auto"></canvas></div>
     <div class="scroll" style="margin-top:10px"><table id="aAbTab"></table></div>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
       <button type="button" class="ghost" id="aToLimit">Usar en Cuerpos como "Carga límite por retardo"</button>
       <button type="button" class="ghost" id="aTo3D">Usar esta ley en la simulación 3D</button>
-      <span style="flex:1"></span>
-      <button type="button" class="ghost" id="aRegXlsx">Excel de registros y ley</button>
-      <button type="button" id="aRegPdf">PDF</button>
+      <button type="button" class="ghost" id="aNo3D" hidden>Dejar de usarla en la 3D</button>
     </div>
     <p class="note" id="aAbNote"></p>
   </section>
-  </div>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte del modelo de campo lejano</h2>
+    <p class="note" style="margin-top:0">El PDF lleva las mediciones, la regresión con su gráfico, la comparación de modelos y el ábaco de carga máxima por retardo.</p>
+    <div class="row" style="gap:8px"><button type="button" id="aRegPdf">Descargar PDF</button><button type="button" class="ghost" id="aRegXlsx">Descargar Excel</button></div>
+  </section>
+  </div></div>
 
   <!-- ============ ONDA ELEMENTAL ============ -->
-  <div data-ap="a-onda" hidden>
-  <section class="panel">
-    <h2><b>1</b> Onda elemental <span class="note" style="font-weight:400">· la onda de un solo taladro</span></h2>
+  <div class="wz" data-ap="a-onda" data-name="Onda elemental" hidden>
+  <div class="wzmain">
+  <section class="panel" data-step="Onda elemental" data-grp="Onda elemental" data-done="#oInfo b.okb">
+    <h2><b></b> Onda elemental <span class="note" style="font-weight:400">· la onda de un solo taladro</span></h2>
     <p class="note" style="margin-top:0">Elige un registro y recorta la ventana donde está la onda de <b>un solo taladro</b> (lo ideal es un disparo de prueba de 1 taladro, o el primer taladro de la voladura si sale aislado). Con esa onda se simula qué pasa al cambiar los tiempos.</p>
     <div class="row" style="gap:12px;align-items:flex-end">
       <label class="f">Registro<select id="oSrc" style="min-width:240px"></select></label>
@@ -590,8 +643,8 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <p class="note" id="oInfo"></p>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="oWaveC" style="display:block;width:100%;min-width:760px;height:auto"></canvas></div>
   </section>
-  <section class="panel">
-    <h2><b>2</b> Una fila: PVS según el retardo entre taladros</h2>
+  <section class="panel" data-step="Retardos 2D" data-grp="Simulación 2D" data-done="#o2K div">
+    <h2><b></b> Una fila: PVS según el retardo entre taladros</h2>
     <div class="row" style="gap:12px;align-items:flex-end">
       <label class="f">Taladros por fila<input id="oN" type="number" min="2" max="40" step="1" value="10" style="width:6em"></label>
       <label class="f">Retardo desde (ms)<input id="oD0" type="number" min="1" step="1" value="1" style="width:6em"></label>
@@ -602,14 +655,22 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="o2C" style="display:block;width:100%;min-width:760px;height:auto"></canvas></div>
     <p class="note" id="o2Note"></p>
   </section>
-  <section class="panel">
-    <h2><b>3</b> Con tus faneles: secuencias de números MS / LP</h2>
+  <section class="panel" data-step="Criterio por VPP" data-grp="Simulación 2D" data-done="#oLimK div">
+    <h2><b></b> Criterio por VPP <span class="note" style="font-weight:400">· el retardo que asegura no pasar una vibración</span></h2>
+    <p class="note" style="margin-top:0">Pones la vibración que no quieres pasar y se busca el retardo entre taladros desde el cual la fila ya no la supera (con la misma fila y dispersión del paso anterior).</p>
+    <div class="row" style="gap:12px;align-items:flex-end"><label class="f">PVS que no quiero pasar (mm/s)<input id="oLim" type="number" min="0.5" step="0.5" value="40" style="width:8em"></label></div>
+    <div class="kpis" id="oLimK" style="margin-top:10px"></div>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="oLimC" style="display:block;width:100%;min-width:760px;height:auto"></canvas></div>
+    <p class="note" id="oLimNote"></p>
+  </section>
+  <section class="panel" data-step="Con tus faneles" data-grp="Simulación 2D" data-done="#o3Tab tbody tr">
+    <h2><b></b> Con tus faneles: secuencias de números MS / LP</h2>
     <p class="note" style="margin-top:0">Prueba la fila con números de fanel seguidos (o saltando uno), con los tiempos dentro de la tolerancia de fábrica de cada número (300 simulaciones). P90 = la PVS que no se pasa en 9 de cada 10 voladuras. Solo se usan los números que tienes marcados como disponibles en Cuerpos.</p>
     <div class="scroll"><table id="o3Tab"></table></div>
     <p class="note" id="o3Note"></p>
   </section>
-  <section class="panel">
-    <h2><b>4</b> Varias filas: mapa de retardos entre taladros y entre filas</h2>
+  <section class="panel" data-step="Retardos 3D" data-grp="Simulación 3D" data-done="#o4K div">
+    <h2><b></b> Varias filas: mapa de retardos entre taladros y entre filas</h2>
     <div class="row" style="gap:12px;align-items:flex-end">
       <label class="f">Filas<input id="oR" type="number" min="2" max="12" step="1" value="4" style="width:6em"></label>
       <label class="f">Entre taladros hasta (ms)<input id="oH1" type="number" min="10" step="5" value="100" style="width:6em"></label>
@@ -620,16 +681,38 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     </div>
     <div class="kpis" id="o4K" style="margin-top:10px"></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="o4C" style="display:block;width:100%;min-width:760px;height:auto"></canvas></div>
-    <div class="row" style="gap:8px;margin-top:10px"><span style="flex:1"></span><button type="button" id="oPdf">PDF de la onda elemental</button></div>
     <p class="note" id="o4Note"></p>
   </section>
-  </div>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte de la onda elemental</h2>
+    <p class="note" style="margin-top:0">El PDF lleva la onda elemental, la curva de la fila, el criterio por VPP, la tabla con tus faneles y el mapa de retardos (si lo simulaste).</p>
+    <div class="row" style="gap:8px"><button type="button" id="oPdf">Descargar PDF</button></div>
+  </section>
+  </div></div>
 
-  <!-- ============ DAÑO H&P ============ -->
-  <div data-ap="a-dano" hidden>
-  <section class="panel">
-    <h2><b>1</b> Daño alrededor del taladro <span class="note" style="font-weight:400">· Holmberg–Persson por niveles de PPV crítica</span></h2>
-    <p class="note" style="margin-top:0">Compara hasta 3 columnas de carga (por ejemplo: tal como se carga hoy, con tubo de 51 mm y con tubería de 38 mm). Los halos muestran hasta dónde llega cada nivel de daño. Usa las mismas constantes que la simulación 3D.</p>
+  <!-- ============ CAMPO CERCANO Y DAÑO ============ -->
+  <div class="wz" data-ap="a-cer" data-name="Campo cercano y daño" hidden>
+  <div class="wzmain">
+  <section class="panel" data-step="Mediciones" data-grp="Mediciones" data-done="#cMedTab tbody tr">
+    <h2><b></b> Mediciones cerca del taladro <span class="note" style="font-weight:400">· opcional, para sacar K y α de tu roca</span></h2>
+    <p class="note" style="margin-top:0">Geófonos a pocos metros del taladro (en superficie o en sondaje). Por cada lectura: altura de carga H, taco T, diámetro, densidad, distancia horizontal del geófono al eje del taladro Ro, profundidad del geófono desde el collar Xo y la PPV medida. Si no tienes mediciones, salta al paso 3 y usa K y α de la simulación 3D.</p>
+    <pre class="note" style="background:var(--bg);padding:8px;border-radius:6px;white-space:pre-wrap;margin:0 0 8px">  collar ── geófono (Ro, Xo)       FHP = (q / Ro) · [ atan((H + T − Xo) / Ro) − atan((T − Xo) / Ro) ]
+     │ taco T                        q = densidad × π × d² / 4  (kg/m)
+     █ carga H                       PPV = K · FHP^α   (Holmberg–Persson con β = 2α)</pre>
+    <div class="row" style="gap:8px"><button type="button" class="ghost mini" id="cAdd">+ Agregar fila</button><button type="button" class="ghost mini" id="cPasteBtn">Pegar desde Excel</button><button type="button" class="ghost mini" id="cEx">Poner un ejemplo</button><button type="button" class="ghost mini" id="cClr">Vaciar</button></div>
+    <div id="cPasteBox" hidden style="margin-top:8px"><p class="note" style="margin:0 0 4px">Columnas: <b>Taladro · H (m) · T (m) · Diámetro (mm) · Densidad (g/cm³) · Ro (m) · Xo (m) · PPV (mm/s)</b></p><textarea id="cPaste" rows="5" style="width:100%;font-family:ui-monospace,monospace"></textarea><div class="row" style="gap:8px;margin-top:6px"><button type="button" class="mini" id="cPasteOk">Agregar</button></div></div>
+    <div class="scroll" style="margin-top:10px"><table id="cMedTab"></table></div>
+  </section>
+  <section class="panel" data-step="Regresión" data-grp="Modelo" data-done="#cRegK div" data-warn="#cRegNote .bad">
+    <h2><b></b> Regresión de Holmberg–Persson</h2>
+    <div class="kpis" id="cRegK"></div>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="cRegC" style="display:block;width:100%;min-width:620px;height:auto"></canvas></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="ghost" id="cUse">Usar K y α en los halos de daño</button></div>
+    <p class="note" id="cRegNote"></p>
+  </section>
+  <section class="panel" data-step="Halos de daño" data-grp="Aplicación" data-done="#dResTab tbody tr" data-warn="#dResTab .bad">
+    <h2><b></b> Halos de daño <span class="note" style="font-weight:400">· por niveles de PPV crítica</span></h2>
+    <p class="note" style="margin-top:0">Compara hasta 3 columnas de carga (por ejemplo: tal como se carga hoy, con tubo de 51 mm y con tubería de 38 mm). Los halos muestran hasta dónde llega cada nivel de daño.</p>
     <div class="grid2">
       <label class="f">K de Holmberg–Persson<input id="dK" type="number" step="10" style="width:8em"></label>
       <label class="f">α<input id="dA" type="number" step="0.05" style="width:8em"></label>
@@ -642,15 +725,26 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <div class="kpis" id="dK2" style="margin-top:12px"></div>
     <div class="scroll" style="margin-top:10px"><table id="dResTab"></table></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="dC" style="display:block;width:100%;min-width:760px;height:auto"></canvas></div>
-    <div class="row" style="gap:8px;margin-top:10px"><span style="flex:1"></span><button type="button" id="dPdf">PDF del daño</button></div>
     <p class="note" id="dNote"></p>
   </section>
-  </div>
+  <section class="panel" data-step="Ábaco de daño" data-grp="Aplicación" data-done="#dAbNote b">
+    <h2><b></b> Ábaco de daño <span class="note" style="font-weight:400">· radio de daño según el diámetro de carguío</span></h2>
+    <div class="row" style="gap:12px;align-items:flex-end"><label class="f">Densidad del explosivo (g/cm³)<input id="dAbRho" type="number" step="0.01" value="0.88" style="width:7em"></label><label class="f">Longitud de carga (m)<input id="dAbL" type="number" step="0.5" value="13" style="width:7em"></label></div>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="dAbC" style="display:block;width:100%;min-width:620px;height:auto"></canvas></div>
+    <p class="note" id="dAbNote"></p>
+  </section>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte de campo cercano y daño</h2>
+    <p class="note" style="margin-top:0">El PDF lleva las mediciones y la regresión (si las cargaste), los halos de daño por columna, la tabla de radios y el ábaco de daño.</p>
+    <div class="row" style="gap:8px"><button type="button" id="dPdf">Descargar PDF</button></div>
+  </section>
+  </div></div>
 
-  <!-- ============ FRAGMENTACIÓN KUZ-RAM ============ -->
-  <div data-ap="a-frag" hidden>
-  <section class="panel">
-    <h2><b>1</b> Fragmentación estimada <span class="note" style="font-weight:400">· Kuz-Ram (Cunningham) y Swebrec desde el diseño</span></h2>
+  <!-- ============ FRAGMENTACIÓN ============ -->
+  <div class="wz" data-ap="a-frag" data-name="Fragmentación" hidden>
+  <div class="wzmain">
+  <section class="panel" data-step="Datos del diseño" data-grp="Diseño" data-done="#fK div">
+    <h2><b></b> Datos del diseño <span class="note" style="font-weight:400">· Kuz-Ram (Cunningham) y Swebrec</span></h2>
     <p class="note" style="margin-top:0">Predice la curva granulométrica antes de disparar. Sirve para comparar diseños (burden, espaciamiento, diámetro, carga); no reemplaza la medición con fotos.</p>
     <div class="grid2">
       <label class="f">Factor de roca A (Cunningham)<select id="fApre"><option value="">elige o escribe…</option><option value="4">Roca blanda / muy fracturada (≈ 4)</option><option value="6">Roca media (≈ 6)</option><option value="8">Roca dura, poco fracturada (≈ 8)</option><option value="11">Roca muy dura, masiva (≈ 11)</option></select><input id="fA" type="number" step="0.5" value="7" style="width:8em"></label>
@@ -667,17 +761,26 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <label class="f">Abertura de la parrilla / sobretamaño (cm)<input id="fOver" type="number" step="5" value="60" style="width:8em"></label>
     </div>
     <div class="kpis" id="fK" style="margin-top:12px"></div>
-    <div class="scroll" style="margin-top:10px"><table id="fTab"></table></div>
+  </section>
+  <section class="panel" data-step="Granulometría y modelos" data-grp="Análisis" data-done="#fTab tbody tr">
+    <h2><b></b> Granulometría y modelos</h2>
+    <div class="scroll"><table id="fTab"></table></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="fC" style="display:block;width:100%;min-width:760px;height:auto"></canvas></div>
-    <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="ghost mini" id="fKeep">+ Guardar esta curva para comparar</button><button type="button" class="ghost mini" id="fClr">Borrar las guardadas</button><span style="flex:1"></span><button type="button" id="fPdf">PDF de fragmentación</button></div>
+    <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="ghost mini" id="fKeep">+ Guardar esta curva para comparar</button><button type="button" class="ghost mini" id="fClr">Borrar las guardadas</button></div>
     <p class="note" id="fNote"></p>
   </section>
-  </div>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte de fragmentación</h2>
+    <p class="note" style="margin-top:0">El PDF lleva los datos del diseño, P20/P50/P80, el % de sobretamaño y la curva con las guardadas para comparar.</p>
+    <div class="row" style="gap:8px"><button type="button" id="fPdf">Descargar PDF</button></div>
+  </section>
+  </div></div>
 
-  <!-- ============ DESVIACIÓN Y LONGITUD REAL ============ -->
-  <div data-ap="a-desv" hidden>
-  <section class="panel">
-    <h2><b>1</b> Perforación: longitud real y desviación</h2>
+  <!-- ============ PERFORACIÓN ============ -->
+  <div class="wz" data-ap="a-desv" data-name="Perforación" hidden>
+  <div class="wzmain">
+  <section class="panel" data-step="Datos de perforación" data-grp="Datos" data-done="#xTab tbody tr" data-warn="#xErr .warn">
+    <h2><b></b> Datos de perforación</h2>
     <p class="note" style="margin-top:0">Pega desde Excel la tabla de lo perforado. Puedes usar solo longitudes (lo medido con la wincha) o las coordenadas del levantamiento (Boretrak o topografía).</p>
     <div class="row" style="gap:12px;align-items:flex-end">
       <label class="f">Qué tienes<select id="xMode">
@@ -690,15 +793,25 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     </div>
     <textarea id="xIn" rows="8" style="width:100%;margin-top:8px;font-family:ui-monospace,monospace" placeholder="Pega aquí (columnas separadas por tabulación, ; o espacios)"></textarea>
     <p class="note" id="xErr"></p>
-    <div class="kpis" id="xK" style="margin-top:6px"></div>
+  </section>
+  <section class="panel" data-step="Análisis por taladro" data-grp="Análisis" data-done="#xTab tbody tr">
+    <h2><b></b> Análisis por taladro</h2>
+    <div class="kpis" id="xK"></div>
     <div class="scroll" style="margin-top:10px"><table id="xTab"></table></div>
-    <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap">
+  </section>
+  <section class="panel" data-step="Vistas" data-grp="Análisis" data-done="#xTab tbody tr">
+    <h2><b></b> Vistas</h2>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
       <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;flex:1 1 520px"><canvas id="xC1" style="display:block;width:100%;min-width:520px;height:auto"></canvas></div>
       <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;flex:1 1 520px"><canvas id="xC2" style="display:block;width:100%;min-width:520px;height:auto"></canvas></div>
     </div>
-    <div class="row" style="gap:8px;margin-top:10px"><span style="flex:1"></span><button type="button" class="ghost" id="xXlsx">Excel</button><button type="button" id="xPdf">PDF de la perforación</button></div>
   </section>
-  </div>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte de perforación</h2>
+    <p class="note" style="margin-top:0">El PDF lleva el resumen, el detalle por taladro y las vistas en planta y perfil. El Excel, la tabla por taladro.</p>
+    <div class="row" style="gap:8px"><button type="button" id="xPdf">Descargar PDF</button><button type="button" class="ghost" id="xXlsx">Descargar Excel</button></div>
+  </section>
+  </div></div>
   </div>
 </div>
 <div class="busy" id="busy">Procesando…</div>
@@ -2384,7 +2497,7 @@ function setMode(m) {
   const main = m === 'cuerpo' ? 'cuerpo' : (m === 'ana' || /^a-/.test(m)) ? 'ana' : 'veta';
   document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === main; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   if (main === 'veta' && m === 'veta' && setMode.sub && setMode.sub !== 'veta' && setMode.fromMain) m = setMode.sub; // volver a la última pestaña de Vetas
-  if (main === 'ana' && m === 'ana') m = setMode.asub || 'a-reg';
+  if (main === 'ana' && (m === 'ana' || !document.querySelector(`#mAna [data-ap="${m}"]`))) m = (setMode.asub && document.querySelector(`#mAna [data-ap="${setMode.asub}"]`)) ? setMode.asub : 'a-vib';
   setMode.fromMain = false;
   const vs = document.getElementById('vsub'); if (vs) vs.hidden = main !== 'veta';
   const as = document.getElementById('asub'); if (as) as.hidden = main !== 'ana';
@@ -2395,6 +2508,7 @@ function setMode(m) {
   if (main === 'veta') setMode.sub = m;
   if (main === 'ana') { setMode.asub = m; if (window.SVA && SVA.show) SVA.show(m); }
   try { localStorage.setItem('sv-mode', m); } catch (e) {}
+  window.dispatchEvent(new Event('sv-mode'));
 }
 document.querySelectorAll('.mtab').forEach(b => b.onclick = () => { setMode.fromMain = true; setMode(b.dataset.m); });
 document.querySelectorAll('.stab').forEach(b => b.onclick = () => setMode(b.dataset.s));
@@ -4260,10 +4374,12 @@ hook();
   nSel.innerHTML = Object.entries(NORMS).map(([k, n]) => `<option value="${k}">${esc(n.name)}</option>`).join('');
   try { const v = localStorage.getItem('sv-anorm'); if (v && NORMS[v]) nSel.value = v; } catch (e) {}
   function freqOf(w) { const s = M.wave; M.wave = w; try { return mFreqCalc(); } catch (e) { return null; } finally { M.wave = s; } }
+  const isoOf = s => { if (!s) return ''; const m = String(s).match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; } const q = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return q ? q[0] : ''; };
+  const dmy = iso => iso ? iso.split('-').reverse().join('/') : '';
   function addWave(w, name) {
     const F = w.sps ? freqOf(w) : null, mt = w.meta || {};
     const pvs = Math.max(...w.p), ci = w.ppv.indexOf(Math.max(...w.ppv));
-    A.recs.push({ id: ++A.seq, name, w, F, fecha: mt.EventDate ? fmtDate(mt.EventDate) : '', eq: mt.SerialNumber || '', D: num(mt.Distance) || NaN, Q: num(mt.ChargePerDelay || mt.MaxChargePerDelay) || NaN, ppv: w.ppv, pvs, fr: F ? F[ci].fAt : NaN, use: true });
+    A.recs.push({ id: ++A.seq, name, w, F, date: isoOf(mt.EventDate ? fmtDate(mt.EventDate) : ''), time: mt.EventTime ? fmtTime(mt.EventTime) : '', eq: mt.SerialNumber || '', D: num(mt.Distance) || NaN, Q: num(mt.ChargePerDelay || mt.MaxChargePerDelay) || NaN, ppv: w.ppv, pvs, fr: F ? F[ci].fAt : NaN, use: true });
   }
   async function loadFiles(files) {
     busy(true); const bad = [];
@@ -4287,56 +4403,81 @@ hook();
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); loadFiles([...e.dataTransfer.files]); };
   fin.onchange = () => { loadFiles([...fin.files]); fin.value = ''; };
   $('#aFromMon').onclick = () => { if (!M.wave) { regRender('Primero carga un CSV en Vetas · Monitoreo.'); return; } addWave(M.wave, (M.name || 'Monitoreo').replace(/\.[^.]+$/, '')); const r = A.recs[A.recs.length - 1], d = num($('#mdist') && $('#mdist').value); if (d) r.D = d; regRender(); };
-  $('#aAddMan').onclick = () => { A.recs.push({ id: ++A.seq, name: 'Medición ' + (A.recs.length + 1), man: true, D: NaN, Q: NaN, pvs: NaN, fr: NaN, use: true }); regRender(); };
+  const addMan = () => { A.recs.push({ id: ++A.seq, name: 'Medición ' + (A.recs.length + 1), man: true, date: '', D: NaN, Q: NaN, pvs: NaN, fr: NaN, use: true }); regRender(); };
+  $('#aAddMan').onclick = addMan; $('#lAddMan').onclick = addMan;
   $('#aClear').onclick = () => { A.recs = []; regRender(); };
-  $('#aPasteBtn').onclick = () => { $('#aPasteBox').hidden = !$('#aPasteBox').hidden; };
-  $('#aPasteOk').onclick = () => {
-    let n = 0; $('#aPaste').value.split(/\r?\n/).forEach(l => {
-      const c = l.split(/\t|;|\s{2,}/).map(s => s.trim()).filter(s => s !== ''); if (c.length < 4) return;
-      const D = num(c[1]), Q = num(c[2]), V = num(c[3]); if (![D, Q, V].every(Number.isFinite)) return;
-      A.recs.push({ id: ++A.seq, name: c[0], man: true, D, Q, pvs: V, fr: num(c[4]), use: true }); n++;
+  document.querySelectorAll('#mAna [data-paste]').forEach(b => { const box = b.closest('section').querySelector('.apaste'); b.onclick = () => { box.hidden = !box.hidden; }; });
+  document.querySelectorAll('#mAna .apaste').forEach(box => { const ta = box.querySelector('textarea'), note = box.querySelector('.note:last-child'); box.querySelector('[data-pasteok]').onclick = () => {
+    let n = 0; ta.value.split(/\r?\n/).forEach(l => {
+      const c = l.split(/\t|;|\s{2,}/).map(s => s.trim()).filter(s => s !== ''); if (c.length < 5) return;
+      const hasD = /\d[\/\-.]\d/.test(c[1]) && !/^[\d.,]+$/.test(c[1]), o = hasD ? 2 : 1, D = num(c[o]), Q = num(c[o + 1]), V = num(c[o + 2]); if (![D, Q, V].every(Number.isFinite)) return;
+      A.recs.push({ id: ++A.seq, name: c[0], man: true, date: hasD ? isoOf(c[1]) : '', D, Q, pvs: V, fr: num(c[o + 3]), use: true }); n++;
     });
-    $('#aPasteNote').textContent = n ? `Se agregaron ${n} mediciones.` : 'No encontré filas con 4 números (nombre, distancia, carga, PPV).'; if (n) { $('#aPaste').value = ''; regRender(); }
-  };
-  function regRender(msg) {
-    const T = $('#aRegTab');
-    if (!A.recs.length) { T.innerHTML = ''; $('#aNormNote').innerHTML = msg ? `<span class="warn">${esc(msg)}</span>` : 'Sin registros todavía.'; $('#aNormC').width = 0; lawRender(); ondaSrc(); return; }
-    T.innerHTML = `<thead><tr><th>Usar</th><th>Registro</th><th>Fecha</th><th class="n">Distancia (m)</th><th class="n">Carga por retardo (kg)</th><th class="n">Tran</th><th class="n">Vert</th><th class="n">Long</th><th class="n">PVS (mm/s)</th><th class="n">Frec. en el PPV (Hz)</th><th class="n">DE = D/√W</th><th></th></tr></thead><tbody>` +
-      A.recs.map(r => `<tr data-id="${r.id}"><td><input type="checkbox" data-k="use" ${r.use ? 'checked' : ''}></td><td><input type="text" data-k="name" value="${esc(r.name)}" style="width:13em"></td><td class="note">${esc(r.fecha || '')}${r.eq ? ' · ' + esc(r.eq) : ''}</td>
+    note.textContent = n ? `Se agregaron ${n} mediciones.` : 'No encontré filas con nombre, fecha, distancia, carga y PVS.'; if (n) { ta.value = ''; regRender(); }
+  }; });
+  const byDate = R => R.slice().sort((a, b) => (a.date || '9999') < (b.date || '9999') ? -1 : (a.date || '9999') > (b.date || '9999') ? 1 : a.id - b.id);
+  function regTable(T) {
+    T.innerHTML = !A.recs.length ? '<tbody><tr><td class="note">Sin registros todavía.</td></tr></tbody>' : `<thead><tr><th>Usar</th><th>Registro</th><th>Fecha</th><th class="n">Distancia (m)</th><th class="n">Carga por retardo (kg)</th><th class="n">Tran</th><th class="n">Vert</th><th class="n">Long</th><th class="n">PVS (mm/s)</th><th class="n">Frec. en el PPV (Hz)</th><th class="n">DE = D/√W</th><th></th></tr></thead><tbody>` +
+      A.recs.map(r => `<tr data-id="${r.id}"><td><input type="checkbox" data-k="use" ${r.use ? 'checked' : ''}></td><td><input type="text" data-k="name" value="${esc(r.name)}" style="width:12em">${r.eq ? `<div class="note">${esc(r.eq)}</div>` : ''}</td><td><input type="date" data-k="date" value="${r.date || ''}" style="width:10em"></td>
       <td class="n"><input type="number" data-k="D" value="${Number.isFinite(r.D) ? r.D : ''}" step="1" style="width:6em"></td><td class="n"><input type="number" data-k="Q" value="${Number.isFinite(r.Q) ? r.Q : ''}" step="0.5" style="width:6em"></td>
       ${r.man ? `<td colspan="3" class="note">a mano</td><td class="n"><input type="number" data-k="pvs" value="${Number.isFinite(r.pvs) ? r.pvs : ''}" step="0.1" style="width:6em"></td><td class="n"><input type="number" data-k="fr" value="${Number.isFinite(r.fr) ? r.fr : ''}" step="1" style="width:5em"></td>`
         : `${r.ppv.map(v => `<td class="n">${fx(v)}</td>`).join('')}<td class="n"><b>${fx(r.pvs)}</b></td><td class="n">${fx(r.fr)}</td>`}
       <td class="n">${r.D > 0 && r.Q > 0 ? fx(r.D / Math.sqrt(r.Q), 2) : '—'}</td><td><button type="button" class="ghost mini" data-del="1">Quitar</button></td></tr>`).join('') + '</tbody>';
     T.querySelectorAll('tr[data-id]').forEach(tr => {
       const r = A.recs.find(x => x.id === +tr.dataset.id);
-      tr.querySelectorAll('[data-k]').forEach(inp => inp.onchange = () => { const k = inp.dataset.k; r[k] = k === 'use' ? inp.checked : k === 'name' ? inp.value : num(inp.value); regRender(); });
+      tr.querySelectorAll('[data-k]').forEach(inp => inp.onchange = () => { const k = inp.dataset.k; r[k] = k === 'use' ? inp.checked : (k === 'name' || k === 'date') ? inp.value : num(inp.value); regRender(); });
       tr.querySelector('[data-del]').onclick = () => { A.recs = A.recs.filter(x => x !== r); regRender(); };
     });
-    normRender(msg); lawRender(); ondaSrc();
   }
-  function normRender(msg) {
-    const N = NORMS[nSel.value] || NORMS.osmre, R = A.recs.filter(r => r.use);
+  function regRender(msg) {
+    regTable($('#aRegTab')); regTable($('#lMedTab'));
+    $('#aRegMsg').innerHTML = msg ? `<span class="warn">${esc(msg)}</span>` : '';
+    normRender(); evoRender(); lawRender(); ondaSrc();
+  }
+  const PAL = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
+  function normRender() {
+    const N = NORMS[nSel.value] || NORMS.osmre, R = byDate(A.recs.filter(r => r.use && (r.F || (Number.isFinite(r.pvs) && Number.isFinite(r.fr)))));
     let worst = null; const res = R.map(r => {
-      const pts = r.F ? r.F.flatMap(o => o.pts.map(p => ({ f: p.f, v: p.v, c: o.c }))) : (Number.isFinite(r.pvs) && Number.isFinite(r.fr) ? [{ f: r.fr, v: r.pvs, c: -1 }] : []);
+      const pts = r.F ? r.F.flatMap(o => o.pts.map(p => ({ f: p.f, v: p.v, c: o.c }))) : [{ f: r.fr, v: r.pvs, c: -1 }];
       let mx = 0, at = null; pts.forEach(p => { const q = p.v / N.f(p.f); if (q > mx) { mx = q; at = p; } }); const o = { r, pts, mx, at }; if (!worst || mx > worst.mx) worst = o; return o; });
-    const over = res.filter(o => o.mx > 1);
-    $('#aNormNote').innerHTML = (msg ? `<span class="warn">${esc(msg)}</span> ` : '') + (res.length ? `${over.length ? `<b style="color:#c8371e">${over.length} de ${res.length} registros pasan el límite</b> (${over.map(o => esc(o.r.name)).join(', ')})` : `<b style="color:#17803a">Los ${res.length} registros cumplen</b>`} con ${esc(N.name)}. ${worst && worst.at ? `El más cercano al límite: ${esc(worst.r.name)} con ${fx(worst.at.v)} mm/s a ${fx(worst.at.f)} Hz (${Math.round(worst.mx * 100)} % del límite).` : ''} Los registros a mano solo tienen el punto de la PVS.` : '');
-    const cv = $('#aNormC'), W = 900, H = 500, ctx = canvasBox(cv, W, H), L = 66, Rr = W - 220, Tt = 40, B = H - 56;
+    A.norm = res; const over = res.filter(o => o.mx > 1);
+    $('#aNormNote').innerHTML = res.length ? `${over.length ? `<b class="bad" style="color:#c8371e">${over.length} de ${res.length} registros pasan el límite</b> (${over.map(o => esc(o.r.name)).join(', ')})` : `<b style="color:#17803a">Los ${res.length} registros cumplen</b>`} con ${esc(N.name)}. ${worst && worst.at ? `El más cercano al límite: ${esc(worst.r.name)} con ${fx(worst.at.v)} mm/s a ${fx(worst.at.f)} Hz (${Math.round(worst.mx * 100)} % del límite).` : ''} Los registros a mano solo tienen el punto de la PVS (necesitan frecuencia).` : 'Carga registros con forma de onda, o pon la frecuencia en los que agregaste a mano.';
+    $('#aNormTab').innerHTML = !res.length ? '' : `<thead><tr><th>Fecha</th><th>Registro</th><th class="n">PVS (mm/s)</th><th class="n">Peor punto</th><th class="n">Límite a esa frecuencia</th><th class="n">% del límite</th><th>Resultado</th></tr></thead><tbody>` + res.map(o => `<tr><td>${dmy(o.r.date) || '—'}</td><td>${esc(o.r.name)}</td><td class="n">${fx(o.r.pvs)}</td><td class="n">${o.at ? `${fx(o.at.v)} mm/s a ${fx(o.at.f)} Hz` : '—'}</td><td class="n">${o.at ? fx(N.f(o.at.f)) + ' mm/s' : '—'}</td><td class="n"><b>${Math.round(o.mx * 100)} %</b></td><td>${o.mx > 1 ? '<b class="bad" style="color:#c8371e">No cumple</b>' : '<b style="color:#17803a">Cumple</b>'}</td></tr>`).join('') + '</tbody>';
+    const cv = $('#aNormC'); if (!res.length) { cv.width = 0; return; }
+    const W = 900, H = 500, ctx = canvasBox(cv, W, H), L = 66, Rr = W - 230, Tt = 40, B = H - 56;
     const vmax = Math.max(1, ...res.flatMap(o => o.pts.map(p => p.v))), y0 = 0.1, y1 = Math.max(100, Math.pow(10, Math.ceil(Math.log10(vmax * 1.5)))), x0 = 1, x1 = 1000;
     const X = f => L + Math.log10(f / x0) / Math.log10(x1 / x0) * (Rr - L), Y = v => B - Math.log10(Math.max(v, y0) / y0) / Math.log10(y1 / y0) * (B - Tt);
-    title(ctx, 'PPV por frecuencia de todos los registros', L, 24);
+    title(ctx, 'PPV por frecuencia · ' + N.name, L, 24);
     mAxesLog(ctx, L, Tt, Rr, B, [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], [0.1, 1, 10, 100, 1000].filter(v => v <= y1), 'Frecuencia (Hz)', 'PPV (mm/s)', X, Y);
-    const PAL = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
     ctx.save(); ctx.beginPath(); ctx.rect(L, Tt, Rr - L, B - Tt); ctx.clip();
-    res.forEach((o, i) => { ctx.fillStyle = PAL[i % 10] + 'b0'; o.pts.forEach(p => { if (p.f < x0 || p.f > x1) return; ctx.beginPath(); ctx.arc(X(p.f), Y(p.v), o.r.man ? 5 : 3, 0, 7); ctx.fill(); }); });
+    const alpha = i => res.length < 2 ? 0.85 : 0.18 + 0.8 * i / (res.length - 1);
+    res.forEach((o, i) => { ctx.globalAlpha = alpha(i); ctx.fillStyle = PAL[i % 10]; o.pts.forEach(p => { if (p.f < x0 || p.f > x1) return; ctx.beginPath(); ctx.arc(X(p.f), Y(p.v), o.r.man ? 6 : 3, 0, 7); ctx.fill(); }); }); ctx.globalAlpha = 1;
     ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]); ctx.beginPath();
     for (let i = 0; i <= 300; i++) { const f = x0 * Math.pow(x1 / x0, i / 300), v = N.f(f); i ? ctx.lineTo(X(f), Y(v)) : ctx.moveTo(X(f), Y(v)); } ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; let ly = Tt + 12;
     ctx.strokeStyle = '#111'; ctx.setLineDash([8, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(Rr + 14, ly); ctx.lineTo(Rr + 38, ly); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#222'; ctx.fillText('Límite', Rr + 44, ly + 4); ly += 20;
-    res.slice(0, 18).forEach((o, i) => { ctx.fillStyle = PAL[i % 10]; ctx.beginPath(); ctx.arc(Rr + 26, ly, 4, 0, 7); ctx.fill(); ctx.fillStyle = o.mx > 1 ? '#c8371e' : '#222'; ctx.fillText(String(o.r.name).slice(0, 22) + ` (${Math.round(o.mx * 100)} %)`, Rr + 36, ly + 4); ly += 18; });
-    A.norm = res;
+    res.slice(-18).forEach((o) => { const i = res.indexOf(o); ctx.globalAlpha = alpha(i); ctx.fillStyle = PAL[i % 10]; ctx.beginPath(); ctx.arc(Rr + 26, ly, 4.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = o.mx > 1 ? '#c8371e' : '#222'; ctx.fillText(`${dmy(o.r.date) ? dmy(o.r.date).slice(0, 5) + ' ' : ''}${String(o.r.name).slice(0, 18)} (${Math.round(o.mx * 100)} %)`, Rr + 36, ly + 4); ly += 18; });
+    ctx.fillStyle = '#666'; ctx.font = '11px Helvetica, Arial'; ctx.fillText('tenue = antiguo · fuerte = reciente', Rr + 14, B);
   }
-  nSel.onchange = () => { try { localStorage.setItem('sv-anorm', nSel.value); } catch (e) {} normRender(); };
+  nSel.onchange = () => { try { localStorage.setItem('sv-anorm', nSel.value); } catch (e) {} normRender(); evoRender(); };
+  function evoRender() {
+    const N = NORMS[nSel.value] || NORMS.osmre, R = byDate(A.recs.filter(r => r.use && Number.isFinite(r.pvs))), cv = $('#aEvoC');
+    if (!R.length) { $('#aEvoK').innerHTML = ''; $('#aEvoTab').innerHTML = ''; cv.width = 0; return; }
+    const pct = r => { const o = (A.norm || []).find(x => x.r === r); return o ? o.mx : NaN; };
+    const first = R[0], last = R[R.length - 1], ch = (last.pvs - first.pvs) / first.pvs * 100, half = Math.floor(R.length / 2), avg = a => a.reduce((s, r) => s + r.pvs, 0) / a.length;
+    $('#aEvoK').innerHTML = kp(R.length, 'registros') + kp(fx(Math.max(...R.map(r => r.pvs))), 'PVS máxima (mm/s)') + kp(fx(avg(R)), 'PVS promedio (mm/s)') + kp((ch > 0 ? '+' : '') + fx(ch, 0) + ' %', `del primero (${dmy(first.date) || first.name}) al último`) + (R.length >= 4 ? kp((avg(R.slice(half)) > avg(R.slice(0, half)) ? '+' : '') + fx((avg(R.slice(half)) / avg(R.slice(0, half)) - 1) * 100, 0) + ' %', 'mitad reciente vs. mitad antigua') : '');
+    $('#aEvoTab').innerHTML = `<thead><tr><th>Fecha</th><th>Registro</th><th class="n">Distancia (m)</th><th class="n">Carga por retardo (kg)</th><th class="n">PVS (mm/s)</th><th class="n">Cambio vs. anterior</th><th class="n">% del límite</th></tr></thead><tbody>` +
+      R.map((r, i) => { const d = i ? (r.pvs - R[i - 1].pvs) / R[i - 1].pvs * 100 : NaN, p = pct(r); return `<tr><td>${dmy(r.date) || '—'}</td><td>${esc(r.name)}</td><td class="n">${fx(r.D, 0)}</td><td class="n">${fx(r.Q, 1)}</td><td class="n"><b>${fx(r.pvs)}</b></td><td class="n" style="color:${d > 0 ? '#c8371e' : '#17803a'}">${Number.isFinite(d) ? (d > 0 ? '▲ +' : '▼ ') + fx(d, 0) + ' %' : '—'}</td><td class="n">${Number.isFinite(p) ? Math.round(p * 100) + ' %' : '—'}</td></tr>`; }).join('') + '</tbody>';
+    const W = 900, H = 420, ctx = canvasBox(cv, W, H), L = 60, Rr = W - 16, Tt = 40, B = H - 90, vm = Math.max(...R.map(r => r.pvs)) * 1.15, bw = (Rr - L) / R.length, Y = v => B - v / vm * (B - Tt);
+    title(ctx, 'PVS por voladura, en orden de fecha · color = % del límite de la norma', L, 24);
+    linAxes(ctx, L, Tt, Rr, B, [], ticks(0, vm), '', 'PVS (mm/s)', x => x, Y);
+    R.forEach((r, i) => { const p = pct(r), x = L + i * bw; ctx.fillStyle = !Number.isFinite(p) ? '#8aa4bf' : p > 1 ? '#c8371e' : p > 0.75 ? '#d29a00' : '#2e9d4f'; ctx.fillRect(x + bw * 0.18, Y(r.pvs), bw * 0.64, B - Y(r.pvs));
+      ctx.fillStyle = '#111'; ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'center'; if (bw > 26) ctx.fillText(fx(r.pvs), x + bw / 2, Y(r.pvs) - 4);
+      ctx.save(); ctx.translate(x + bw / 2, B + 8); ctx.rotate(-Math.PI / 4); ctx.textAlign = 'right'; ctx.fillStyle = '#333'; ctx.fillText(((dmy(r.date) ? dmy(r.date).slice(0, 5) + ' ' : '') + r.name).slice(0, 20), 0, 0); ctx.restore(); });
+    if (R.length > 2) { ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); R.forEach((r, i) => { const a = R.slice(Math.max(0, i - 2), i + 1), m = a.reduce((s, x) => s + x.pvs, 0) / a.length, x = L + i * bw + bw / 2; i ? ctx.lineTo(x, Y(m)) : ctx.moveTo(x, Y(m)); }); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; [['#2e9d4f', 'hasta 75 %'], ['#d29a00', '75–100 %'], ['#c8371e', 'pasa el límite']].forEach(([c, t], k) => { ctx.fillStyle = c; ctx.fillRect(Rr - 330 + k * 110, Tt + 6, 12, 10); ctx.fillStyle = '#222'; ctx.fillText(t, Rr - 314 + k * 110, Tt + 15); });
+    if (R.length > 2) { ctx.strokeStyle = '#111'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(L + 10, Tt + 11); ctx.lineTo(L + 34, Tt + 11); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#222'; ctx.fillText('promedio de las últimas 3', L + 40, Tt + 15); }
+  }
 
   /* -------------------- 2. LEY DE ATENUACIÓN -------------------- */
   const MODELS = {
@@ -4366,7 +4507,7 @@ hook();
     $('#aLawTab').innerHTML = `<thead><tr><th>Modelo</th><th>Ecuación (50 %)</th><th class="n">K al ${fx(conf, 0)} %</th><th class="n">R²</th><th class="n">Error estándar (log)</th></tr></thead><tbody>` +
       all.filter(Boolean).map(f => `<tr class="click${f.mk === F.mk ? ' sel' : ''}" data-mk="${f.mk}"><td><b>${f.md.name}</b>${f === all.filter(Boolean).reduce((a, x) => x.r2 > a.r2 ? x : a) ? ' <span class="rec">mejor ajuste</span>' : ''}</td><td>${eq(f)}</td><td class="n">${fx(f.Kc, 0)}</td><td class="n">${fx(f.r2, 3)}</td><td class="n">${fx(f.se, 3)}</td></tr>`).join('') + '</tbody>';
     $('#aLawTab').querySelectorAll('tr[data-mk]').forEach(tr => tr.onclick = () => { $('#aModel').value = tr.dataset.mk; lawRender(); });
-    $('#aLawNote').innerHTML = `Ajuste por mínimos cuadrados de log(PPV) contra log(${F.md.lab}). ${F.r2 < 0.5 ? '<b>R² bajo:</b> los datos se dispersan mucho; revisa que la carga sea la máxima por retardo (no la total) y que la distancia sea al taladro más cercano.' : 'Buen ajuste.'} Recta al ${fx(conf, 0)} %: z = ${fx(F.z, 2)}.`;
+    $('#aLawNote').innerHTML = `Ajuste por mínimos cuadrados de log(PPV) contra log(${F.md.lab}). ${F.r2 < 0.5 ? '<b class="bad">R² bajo:</b> los datos se dispersan mucho; revisa que la carga sea la máxima por retardo (no la total) y que la distancia sea al taladro más cercano.' : 'Buen ajuste.'} Recta al ${fx(conf, 0)} %: z = ${fx(F.z, 2)}.`;
     // gráfico log-log
     const cv = $('#aLawC'), W = 900, H = 480, ctx = canvasBox(cv, W, H), L = 70, Rr = W - 20, Tt = 40, B = H - 56;
     const xs = pts.map(p => F.md.x(p.D, p.Q)), x0 = Math.min(...xs) / 1.6, x1 = Math.max(...xs) * 1.6, vs = pts.map(p => p.v), y0 = Math.max(0.05, Math.min(...vs) / 3), y1 = Math.max(...vs, F.Kc * Math.pow(x0, F.b)) * 1.3;
@@ -4385,30 +4526,58 @@ hook();
   function wMax(F, K, D, ppv) { const x = Math.pow(ppv / K, 1 / F.b); return F.md.inv(x, D); }
   function abRender() {
     const F = A.law, T = $('#aAbTab');
-    if (!F) { T.innerHTML = ''; $('#aAbNote').textContent = ''; return; }
+    $('#aNo3D').hidden = !A.useIn3D;
+    if (!F) { T.innerHTML = ''; $('#aAbNote').textContent = ''; abChart(); return; }
     const lim = num($('#aPPVlim').value) || 50, Ds = $('#aDists').value.split(/[,;\s]+/).map(num).filter(d => d > 0), conf = num($('#aConf').value) || 80, du = num($('#aDuse').value) || 30;
     T.innerHTML = `<thead><tr><th class="n">Distancia (m)</th><th class="n">Carga máx. por retardo (kg) · media 50 %</th><th class="n">Carga máx. por retardo (kg) · diseño ${fx(conf, 0)} %</th><th class="n">Taladros de ${fx(+($('#factor') ? $('#factor').value : 2.83) * 13, 0)} kg (≈13 m cargados)</th></tr></thead><tbody>` +
       [...new Set([...Ds, du])].sort((a, b) => a - b).map(D => { const w5 = wMax(F, F.K, D, lim), wc = wMax(F, F.Kc, D, lim), qh = (+($('#factor') ? $('#factor').value : 2.83) || 2.83) * 13; return `<tr${D === du ? ' class="sel"' : ''}><td class="n">${fx(D, 0)}${D === du ? ' <span class="rec">labor</span>' : ''}</td><td class="n">${fx(w5, 1)}</td><td class="n"><b>${fx(wc, 1)}</b></td><td class="n">${fx(Math.floor(wc / qh * 10) / 10, 1)}</td></tr>`; }).join('') + '</tbody>';
     const wc = wMax(F, F.Kc, du, lim); A.wLim = wc;
-    $('#aAbNote').innerHTML = `Con ${F.md.name} al ${fx(conf, 0)} % y PPV límite ${fx(lim, 0)} mm/s, a ${fx(du, 0)} m se pueden detonar hasta <b>${fx(wc, 1)} kg por retardo</b>. Úsalo como carga límite en Cuerpos.${A.useIn3D ? ' <b>La simulación 3D está usando esta ley.</b>' : ''}`;
+    $('#aAbNote').innerHTML = `Con ${F.md.name} al ${fx(conf, 0)} % y PPV límite ${fx(lim, 0)} mm/s, a ${fx(du, 0)} m se pueden detonar hasta <b>${fx(wc, 1)} kg por retardo</b>. Úsalo como carga límite en Cuerpos.${A.useIn3D ? ` <b>La simulación 3D está usando la ley K ${fx(A.ley.K, 0)}, α ${fx(A.ley.a, 2)}.</b>` : ''}`;
+    abChart();
   }
   ['#aPPVlim', '#aDists', '#aDuse'].forEach(id => $(id).addEventListener('input', abRender));
+  function abChart() {
+    const F = A.law, cv = $('#aAbC'); if (!F) { cv.width = 0; return; }
+    const lim = num($('#aPPVlim').value) || 50, du = num($('#aDuse').value) || 30, conf = num($('#aConf').value) || 80, levels = [lim / 4, lim / 2, lim, lim * 2].filter(v => v > 0);
+    const W = 900, H = 460, ctx = canvasBox(cv, W, H), L = 70, Rr = W - 20, Tt = 40, B = H - 56, d0 = 5, d1 = 200;
+    const ws = levels.flatMap(v => [d0, d1].map(D => wMax(F, F.Kc, D, v))).filter(w => w > 0 && isFinite(w)), w0 = Math.max(0.1, Math.min(...ws)), w1 = Math.max(...ws);
+    const X = D => L + Math.log10(D / d0) / Math.log10(d1 / d0) * (Rr - L), Y = w => B - Math.log10(Math.min(Math.max(w, w0), w1) / w0) / Math.log10(w1 / w0) * (B - Tt);
+    title(ctx, `Ábaco: carga máxima por retardo (kg) según la distancia · ${F.md.name} al ${fx(conf, 0)} %`, L, 24);
+    mAxesLog(ctx, L, Tt, Rr, B, logTicks(d0, d1), logTicks(w0, w1), 'Distancia (m)', 'Carga máx. por retardo (kg)', X, Y);
+    const C = ['#2e9d4f', '#1f77b4', '#c8371e', '#7a0c0c'];
+    ctx.save(); ctx.beginPath(); ctx.rect(L, Tt, Rr - L, B - Tt); ctx.clip();
+    levels.forEach((v, k) => { ctx.strokeStyle = C[k]; ctx.lineWidth = v === lim ? 3 : 1.6; ctx.beginPath(); for (let i = 0; i <= 100; i++) { const D = d0 * Math.pow(d1 / d0, i / 100), w = wMax(F, F.Kc, D, v); i ? ctx.lineTo(X(D), Y(w)) : ctx.moveTo(X(D), Y(w)); } ctx.stroke(); });
+    const wl = wMax(F, F.Kc, du, lim); ctx.strokeStyle = '#111'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(du), B); ctx.lineTo(X(du), Y(wl)); ctx.lineTo(L, Y(wl)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(du), Y(wl), 5, 0, 7); ctx.fill(); ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(`${fx(wl, 1)} kg a ${fx(du, 0)} m`, X(du) + 8, Y(wl) - 6); ctx.restore();
+    ctx.font = '12px Helvetica, Arial'; let ly = Tt + 14; levels.forEach((v, k) => { ctx.fillStyle = C[k]; ctx.fillRect(L + 10, ly - 6, 22, 3); ctx.fillStyle = '#222'; ctx.fillText(`PPV ${fx(v, 0)} mm/s${v === lim ? ' (límite)' : ''}`, L + 38, ly - 1); ly += 17; });
+  }
   $('#aToLimit').onclick = () => { if (!A.wLim) return; const el = $('#limit'); el.value = Math.floor(A.wLim); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); $('#aAbNote').innerHTML += ` <b>Listo: Cuerpos usa ${Math.floor(A.wLim)} kg como carga límite por retardo.</b>`; };
   $('#aTo3D').onclick = () => {
     const F = A.law; if (!F) return;
     if (F.mk !== 'dev') { $('#aAbNote').innerHTML += ' <b>La simulación 3D usa la forma de Devine (D/√W): elige ese modelo para pasarla.</b>'; return; }
     A.ley = { K: F.Kc, a: F.alpha, use: true }; A.useIn3D = true; ls('sv-ley', A.ley); abRender();
   };
+  $('#aNo3D').onclick = () => { A.ley = null; A.useIn3D = false; ls('sv-ley', { use: false }); abRender(); };
   { const l = ls('sv-ley'); if (l && l.use) { A.ley = l; A.useIn3D = true; } }
+  const recRow = r => [r.name, dmy(r.date), r.D, r.Q, r.ppv ? +r.ppv[0].toFixed(2) : '', r.ppv ? +r.ppv[1].toFixed(2) : '', r.ppv ? +r.ppv[2].toFixed(2) : '', Number.isFinite(r.pvs) ? +(+r.pvs).toFixed(2) : '', Number.isFinite(r.fr) ? +r.fr.toFixed(1) : '', r.use ? 'sí' : 'no'];
+  const recHead = ['Registro', 'Fecha', 'Distancia (m)', 'Carga por retardo (kg)', 'Tran', 'Vert', 'Long', 'PVS (mm/s)', 'Frecuencia (Hz)', 'Usar'];
+  $('#aVibXlsx').onclick = () => xlsxOf('Analisis_de_vibraciones.xlsx', [['Registros', [recHead].concat(byDate(A.recs).map(recRow))], ['Norma', [['Fecha', 'Registro', 'PVS', 'Peor punto (mm/s)', 'Frecuencia (Hz)', '% del límite']].concat((A.norm || []).map(o => [dmy(o.r.date), o.r.name, o.r.pvs, o.at ? +o.at.v.toFixed(2) : '', o.at ? +o.at.f.toFixed(1) : '', Math.round(o.mx * 100)]))]]);
+  $('#aVibPdf').onclick = () => {
+    const N = NORMS[nSel.value] || NORMS.osmre;
+    pdfOf('Analisis_de_vibraciones.pdf', 'ANÁLISIS DE VIBRACIONES', [$('#aEvoC'), $('#aNormC')], [
+      { title: 'Registros', head: ['Fecha', 'Registro', 'D (m)', 'W (kg)', 'Tran', 'Vert', 'Long', 'PVS', 'Frec. (Hz)'], rows: byDate(A.recs.filter(r => r.use)).map(r => [dmy(r.date), r.name, fx(r.D, 0), fx(r.Q, 1), r.ppv ? fx(r.ppv[0]) : '', r.ppv ? fx(r.ppv[1]) : '', r.ppv ? fx(r.ppv[2]) : '', fx(r.pvs), fx(r.fr)]) },
+      { title: 'Cumplimiento de norma · ' + N.name, note: $('#aNormNote').textContent, head: ['Fecha', 'Registro', 'PVS (mm/s)', 'Peor punto', 'Límite', '% del límite', 'Resultado'], rows: (A.norm || []).map(o => [dmy(o.r.date), o.r.name, fx(o.r.pvs), o.at ? `${fx(o.at.v)} mm/s a ${fx(o.at.f)} Hz` : '', o.at ? fx(N.f(o.at.f)) : '', Math.round(o.mx * 100) + ' %', o.mx > 1 ? 'No cumple' : 'Cumple']) }]);
+  };
   $('#aRegXlsx').onclick = () => {
-    const F = A.law, rows = [['Registro', 'Fecha', 'Distancia (m)', 'Carga por retardo (kg)', 'Tran', 'Vert', 'Long', 'PVS (mm/s)', 'Frecuencia (Hz)', 'Usar']].concat(A.recs.map(r => [r.name, r.fecha || '', r.D, r.Q, r.ppv ? +r.ppv[0].toFixed(2) : '', r.ppv ? +r.ppv[1].toFixed(2) : '', r.ppv ? +r.ppv[2].toFixed(2) : '', +(+r.pvs).toFixed(2), Number.isFinite(r.fr) ? +r.fr.toFixed(1) : '', r.use ? 'sí' : 'no']));
-    const law = F ? [['Modelo', F.md.name], ['K (50 %)', F.K], ['K (diseño)', F.Kc], ['Exponente', F.b], ['R²', F.r2], ['n', F.n], [], ['Distancia (m)', 'Carga máx. 50 % (kg)', 'Carga máx. diseño (kg)']].concat($('#aDists').value.split(/[,;\s]+/).map(num).filter(d => d > 0).map(D => [D, wMax(F, F.K, D, num($('#aPPVlim').value) || 50), wMax(F, F.Kc, D, num($('#aPPVlim').value) || 50)])) : [['Sin ley']];
-    xlsxOf('Registros_y_ley_de_atenuacion.xlsx', [['Registros', rows], ['Ley de atenuación', law]]);
+    const F = A.law, lim = num($('#aPPVlim').value) || 50;
+    const law = F ? [['Modelo', F.md.name], ['K (50 %)', F.K], ['K (diseño)', F.Kc], ['Exponente', F.b], ['R²', F.r2], ['n', F.n], ['PPV límite (mm/s)', lim], [], ['Distancia (m)', 'Carga máx. 50 % (kg)', 'Carga máx. diseño (kg)']].concat($('#aDists').value.split(/[,;\s]+/).map(num).filter(d => d > 0).map(D => [D, wMax(F, F.K, D, lim), wMax(F, F.Kc, D, lim)])) : [['Sin ley']];
+    xlsxOf('Modelo_campo_lejano.xlsx', [['Mediciones', [recHead].concat(A.recs.map(recRow))], ['Ley y ábaco', law]]);
   };
   $('#aRegPdf').onclick = () => {
-    const F = A.law, tabs = [{ title: 'Registros', head: ['Registro', 'Fecha', 'D (m)', 'W (kg)', 'Tran', 'Vert', 'Long', 'PVS', 'Frec. (Hz)', '% límite'], rows: A.recs.filter(r => r.use).map(r => { const o = (A.norm || []).find(x => x.r === r); return [r.name, r.fecha || '', fx(r.D, 0), fx(r.Q, 1), r.ppv ? fx(r.ppv[0]) : '', r.ppv ? fx(r.ppv[1]) : '', r.ppv ? fx(r.ppv[2]) : '', fx(r.pvs), fx(r.fr), o ? Math.round(o.mx * 100) + ' %' : '']; }) }];
-    if (F) tabs.push({ title: `Ley de atenuación (${F.md.name}) y carga máxima por retardo`, note: `PPV = ${fx(F.K, 0)}·(${F.md.lab})^${fx(F.b, 2)} (50 %), K de diseño ${fx(F.Kc, 0)} al ${fx(num($('#aConf').value), 0)} %, R² ${fx(F.r2, 3)}, ${F.n} mediciones. PPV límite ${fx(num($('#aPPVlim').value), 0)} mm/s.`, head: ['Distancia (m)', 'Carga máx. 50 % (kg)', 'Carga máx. diseño (kg)'], rows: $('#aDists').value.split(/[,;\s]+/).map(num).filter(d => d > 0).map(D => [fx(D, 0), fx(wMax(F, F.K, D, num($('#aPPVlim').value) || 50)), fx(wMax(F, F.Kc, D, num($('#aPPVlim').value) || 50))]) });
-    pdfOf('Registros_y_ley_de_atenuacion.pdf', 'REGISTROS DE VIBRACIÓN Y LEY DE ATENUACIÓN', [$('#aNormC'), $('#aLawC')], tabs);
+    const F = A.law, lim = num($('#aPPVlim').value) || 50, tabs = [{ title: 'Mediciones', head: ['Registro', 'Fecha', 'D (m)', 'W (kg)', 'DE = D/√W', 'PVS (mm/s)'], rows: lawPts().map(p => [p.name, '', fx(p.D, 0), fx(p.Q, 1), fx(p.D / Math.sqrt(p.Q), 2), fx(p.v)]) }];
+    if (F) { tabs.push({ title: 'Comparación de modelos', note: $('#aLawNote').textContent, head: ['Modelo', 'K (50 %)', 'K diseño', 'Exponente', 'R²'], rows: Object.keys(MODELS).map(k => fit(k, lawPts(), num($('#aConf').value) || 80)).filter(Boolean).map(f => [f.md.name, fx(f.K, 0), fx(f.Kc, 0), fx(f.b, 2), fx(f.r2, 3)]) });
+      tabs.push({ title: `Carga máxima por retardo · PPV límite ${fx(lim, 0)} mm/s`, note: $('#aAbNote').textContent, head: ['Distancia (m)', 'Carga máx. 50 % (kg)', 'Carga máx. diseño (kg)'], rows: $('#aDists').value.split(/[,;\s]+/).map(num).filter(d => d > 0).map(D => [fx(D, 0), fx(wMax(F, F.K, D, lim)), fx(wMax(F, F.Kc, D, lim))]) }); }
+    pdfOf('Modelo_campo_lejano.pdf', 'MODELO DE CAMPO LEJANO (LEY DE ATENUACIÓN)', [$('#aLawC'), $('#aAbC')], tabs);
   };
 
   /* -------------------- 3. ONDA ELEMENTAL -------------------- */
@@ -4448,9 +4617,9 @@ hook();
   function rngS(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
   function ondaRender() {
     const S = seed(), cv = $('#oWaveC');
-    if (!S) { $('#oInfo').innerHTML = 'Elige un registro con forma de onda (CSV del Instantel).'; cv.width = 0; $('#o2C').width = 0; $('#o2K').innerHTML = ''; $('#o3Tab').innerHTML = ''; return; }
+    if (!S) { $('#oInfo').innerHTML = 'Elige un registro con forma de onda (CSV del Instantel).'; cv.width = 0; O.r2 = null; oLimRender(); $('#o2C').width = 0; $('#o2K').innerHTML = ''; $('#o3Tab').innerHTML = ''; return; }
     const w = S.w;
-    $('#oInfo').innerHTML = `Onda elemental: ${fx(S.dur, 0)} ms · PVS ${fx(S.pvs)} mm/s (Tran ${fx(S.ppv[0])} · Vert ${fx(S.ppv[1])} · Long ${fx(S.ppv[2])})${S.sc !== 1 ? ` · escalada ×${fx(S.sc, 2)} por carga` : ''}. ${S.dur > 120 ? '<b>La ventana es larga: puede tener más de un taladro.</b>' : ''}`;
+    $('#oInfo').innerHTML = `<b class="okb">Onda elemental:</b> ${fx(S.dur, 0)} ms · PVS ${fx(S.pvs)} mm/s (Tran ${fx(S.ppv[0])} · Vert ${fx(S.ppv[1])} · Long ${fx(S.ppv[2])})${S.sc !== 1 ? ` · escalada ×${fx(S.sc, 2)} por carga` : ''}. ${S.dur > 120 ? '<b>La ventana es larga: puede tener más de un taladro.</b>' : ''}`;
     // gráfico del registro con la ventana
     const W = 900, H = 300, ctx = canvasBox(cv, W, H), L = 60, Rr = W - 16, Tt = 34, B = H - 46, tA = w.t[0], tB = w.t[w.n - 1], vm = Math.max(...w.p) * 1.1;
     const X = t => L + (t - tA) / (tB - tA) * (Rr - L), Y = v => B - v / vm * (B - Tt);
@@ -4482,7 +4651,27 @@ hook();
     ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; let lx = L + 10; const leg = (col, t, dash) => { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(lx, Tt + 14); ctx.lineTo(lx + 22, Tt + 14); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#222'; ctx.fillText(t, lx + 27, Tt + 18); lx += ctx.measureText(t).width + 45; };
     leg('#111', disp ? 'PVS (mediana)' : 'PVS (resultante)'); if (disp) leg('#c8371e', 'P90'); else [0, 1, 2].forEach(c => leg(M_CC[c], M_COMP[c])); leg('#999', 'Onda sola', [6, 4]);
     $('#o2Note').innerHTML = `Zona verde: retardos donde la fila no vibra más de 1.15 veces lo que vibra un taladro solo (las ondas casi no se suman). ${firstOk ? `Con esta onda, a partir de <b>${firstOk.d} ms</b> entre taladros las ondas salen separadas.` : 'Ningún retardo del rango separa las ondas: amplía el rango.'} Con faneles pon dispersión ~5 % para ver el efecto de la tolerancia.`;
+    oLimRender();
   }
+  function oLimRender() {
+    const S = O.seed, res = O.r2, cv = $('#oLimC'); if (!S || !res) { $('#oLimK').innerHTML = ''; cv.width = 0; return; }
+    const lim = num($('#oLim').value) || 40, val = x => x.p90 != null ? x.p90 : x.pvs, d0 = res[0].d, d1 = res[res.length - 1].d;
+    let safe = null; for (let i = res.length - 1; i >= 0; i--) { if (val(res[i]) <= lim) safe = res[i]; else break; }
+    const firstOk = res.find(x => val(x) <= lim), mxBelow = safe ? Math.max(...res.filter(x => x.d >= safe.d).map(val)) : NaN;
+    $('#oLimK').innerHTML = kp(fx(lim, 1), 'PVS que no quiero pasar (mm/s)') + kp(safe ? safe.d + ' ms' : '—', 'retardo mínimo seguro (desde ahí nunca se pasa)') + kp(Number.isFinite(mxBelow) ? fx(mxBelow) : '—', 'PVS máxima desde ese retardo') + kp(firstOk ? firstOk.d + ' ms' : '—', 'primer retardo que ya no pasa (puede volver a subir)');
+    const W = 900, H = 400, ctx = canvasBox(cv, W, H), L = 60, Rr = W - 16, Tt = 40, B = H - 56, vm = Math.max(lim * 1.2, ...res.map(val)) * 1.08;
+    const X = d => L + (d - d0) / (d1 - d0) * (Rr - L), Y = v => B - v / vm * (B - Tt);
+    title(ctx, `Criterio por VPP · fila de ${Math.max(2, Math.min(40, num($('#oN').value) || 10))} taladros${res[0].p90 != null ? ' (P90 con dispersión)' : ''}`, L, 24);
+    if (safe) { ctx.fillStyle = 'rgba(46,160,67,.14)'; ctx.fillRect(X(safe.d), Tt, Rr - X(safe.d), B - Tt); }
+    res.forEach(x => { if (val(x) > lim) { ctx.fillStyle = 'rgba(200,55,30,.10)'; ctx.fillRect(X(x.d - 0.5), Tt, Math.max(1, X(x.d + 0.5) - X(x.d - 0.5)), B - Tt); } });
+    linAxes(ctx, L, Tt, Rr, B, ticks(d0, d1), ticks(0, vm), 'Retardo entre taladros (ms)', 'PVS (mm/s)', X, Y);
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 2.4; ctx.beginPath(); res.forEach((x, i) => i ? ctx.lineTo(X(x.d), Y(val(x))) : ctx.moveTo(X(x.d), Y(val(x)))); ctx.stroke();
+    ctx.strokeStyle = '#c8371e'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.moveTo(L, Y(lim)); ctx.lineTo(Rr, Y(lim)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#c8371e'; ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = 'right'; ctx.fillText(`${fx(lim, 1)} mm/s`, Rr - 6, Y(lim) - 6);
+    if (safe) { ctx.strokeStyle = '#17803a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(safe.d), Tt); ctx.lineTo(X(safe.d), B); ctx.stroke(); ctx.fillStyle = '#17803a'; ctx.textAlign = 'left'; ctx.fillText(`${safe.d} ms`, X(safe.d) + 5, Tt + 16); }
+    $('#oLimNote').innerHTML = safe ? `Para no pasar <b>${fx(lim, 1)} mm/s</b> con esta onda, usa <b>${safe.d} ms o más</b> entre taladros; desde ahí la fila llega como máximo a ${fx(mxBelow)} mm/s. Franjas rojas: retardos que pasan el límite. ${firstOk && firstOk.d < safe.d ? `Con ${firstOk.d} ms también queda por debajo, pero algunos retardos mayores vuelven a pasar: es un valle angosto, arriesgado con la dispersión del fanel.` : ''}` : `Ningún retardo del rango asegura quedar por debajo de ${fx(lim, 1)} mm/s: sube el límite, amplía el rango del paso 2 o baja la carga por taladro.`;
+  }
+  $('#oLim').addEventListener('input', oLimRender);
   function o3Render() {
     const S = O.seed; if (!S) return;
     const N = Math.max(2, Math.min(40, num($('#oN').value) || 10)), avail = ls('sv-ddel'), have = d => !Array.isArray(avail) || avail.includes(d.tipo + d.serie);
@@ -4536,7 +4725,7 @@ hook();
   ['#oN', '#oD0', '#oD1', '#oDisp'].forEach(id => $(id).addEventListener('change', () => { o2Render(); o3Render(); }));
   ['#oMyH', '#oMyF'].forEach(id => $(id).addEventListener('input', o4Draw));
   $('#o4Run').onclick = o4Run;
-  $('#oPdf').onclick = () => pdfOf('Onda_elemental.pdf', 'ONDA ELEMENTAL Y RETARDOS', [$('#oWaveC'), $('#o2C'), $('#o4C')], [{ title: 'Secuencias con faneles (tolerancia de fábrica, 300 simulaciones)', note: $('#o3Note').textContent, head: ['Secuencia', 'Separación nominal (ms)', 'PVS mediana', 'PVS P90', 'PVS máx.', 'vs. onda sola'], rows: (O.r3 || []).map(o => [`${nameD(o.seq[0])} a ${nameD(o.seq[o.seq.length - 1])} ${o.step === 2 ? '(saltando uno)' : '(seguidos)'}`, o.gmin === o.gmax ? o.gmin : o.gmin + '–' + o.gmax, fx(o.p50), fx(o.p90), fx(o.mx), '×' + fx(o.p90 / O.seed.pvs, 2)]) }]);
+  $('#oPdf').onclick = () => pdfOf('Onda_elemental.pdf', 'ONDA ELEMENTAL Y RETARDOS', [$('#oWaveC'), $('#o2C'), $('#oLimC'), $('#o4C')], [{ title: 'Secuencias con faneles (tolerancia de fábrica, 300 simulaciones)', note: $('#o3Note').textContent, head: ['Secuencia', 'Separación nominal (ms)', 'PVS mediana', 'PVS P90', 'PVS máx.', 'vs. onda sola'], rows: (O.r3 || []).map(o => [`${nameD(o.seq[0])} a ${nameD(o.seq[o.seq.length - 1])} ${o.step === 2 ? '(saltando uno)' : '(seguidos)'}`, o.gmin === o.gmax ? o.gmin : o.gmin + '–' + o.gmax, fx(o.p50), fx(o.p90), fx(o.mx), '×' + fx(o.p90 / O.seed.pvs, 2)]) }]);
 
   /* -------------------- 4. DAÑO H&P -------------------- */
   const sim = Object.assign({ hpK: 700, hpA: 0.7, hpB: 1.5, ppvc: 700 }, ls('sv-sim') || {});
@@ -4560,7 +4749,7 @@ hook();
     A.dmg = { R, K, cal, pc };
     $('#dK2').innerHTML = (cal ? kp(fx(K, 0), 'K calibrado con la sobre-rotura') : kp(fx(K, 0), 'K usado')) + R.map(x => kp(fx(x.r[2], 2) + ' m', `radio de daño (1 × PPVc) · ${esc(x.c.n)}`)).join('');
     $('#dResTab').innerHTML = `<thead><tr><th>Columna</th>${LV.map(([m, , t]) => `<th class="n">${t}</th>`).join('')}<th>¿Llega a la caja (${fx(caja, 1)} m)?</th></tr></thead><tbody>` +
-      R.map(x => `<tr><td><b>${esc(x.c.n)}</b> <span class="note">${fx(x.q, 2)} kg/m</span></td>${x.r.map(v => `<td class="n">${fx(v, 2)} m</td>`).join('')}<td>${caja > 0 ? (x.r[2] >= caja ? `<b style="color:#c8371e">Sí: daña ${fx(x.r[2] - caja, 2)} m dentro de la caja</b>` : x.r[3] >= caja ? '<b style="color:#b07800">Solo daño menor</b>' : '<b style="color:#17803a">No</b>') : '—'}</td></tr>`).join('') + '</tbody>';
+      R.map(x => `<tr><td><b>${esc(x.c.n)}</b> <span class="note">${fx(x.q, 2)} kg/m</span></td>${x.r.map(v => `<td class="n">${fx(v, 2)} m</td>`).join('')}<td>${caja > 0 ? (x.r[2] >= caja ? `<b class="bad" style="color:#c8371e">Sí: daña ${fx(x.r[2] - caja, 2)} m dentro de la caja</b>` : x.r[3] >= caja ? '<b style="color:#b07800">Solo daño menor</b>' : '<b style="color:#17803a">No</b>') : '—'}</td></tr>`).join('') + '</tbody>';
     // halos
     const cv = $('#dC'), W = 900, H = 520, ctx = canvasBox(cv, W, H), Tt = 44, B = H - 52, nC = R.length, gw = (W - 70) / nC;
     const rMax = Math.max(1, ...R.map(x => x.r[3])) * 1.15, Lmax = Math.max(...COLS.map(c => c.Lc + c.t)) * 1.06, sc = Math.min((B - Tt) / Lmax, (gw - 30) / (2 * rMax));
@@ -4579,9 +4768,64 @@ hook();
     ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'left'; let lx = 20; LV.forEach(([, col, t]) => { ctx.fillStyle = col; ctx.fillRect(lx, 32, 12, 9); ctx.fillStyle = '#222'; ctx.fillText(t, lx + 16, 40); lx += ctx.measureText(t).width + 34; });
     ctx.fillStyle = '#444'; ctx.textAlign = 'right'; ctx.fillText(`escala: 1 m = ${fx(sc, 0)} px`, W - 10, 40);
     $('#dNote').innerHTML = `Radio medido desde el eje del taladro, a media altura de la carga. ${cal ? 'K se calibró para que la columna 1 dé la sobre-rotura medida; con ese K se comparan las demás.' : 'Si mides la sobre-rotura detrás de la última fila, ponla arriba para calibrar K.'} Bajar los kg/m (tubo de 51 mm o tubería de 38 mm) reduce el radio de daño y la dilución en la caja.`;
+    if (typeof dAbRender === 'function') dAbRender();
   }
   ['#dK', '#dA', '#dB', '#dPc', '#dSob', '#dCaja'].forEach(id => $(id).addEventListener('change', dRender));
-  $('#dPdf').onclick = () => pdfOf('Dano_Holmberg_Persson.pdf', 'DAÑO ALREDEDOR DEL TALADRO (HOLMBERG–PERSSON)', [$('#dC')], [{ title: 'Radio de daño por nivel', note: $('#dNote').textContent, head: ['Columna', 'kg/m', ...LV.map(l => l[2]), '¿Llega a la caja?'], rows: (A.dmg ? A.dmg.R : []).map(x => [x.c.n, fx(x.q, 2), ...x.r.map(v => fx(v, 2) + ' m'), (num($('#dCaja').value) || 0) > 0 ? (x.r[2] >= num($('#dCaja').value) ? 'Sí' : 'No') : '—']) }]);
+  // ---- campo cercano: mediciones y regresión H&P (β = 2α)
+  let CM = ls('sv-cmed') || [];
+  const cq = m => m.rho * Math.PI * Math.pow(m.d / 1000, 2) / 4 * 1000;
+  const fhp = m => cq(m) / m.Ro * (Math.atan((m.H + m.T - m.Xo) / m.Ro) - Math.atan((m.T - m.Xo) / m.Ro));
+  function cMedRender() {
+    ls('sv-cmed', CM);
+    const T = $('#cMedTab'), K = ['id', 'H', 'T', 'd', 'rho', 'Ro', 'Xo', 'ppv'];
+    T.innerHTML = !CM.length ? '<tbody><tr><td class="note">Sin mediciones. Agrega filas, pega desde Excel o pon el ejemplo.</td></tr></tbody>' : `<thead><tr><th>Usar</th><th>Taladro / geófono</th><th class="n">H carga (m)</th><th class="n">T taco (m)</th><th class="n">Diámetro (mm)</th><th class="n">Densidad (g/cm³)</th><th class="n">Ro (m)</th><th class="n">Xo (m)</th><th class="n">PPV (mm/s)</th><th class="n">kg/m</th><th class="n">FHP</th><th></th></tr></thead><tbody>` +
+      CM.map((m, i) => `<tr data-i="${i}"><td><input type="checkbox" data-k="use" ${m.use !== false ? 'checked' : ''}></td>${K.map(k => `<td class="n"><input type="${k === 'id' ? 'text' : 'number'}" data-k="${k}" value="${m[k] == null || (k !== 'id' && !Number.isFinite(m[k])) ? '' : m[k]}" step="any" style="width:${k === 'id' ? '8em' : '5.5em'}"></td>`).join('')}<td class="n">${fx(cq(m), 2)}</td><td class="n">${fx(fhp(m), 3)}</td><td><button type="button" class="ghost mini" data-del="1">Quitar</button></td></tr>`).join('') + '</tbody>';
+    T.querySelectorAll('tr[data-i]').forEach(tr => { const m = CM[+tr.dataset.i]; tr.querySelectorAll('[data-k]').forEach(inp => inp.onchange = () => { const k = inp.dataset.k; m[k] = k === 'use' ? inp.checked : k === 'id' ? inp.value : num(inp.value); cMedRender(); }); tr.querySelector('[data-del]').onclick = () => { CM.splice(+tr.dataset.i, 1); cMedRender(); }; });
+    cRegRender();
+  }
+  function cRegRender() {
+    const P = CM.filter(m => m.use !== false && [m.H, m.T, m.d, m.rho, m.Ro, m.Xo, m.ppv].every(v => Number.isFinite(v)) && m.Ro > 0 && m.ppv > 0).map(m => ({ m, x: fhp(m), y: m.ppv })).filter(p => p.x > 0), cv = $('#cRegC');
+    A.cer = null;
+    if (P.length < 3) { $('#cRegK').innerHTML = ''; cv.width = 0; $('#cRegNote').innerHTML = `Se necesitan al menos 3 mediciones completas (hay ${P.length}). Sin mediciones, los halos usan K, α y β que pongas en el paso 3.`; $('#cUse').disabled = true; return; }
+    const L2 = P.map(p => [Math.log(p.x), Math.log(p.y)]), n = L2.length, mx = L2.reduce((a, p) => a + p[0], 0) / n, my = L2.reduce((a, p) => a + p[1], 0) / n;
+    let sxx = 0, sxy = 0, syy = 0; L2.forEach(([x, y]) => { sxx += (x - mx) ** 2; sxy += (x - mx) * (y - my); syy += (y - my) ** 2; });
+    const a = sxy / sxx, K = Math.exp(my - a * mx), r2 = syy > 0 ? sxy * sxy / (sxx * syy) : 0;
+    A.cer = { K, a, r2, n }; $('#cUse').disabled = false;
+    $('#cRegK').innerHTML = kp(fx(K, 0), 'K') + kp(fx(a, 3), 'α') + kp(fx(2 * a, 3), 'β = 2α') + kp(fx(r2, 3), 'R²') + kp(n, 'mediciones');
+    $('#cRegNote').innerHTML = `PPV = ${fx(K, 0)} · FHP^${fx(a, 3)}. ${r2 < 0.6 ? '<b class="bad">R² bajo:</b> revisa Ro y Xo (distancias al eje del taladro y profundidad del geófono) y que la PPV sea la del taladro medido.' : 'Buen ajuste.'} Con "Usar K y α" pasan al paso 3 (β = 2α).`;
+    const W = 900, H = 440, ctx = canvasBox(cv, W, H), L0 = 70, Rr = W - 20, Tt = 40, B = H - 56, xs = P.map(p => p.x), ys = P.map(p => p.y), x0 = Math.min(...xs) / 1.5, x1 = Math.max(...xs) * 1.5, y0 = Math.min(...ys) / 1.8, y1 = Math.max(...ys) * 1.8;
+    const X = x => L0 + Math.log10(x / x0) / Math.log10(x1 / x0) * (Rr - L0), Y = v => B - Math.log10(v / y0) / Math.log10(y1 / y0) * (B - Tt);
+    title(ctx, `Holmberg–Persson: PPV = ${fx(K, 0)} · FHP^${fx(a, 3)} · R² ${fx(r2, 3)}`, L0, 24);
+    mAxesLog(ctx, L0, Tt, Rr, B, logTicks(x0, x1), logTicks(y0, y1), 'FHP (factor de Holmberg–Persson)', 'PPV (mm/s)', X, Y);
+    ctx.save(); ctx.beginPath(); ctx.rect(L0, Tt, Rr - L0, B - Tt); ctx.clip(); ctx.strokeStyle = '#1f4e78'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(X(x0), Y(K * Math.pow(x0, a))); ctx.lineTo(X(x1), Y(K * Math.pow(x1, a))); ctx.stroke();
+    P.forEach(p => { ctx.fillStyle = '#1f77b4'; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 7); ctx.fill(); ctx.fillStyle = '#333'; ctx.font = '10px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(String(p.m.id || ''), X(p.x) + 6, Y(p.y) - 4); }); ctx.restore();
+  }
+  $('#cAdd').onclick = () => { const l = CM[CM.length - 1]; CM.push(l ? { ...l, id: 'T' + (CM.length + 1), ppv: NaN } : { id: 'T1', H: 10, T: 2, d: 64, rho: 0.88, Ro: 5, Xo: 6, ppv: NaN, use: true }); cMedRender(); };
+  $('#cClr').onclick = () => { CM = []; cMedRender(); };
+  $('#cEx').onclick = () => { const r = rngS(3); CM = []; [3, 4, 5, 6, 8, 10, 12, 15].forEach((Ro, i) => { const m = { id: 'G' + (i + 1), H: 12, T: 2.5, d: 64, rho: 0.88, Ro, Xo: 8, use: true }; m.ppv = +(700 * Math.pow(fhp(m), 0.7) * Math.exp(0.15 * gauss(r))).toFixed(1); CM.push(m); }); cMedRender(); };
+  $('#cPasteBtn').onclick = () => { $('#cPasteBox').hidden = !$('#cPasteBox').hidden; };
+  $('#cPasteOk').onclick = () => { $('#cPaste').value.split(/\r?\n/).forEach(l => { const c = l.split(/\t|;|\s+/).filter(Boolean); if (c.length < 8) return; const v = c.slice(1, 8).map(num); if (!v.every(Number.isFinite)) return; CM.push({ id: c[0], H: v[0], T: v[1], d: v[2], rho: v[3], Ro: v[4], Xo: v[5], ppv: v[6], use: true }); }); $('#cPaste').value = ''; cMedRender(); };
+  $('#cUse').onclick = () => { const C = A.cer; if (!C) return; $('#dK').value = Math.round(C.K); $('#dA').value = +C.a.toFixed(3); $('#dB').value = +(2 * C.a).toFixed(3); $('#dSob').value = 0; dRender(); $('#cRegNote').innerHTML += ' <b>Listo: los halos usan estos valores.</b>'; };
+  // ---- ábaco de daño: radio vs diámetro de carguío
+  function dAbRender() {
+    const cv = $('#dAbC'), K = A.dmg ? A.dmg.K : (num($('#dK').value) || 700), a = num($('#dA').value) || 0.7, b = num($('#dB').value) || 1.5, pc = num($('#dPc').value) || 700, rho = num($('#dAbRho').value) || 0.88, Lc = num($('#dAbL').value) || 13;
+    const ds = []; for (let d = 25; d <= 115; d += 3) ds.push(d);
+    const R = ds.map(d => ({ d, r: LV.map(([m]) => radius(K, a, b, rho * Math.PI * Math.pow(d / 1000, 2) / 4 * 1000, Lc, m * pc)) }));
+    const W = 900, H = 440, ctx = canvasBox(cv, W, H), L0 = 60, Rr = W - 20, Tt = 40, B = H - 56, vm = Math.max(...R.map(x => x.r[3])) * 1.08, X = d => L0 + (d - 25) / 90 * (Rr - L0), Y = v => B - v / vm * (B - Tt);
+    title(ctx, `Ábaco de daño · radio desde el eje según el diámetro de carguío (densidad ${rho}, ${Lc} m de carga)`, L0, 24);
+    linAxes(ctx, L0, Tt, Rr, B, ticks(25, 115), ticks(0, vm), 'Diámetro de carguío (mm)', 'Radio de daño (m)', X, Y);
+    LV.forEach(([, col, t], k) => { ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); R.forEach((x, i) => i ? ctx.lineTo(X(x.d), Y(x.r[k])) : ctx.moveTo(X(x.d), Y(x.r[k]))); ctx.stroke(); ctx.fillStyle = col; ctx.fillRect(L0 + 12, Tt + 10 + k * 17, 14, 4); ctx.fillStyle = '#222'; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(t, L0 + 32, Tt + 15 + k * 17); });
+    [38, 51, 64, 76, 89].forEach(d => { ctx.strokeStyle = '#bbb'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(X(d), Tt); ctx.lineTo(X(d), B); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#666'; ctx.font = '10px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(d + ' mm', X(d), Tt - 3); });
+    const at = d => R.reduce((p, x) => Math.abs(x.d - d) < Math.abs(p.d - d) ? x : p);
+    $('#dAbNote').innerHTML = `Daño de fracturas nuevas (1 × PPVc): <b>${[38, 51, 64].map(d => `Ø${d} mm → ${fx(at(d).r[2], 2)} m`).join(' · ')}</b>. Con K ${fx(K, 0)}, α ${a}, β ${b} y PPVc ${fx(pc, 0)} mm/s.`;
+    A.dab = R;
+  }
+  ['#dAbRho', '#dAbL'].forEach(id => $(id).addEventListener('input', dAbRender));
+  { const c = (ls('sv-dcols') || [])[0]; if (c) { $('#dAbRho').value = c.rho; $('#dAbL').value = c.Lc; } }
+  $('#dPdf').onclick = () => { const C = A.cer, tabs = [];
+    if (CM.length) tabs.push({ title: 'Mediciones de campo cercano', note: C ? `PPV = ${fx(C.K, 0)} · FHP^${fx(C.a, 3)} (β = 2α), R² ${fx(C.r2, 3)}, ${C.n} mediciones.` : '', head: ['Taladro', 'H (m)', 'T (m)', 'Ø (mm)', 'Densidad', 'Ro (m)', 'Xo (m)', 'PPV (mm/s)', 'FHP'], rows: CM.map(m => [m.id, m.H, m.T, m.d, m.rho, m.Ro, m.Xo, m.ppv, fx(fhp(m), 3)]) });
+    tabs.push({ title: 'Radio de daño por nivel', note: $('#dNote').textContent, head: ['Columna', 'kg/m', ...LV.map(l => l[2]), '¿Llega a la caja?'], rows: (A.dmg ? A.dmg.R : []).map(x => [x.c.n, fx(x.q, 2), ...x.r.map(v => fx(v, 2) + ' m'), (num($('#dCaja').value) || 0) > 0 ? (x.r[2] >= num($('#dCaja').value) ? 'Sí' : 'No') : '—']) });
+    pdfOf('Campo_cercano_y_dano.pdf', 'CAMPO CERCANO Y DAÑO (HOLMBERG–PERSSON)', [CM.length ? $('#cRegC') : null, $('#dC'), $('#dAbC')], tabs); };
 
   /* -------------------- 5. KUZ-RAM -------------------- */
   const FK = ['fA', 'fB', 'fS', 'fL', 'fLc', 'fd', 'fRho', 'fRws', 'fW', 'fPat', 'fXm', 'fOver'];
@@ -4688,7 +4932,46 @@ hook();
   $('#xPdf').onclick = () => { const P = A.perf; if (!P) return; pdfOf(`Perforacion_${($('#xLab').value || 'labor').replace(/[^\w-]+/g, '')}.pdf`, `PERFORACIÓN: LONGITUD REAL Y DESVIACIÓN${$('#xLab').value ? ' - ' + $('#xLab').value : ''}`, [$('#xC1'), $('#xC2')], [{ title: 'Detalle por taladro', note: [...$('#xK').querySelectorAll('div')].map(d => d.querySelector('span').textContent + ': ' + d.querySelector('b').textContent).join(' · '), head: P.m === 'len' ? ['Taladro', 'Diseño (m)', 'Real (m)', 'Diferencia (m)', '% perforado'] : ['Taladro', 'Diseño (m)', 'Real (m)', 'Desviación (m)', '% longitud', 'Azimut dis./real', 'Incl. dis./real'], rows: P.R.map(r => P.m === 'len' ? [r.id, fx(r.ld, 2), fx(r.lr, 2), fx(r.df, 2), fx(r.pc, 1)] : [r.id, fx(r.ld, 2), fx(r.lr, 2), fx(r.dv, 2), fx(r.pc, 2), `${fx(r.azD, 0)} / ${fx(r.azR, 0)}`, `${fx(r.inD, 1)} / ${fx(r.inR, 1)}`]) }]); };
 
   // al entrar a cada pestaña
-  A.show = m => { if (m === 'a-reg') regRender(); if (m === 'a-onda') { ondaSrc(); ondaRender(); } if (m === 'a-dano') dRender(); if (m === 'a-frag') fRender(); if (m === 'a-desv') xRender(); };
+  A.show = m => { if (m === 'a-vib' || m === 'a-lej') regRender(); if (m === 'a-onda') { ondaSrc(); ondaRender(); } if (m === 'a-cer') { cMedRender(); dRender(); } if (m === 'a-frag') fRender(); if (m === 'a-desv') xRender(); wzRefresh(); };
+  /* -------------------- NAVEGACIÓN POR PASOS (formato por módulo) -------------------- */
+  const WZ = {};
+  function wzBuild(box) {
+    const ap = box.dataset.ap, secs = [...box.querySelectorAll('.wzmain > section[data-step]')];
+    const nav = document.createElement('nav'); nav.className = 'wznav'; nav.setAttribute('aria-label', 'Pasos de ' + box.dataset.name); box.prepend(nav);
+    let html = `<h3>${esc(box.dataset.name)}</h3>`, g = null;
+    secs.forEach((s, i) => { if (s.dataset.grp !== g) { g = s.dataset.grp; html += `<div class="g">${i ? '' : ''}${esc(g)}</div>`; } html += `<button type="button" data-i="${i}"><i>${i + 1}</i><span>${esc(s.dataset.step)}</span></button>`; const b = s.querySelector('h2 > b'); if (b) b.textContent = i + 1; });
+    nav.innerHTML = html;
+    secs.forEach((s, i) => { const f = document.createElement('div'); f.className = 'wzfoot'; f.innerHTML = `${i ? `<button type="button" class="ghost" data-go="${i - 1}">← ${esc(secs[i - 1].dataset.step)}</button>` : '<span></span>'}${i < secs.length - 1 ? `<button type="button" data-go="${i + 1}">Siguiente: ${esc(secs[i + 1].dataset.step)} →</button>` : '<span></span>'}`; s.appendChild(f); });
+    const go = i => { WZ[ap].cur = i; try { localStorage.setItem('sv-wz-' + ap, i); } catch (e) {} secs.forEach((s, k) => s.hidden = k !== i); nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); const ob = nav.querySelector('button.on'); if (ob && nav.scrollWidth > nav.clientWidth + 4) nav.scrollLeft = ob.offsetLeft - 12; wzRefresh(); };
+    nav.onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { go(+b.dataset.i); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
+    box.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { go(+b.dataset.go); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+    WZ[ap] = { box, secs, nav, go, cur: 0 };
+    let c = 0; try { c = +localStorage.getItem('sv-wz-' + ap) || 0; } catch (e) {} go(Math.min(c, secs.length - 1));
+  }
+  function wzRefresh() {
+    Object.values(WZ).forEach(W => W.secs.forEach((s, i) => {
+      const done = s.dataset.done ? !!s.querySelector(s.dataset.done) : false, warn = s.dataset.warn ? !!s.querySelector(s.dataset.warn) : false, it = W.nav.querySelector(`button[data-i="${i}"] i`);
+      if (!it) return; const cl = warn ? 'wr' : done ? 'ok' : '', tx = warn ? '!' : done ? '✓' : String(i + 1); if (it.className !== cl) it.className = cl; if (it.textContent !== tx) it.textContent = tx;
+    }));
+  }
+  document.querySelectorAll('#mAna .wz').forEach(wzBuild);
+  { let t = null; new MutationObserver(() => { clearTimeout(t); t = setTimeout(wzRefresh, 120); }).observe($('#mAna'), { childList: true, subtree: true }); }
+
+  /* índice de pasos fijo para Cuerpos, Vetas, Monitoreo y Campo (no oculta nada, solo navega) */
+  function sidx(id) {
+    const box = document.getElementById(id); if (!box) return;
+    const bar = document.createElement('nav'); bar.className = 'sidx'; bar.setAttribute('aria-label', 'Pasos'); box.before(bar);
+    const secs = () => [...box.querySelectorAll(':scope > section.panel, :scope > div > section.panel')].filter(s => s.querySelector('h2'));
+    const label = s => { const h = s.querySelector('h2').cloneNode(true); h.querySelectorAll('.note').forEach(n => n.remove()); const b = h.querySelector('b'), n = b && /^\d+$/.test(b.textContent.trim()) ? b.textContent.trim() : ''; if (b && n) b.remove(); return { n, t: (t => t.length > 30 ? t.slice(0, 28) + '…' : t)(h.textContent.replace(/\s+/g, ' ').trim().split(/·|,/)[0].trim()) }; };
+    const hid = s => { for (let p = s; p && p !== box; p = p.parentElement) if (p.hidden) return true; return false; };
+    const draw = () => { bar.hidden = box.hidden; if (box.hidden) return; const S = secs(); const h = S.map((s, i) => { const l = label(s); return `<button type="button" data-i="${i}" ${hid(s) ? 'disabled' : ''}>${l.n ? `<i>${l.n}</i>` : ''}${esc(l.t)}</button>`; }).join(''); if (bar.innerHTML !== h) bar.innerHTML = h; spy(); };
+    const spy = () => { const S = secs(); let k = 0; S.forEach((s, i) => { if (!s.hidden && s.getBoundingClientRect().top < 140) k = i; }); bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === k)); };
+    bar.onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const s = secs()[+b.dataset.i]; const y = s.getBoundingClientRect().top + window.scrollY - bar.offsetHeight - 8; window.scrollTo({ top: y, behavior: 'smooth' }); };
+    window.addEventListener('scroll', () => { if (!box.hidden) spy(); }, { passive: true });
+    let t = null; new MutationObserver(() => { clearTimeout(t); t = setTimeout(draw, 200); }).observe(box, { attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true }); window.addEventListener('sv-mode', draw);
+    draw();
+  }
+  ['mCuerpo', 'mVeta', 'mMon', 'mCampo'].forEach(sidx);
   regRender();
 })();
 
