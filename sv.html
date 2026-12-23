@@ -2641,8 +2641,9 @@ function planPage(doc, lines, PH, title, sub) {
   const W = 842, M = 30, L = 92, Rx = W - 70;
   doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(title, M, 36);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(70); doc.text(sub, M, 52);
-  // cara libre y flecha de salida
-  const cx = W / 2, top = 74;
+  doc.setDrawColor(200); doc.setLineWidth(0.8); doc.line(M, 62, W - M, 62);
+  // cara libre y flecha de salida (separada del título)
+  const cx = W / 2, top = 92;
   const isLat = l => l.lat === 'asc' || l.lat === 'desc', zFirst = lines.length && isLat(lines[0]), zi = zFirst ? lines.findIndex(l => !isLat(l)) : -1;
   if (!zFirst) {
     doc.setFillColor(255, 236, 110); doc.roundedRect(cx - 60, top - 11, 120, 16, 3, 3, 'F');
