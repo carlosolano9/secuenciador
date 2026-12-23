@@ -19,18 +19,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#e7e4df;font-family:"S
 #hub nav button+button{border-left:1px solid #4b555b}
 #hub nav button.on{background:#c8371e;color:#fff;font-weight:600}
 #hub nav button:not(.on):hover{background:#2c3336}
-#hub .sp{flex:1}
+#hub .sp{flex:1;min-width:0;text-align:center;font-weight:700;font-size:15px;letter-spacing:.01em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}#hub .sp span{font-weight:400;color:#b9c1c4}
 #hub small{font-size:12px;color:#9aa4a8;white-space:nowrap}
 .app{position:fixed;left:0;right:0;bottom:0;top:40px;width:100%;height:calc(100% - 40px);border:0;background:#fff;display:none}
 .app.on{display:block}
 #load{position:fixed;inset:40px 0 0 0;display:none;align-items:center;justify-content:center;color:#555;font-size:15px}
-@media (max-width:640px){#hub .logo span,#hub small{display:none}#hub nav button{padding:6px 10px;font-size:13px}}
+@media (max-width:640px){#hub .logo span,#hub small{display:none}#hub .sp{font-size:13px}#hub .sp span{display:none}#hub nav button{padding:6px 10px;font-size:13px}}
 </style>
 </head>
 <body>
 <div id="hub"><div class="logo"><b>SV</b></div>
 <nav><button data-a="sv">Taladros largos</button><button data-a="mf">Frentes</button></nav>
-<div class="sp"></div><small id="hint">Cada módulo guarda sus datos por separado en este equipo</small></div>
+<div class="sp" id="ttl"></div><small id="hint">Cada módulo guarda sus datos por separado en este equipo</small></div>
 <iframe class="app" id="f-sv" title="Secuenciador de voladura (taladros largos)" allow="fullscreen; clipboard-write"></iframe>
 <iframe class="app" id="f-mf" title="Malla Frentes (frentes)" allow="fullscreen; clipboard-write"></iframe>
 <div id="load">Abriendo…</div>
@@ -38,14 +38,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#e7e4df;font-family:"S
 (() => {
   const ok = {}, F = { sv: document.getElementById('f-sv'), mf: document.getElementById('f-mf') };
   const SRC = { sv: 'sv.html', mf: 'frentes.html' };
+  const TT = document.getElementById('ttl'), CUR = {};
+  const setTtl = (a, m) => { if (m != null) CUR[a] = m; const base = a === 'mf' ? 'Malla Frentes' : 'Secuenciador de voladura', sub = CUR[a]; TT.innerHTML = ''; TT.append(base); if (sub) { const sp = document.createElement('span'); sp.textContent = ' · ' + sub; TT.append(sp); } TT.title = TT.textContent; };
+  let curApp = 'sv';
+  window.addEventListener('message', e => { const d = e.data; if (d && d.svTitle != null) { const a = e.source === F.mf.contentWindow ? 'mf' : 'sv'; CUR[a] = d.svTitle; if (a === curApp) setTtl(a); } });
   async function open(a) {
-    if (!F[a]) a = 'sv';
+    if (!F[a]) a = 'sv'; curApp = a;
     document.querySelectorAll('#hub nav button').forEach(b => b.classList.toggle('on', b.dataset.a === a));
     Object.entries(F).forEach(([k, f]) => f.classList.toggle('on', k === a));
     try { localStorage.setItem('hub.app', a); } catch (e) {}
     if (location.hash !== '#' + a) history.replaceState(null, '', '#' + a);
     if (!ok[a]) { ok[a] = true; const L = document.getElementById('load'); L.style.display = 'flex'; F[a].onload = () => { L.style.display = 'none'; }; F[a].src = SRC[a]; F[a].onload = () => { L.style.display = 'none'; }; }
     document.title = a === 'mf' ? 'Frentes · Malla Frentes' : 'SV - Secuenciador de voladura';
+    setTtl(a);
   }
   document.querySelector('#hub nav').onclick = e => { const b = e.target.closest('button'); if (b) open(b.dataset.a); };
   let first = (location.hash || '').slice(1); if (first === 'frentes') first = 'mf';
