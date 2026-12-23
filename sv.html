@@ -194,7 +194,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     </div>
     <div class="chips" id="files"></div>
     <p class="note" id="libnote"></p>
-    <div id="projbar"><div class="pbar" data-pk="cuerpos"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div></div>
+    <div id="projbar"><div class="pbar" data-pk="cuerpos"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="share">Compartir</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div></div>
   </section>
 
   <section class="panel" id="p2">
@@ -368,7 +368,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <input type="file" id="vfile" accept=".pdf,application/pdf" hidden>
     </div>
     <div class="chips" id="vfiles"></div>
-    <div class="pbar" data-pk="vetas"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div>
+    <div class="pbar" data-pk="vetas"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="share">Compartir</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div>
     <div id="vnames" class="row" style="margin-top:10px" hidden>
       <span class="note" style="flex-basis:100%">El plano no trae el nombre de cada sección como texto. Se tomó del nombre del archivo; revisa que la 1ª página sea la sección correcta.</span>
       <label class="f">Prefijo<input id="vpre" type="text" style="width:5em"></label>
@@ -521,7 +521,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   <section class="panel">
     <h2><b>1</b> Taladros que encontraste en campo</h2>
     <p class="note" style="margin-top:0">Sin diseño: pon cuántos taladros tiene cada fila, de la fila que está junto a la cara libre a la última.</p>
-    <div class="pbar" data-pk="campo"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div>
+    <div class="pbar" data-pk="campo"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="share">Compartir</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div>
     <div class="row" style="align-items:flex-start">
       <div>
         <div class="scroll"><table id="cgrid"></table></div>
@@ -2210,8 +2210,14 @@ const SVP = (() => {
   const note = (k, t) => document.querySelectorAll(`.pbar[data-pk="${k}"] [data-pn]`).forEach(e => e.textContent = t);
   async function all() { let ks = []; try { ks = await PDB.keys(); } catch (e) {} const out = []; for (const k of ks) { try { const P = await PDB.get(k); if (P) out.push({ k, P, t: kind(P), auto: /^__/.test(k) }); } catch (e) {} } return out; }
   async function open(k) { const P = await PDB.get(k); const t = kind(P); await T[t].restore(P); setMode(T[t].mode); window.scrollTo({ top: 0 }); note(t, k.startsWith('__') ? 'Recuperado el último trabajo.' : 'Abierto: «' + k + '».'); }
-  function download(P, name) { const Q = JSON.parse(JSON.stringify(P, (key, v) => v instanceof Uint8Array ? b64e(v) : v)); (Q.files || []).forEach(f => { if (f.bytes && typeof f.bytes !== 'string') f.bytes = b64e(new Uint8Array(Object.values(f.bytes))); });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Q)], { type: 'application/json' })); a.download = (String(name).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Secuenciamiento') + '.svp'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return a.download; }
+  const toJSON = P => { const Q = JSON.parse(JSON.stringify(P, (key, v) => v instanceof Uint8Array ? b64e(v) : v)); (Q.files || []).forEach(f => { if (f.bytes && typeof f.bytes !== 'string') f.bytes = b64e(new Uint8Array(Object.values(f.bytes))); }); return JSON.stringify(Q); };
+  const fname = n => String(n).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Secuenciamiento';
+  async function share(P, name) { // en el celular abre WhatsApp, correo, etc. con el archivo adjunto
+    const f = new File([toJSON(P)], fname(name) + '.svp.json', { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: name, text: 'Secuenciamiento de voladura: ' + name + '. Ábrelo en SV → Inicio → Abrir un archivo .svp.' }); return 'Compartido «' + f.name + '».'; } catch (e) { return e && e.name === 'AbortError' ? '' : 'No se pudo compartir: ' + e.message; } }
+    return 'Este equipo no permite compartir directo; se descargó «' + download(P, name) + '» para que lo envíes.';
+  }
+  function download(P, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toJSON(P)], { type: 'application/json' })); a.download = fname(name) + '.svp'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return a.download; }
   async function save(t) {
     const M = T[t]; if (!M.ok()) { note(t, M.why); return; }
     const def = M.name() + ' - ' + new Date().toLocaleDateString('es-PE').replace(/\//g, '-');
@@ -2222,6 +2228,7 @@ const SVP = (() => {
   document.querySelectorAll('.pbar').forEach(b => b.onclick = e => { const a = e.target.closest('[data-pa]'); if (!a) return; const t = b.dataset.pk, M = T[t];
     if (a.dataset.pa === 'save') save(t);
     if (a.dataset.pa === 'home') { setMode('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (a.dataset.pa === 'share') { if (!M.ok()) { note(t, M.why); return; } const n = M.name(); share(M.snap(n), n).then(m => { if (m) note(t, m); }); }
     if (a.dataset.pa === 'down') { if (!M.ok()) { note(t, M.why); return; } const n = M.name(); note(t, 'Descargado «' + download(M.snap(n), n) + '». Ábrelo desde Inicio con «Abrir un archivo .svp» en cualquier equipo.'); } });
   // archivo .svp
   const pf = $('#pfile'); $('#hOpen').onclick = () => pf.click(); $('#hOpen').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pf.click(); } };
@@ -2229,7 +2236,7 @@ const SVP = (() => {
   // autoguardado de vetas y campo (cuerpos ya lo hace)
   const at = {}; const auto = t => { clearTimeout(at[t]); at[t] = setTimeout(() => { try { if (T[t].ok()) PDB.put(AUTO[t], T[t].snap(T[t].name())).catch(() => {}); } catch (e) {} }, 1500); };
   const card = (o, cont) => `<div class="hitem"><div class="ht"><span class="tag ${o.t}">${T[o.t].lab}</span><b>${esc(cont ? (o.P.name && o.P.name !== 'Último trabajo' ? o.P.name : 'Último trabajo') : o.k)}</b></div>
-    <span class="note">${esc(T[o.t].info(o.P))} · ${dt(o.P.date)}</span><div class="row">${cont ? `<button type="button" data-o="${esc(o.k)}">Continuar →</button>` : `<button type="button" data-o="${esc(o.k)}">Abrir</button><button type="button" class="ghost" data-d="${esc(o.k)}">Descargar .svp</button><button type="button" class="ghost" data-x="${esc(o.k)}">Borrar</button>`}</div></div>`;
+    <span class="note">${esc(T[o.t].info(o.P))} · ${dt(o.P.date)}</span><div class="row">${cont ? `<button type="button" data-o="${esc(o.k)}">Continuar →</button>` : `<button type="button" data-o="${esc(o.k)}">Abrir</button><button type="button" class="ghost" data-s="${esc(o.k)}">Compartir</button><button type="button" class="ghost" data-d="${esc(o.k)}">Descargar .svp</button><button type="button" class="ghost" data-x="${esc(o.k)}">Borrar</button>`}</div></div>`;
   async function home() {
     const L = await all(), U = L.filter(o => !o.auto), A = L.filter(o => o.auto).sort((a, b) => (b.P.date || '').localeCompare(a.P.date || ''));
     $('#hN').textContent = U.length; $('#hNd').textContent = ['cuerpos', 'vetas', 'campo'].map(t => `${T[t].lab} ${U.filter(o => o.t === t).length}`).join(' · ');
@@ -2238,7 +2245,8 @@ const SVP = (() => {
     const q = ($('#hQ').value || '').toLowerCase(), tf = $('#hT').value, F = U.filter(o => (!tf || o.t === tf) && (!q || (o.k + ' ' + T[o.t].info(o.P)).toLowerCase().includes(q))).sort((a, b) => (b.P.date || '').localeCompare(a.P.date || ''));
     $('#hList').innerHTML = F.length ? F.map(o => card(o, false)).join('') : `<p class="note">${U.length ? 'Nada coincide con la búsqueda.' : 'No hay secuenciamientos guardados. Usa «Guardar» dentro de cada módulo.'}</p>`;
   }
-  const hb = e => { const o = e.target.closest('[data-o]'), d = e.target.closest('[data-d]'), x = e.target.closest('[data-x]');
+  const hb = e => { const o = e.target.closest('[data-o]'), d = e.target.closest('[data-d]'), x = e.target.closest('[data-x]'), sh = e.target.closest('[data-s]');
+    if (sh) PDB.get(sh.dataset.s).then(P => share(P, sh.dataset.s)).then(m => { if (m) $('#hNote').textContent = m; });
     if (o) open(o.dataset.o).catch(er => { $('#hNote').textContent = 'No se pudo abrir: ' + er.message; });
     if (d) PDB.get(d.dataset.d).then(P => download(P, d.dataset.d));
     if (x && confirm('¿Borrar «' + x.dataset.x + '» de este equipo?')) PDB.del(x.dataset.x).then(home); };
