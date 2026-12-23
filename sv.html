@@ -5237,6 +5237,7 @@ hook();
       ctx.strokeStyle = h.on ? '#666' : '#bbb'; ctx.lineWidth = 1.2; ctx.setLineDash(h.on ? [] : [4, 3]); ctx.beginPath(); ctx.moveTo(X(h.c.x), Y(h.c.y)); ctx.lineTo(X(h.t.x), Y(h.t.y)); ctx.stroke(); ctx.setLineDash([]);
       if (h.on && h.Lc > 0) { ctx.strokeStyle = '#b3261e'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(X(h.c0.x), Y(h.c0.y)); ctx.lineTo(X(h.t.x), Y(h.t.y)); ctx.stroke(); }
       ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(h.t.x), Y(h.t.y), 2.5, 0, 7); ctx.fill();
+      if (o.lab2) { (drawSec.L2 = hi ? drawSec.L2 : []).push(h); return; }
       const vt = Math.abs(h.u.x) < 0.5 && h.u.y > 0, stg = o.ret && ((vt && hi % 2) || (!vt && close[hi])) ? (vt ? 40 : 58) * fs : 0;
       if (stg) { ctx.strokeStyle = '#999'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(X(h.t.x), Y(h.t.y)); ctx.lineTo(X(h.t.x) + h.u.x * (stg + 6 * fs), Y(h.t.y) - h.u.y * (stg + 6 * fs)); ctx.stroke(); }
       const al = vt && o.ret ? 'center' : h.u.x > 0.2 ? 'left' : h.u.x < -0.2 ? 'right' : 'center', lx = X(h.t.x) + h.u.x * (12 * fs + stg), ly = Y(h.t.y) - h.u.y * (12 * fs + stg) - (o.ret && vt ? 24 * fs : 0);
@@ -5244,6 +5245,26 @@ hook();
       if (o.ret && h.on && h.ret) { const tw = ctx.measureText(tx).width, t2 = h.ret; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; const w2 = ctx.measureText(t2).width + 6 * fs; let bx = al === 'left' ? lx + tw + 4 * fs : al === 'right' ? lx - tw - 4 * fs - w2 : lx + tw / 2 + 4 * fs, by = ly - 8 * fs; if (vt) { bx = lx - w2 / 2; by = ly - 26 * fs; } const pl = /^LP/.test(t2); ctx.fillStyle = pl ? '#ffd400' : '#c8371e'; ctx.fillRect(bx, by, w2, 15 * fs); ctx.fillStyle = pl ? '#111' : '#fff'; ctx.textAlign = 'left'; ctx.fillText(t2, bx + 3 * fs, by + 11.5 * fs); ctx.textAlign = al; }
       if (o.labels !== false && !(o.ret && (vt || stg))) { ctx.font = `${10.5 * fs}px Helvetica, Arial`; ctx.fillStyle = '#333'; ctx.fillText(`${fx(h.L, 1)} m · ${fx(h.inc, 0)}°`, lx, ly + 17 * fs); }
     });
+    if (o.lab2 && drawSec.L2) { // etiquetas sin montarse: número + fanel en una sola caja, se alejan hasta no chocar
+      const boxes = [], hit = (a) => a.x < 4 || a.x + a.w > W - 4 || a.y < Tt - 20 || a.y + a.h > H - 4 || boxes.some(b => a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y);
+      if (!g.vert) { const gw = g.G.w / 2; boxes.push({ x: X(-gw) - 4, y: Y(g.G.h) - 4, w: (2 * gw) * k + 8, h: g.G.h * k + 8 }); }
+      const ord = drawSec.L2.slice().sort((a, b) => a.L - b.L);
+      ord.forEach(h => {
+        const t1 = String(h.h), t2 = h.on && h.ret ? h.ret : ''; ctx.font = `bold ${12 * fs}px Helvetica, Arial`; const w1 = ctx.measureText(t1).width; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; const w2 = t2 ? ctx.measureText(t2).width + 6 * fs : 0;
+        const bw = w1 + (t2 ? 4 * fs + w2 : 0), bh = 16 * fs, px = X(h.t.x), py = Y(h.t.y);
+        let best = null, used = 0;
+        for (let e = 0; e < 26 && !best; e++) for (const sd of [0, 1, -1]) { const d = 10 * fs + e * 9 * fs, nx = -h.u.y, ny = h.u.x, cx = px + h.u.x * d + sd * nx * (e ? 10 * fs : 0), cy = py - h.u.y * d - sd * ny * (e ? 10 * fs : 0);
+          const ax = h.u.x > 0.25 ? cx : h.u.x < -0.25 ? cx - bw : cx - bw / 2, ay = h.u.y > 0.25 ? cy - bh : h.u.y < -0.25 ? cy : cy - bh / 2, a = { x: ax, y: ay, w: bw, h: bh };
+          if (!hit(a)) { best = a; used = e; break; } }
+        if (!best) { const d = 10 * fs; best = { x: px + h.u.x * d - bw / 2, y: py - h.u.y * d - bh / 2, w: bw, h: bh }; }
+        boxes.push(best);
+        if (used > 0) { ctx.strokeStyle = '#999'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(px, py); const cx = Math.max(best.x, Math.min(px, best.x + best.w)), cy = Math.max(best.y, Math.min(py, best.y + best.h)); ctx.lineTo(cx, cy); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(best.x - 2, best.y, best.w + 4, best.h);
+        ctx.textAlign = 'left'; ctx.font = `bold ${12 * fs}px Helvetica, Arial`; ctx.fillStyle = '#111'; ctx.fillText(t1, best.x, best.y + 12.5 * fs);
+        if (t2) { const bx = best.x + w1 + 4 * fs, pl = /^LP/.test(t2); ctx.fillStyle = pl ? '#ffd400' : '#c8371e'; ctx.fillRect(bx, best.y + 0.5 * fs, w2, 15 * fs); ctx.fillStyle = pl ? '#111' : '#fff'; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; ctx.fillText(t2, bx + 3 * fs, best.y + 12 * fs); }
+      });
+      drawSec.L2 = null;
+    }
     // escala
     ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W - 30 - 5 * k, H - 22); ctx.lineTo(W - 30, H - 22); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText('5 m', W - 30 - 2.5 * k, H - 28);
     if (o.over) o.over(ctx, X, Y, k);
@@ -5316,7 +5337,8 @@ hook();
     const G = ptG(), rho = num($('#ptRho').value) || 2.8, B0 = num($('#ptB').value) || 1.5;
     return ptRings().map(r => { const g = ringGeom(r, G), on = g.holes.filter(h => h.on), B = PT.B[r.name] != null ? PT.B[r.name] : B0, use = !PT.off[r.name];
       const mp = g.holes.reduce((a, h) => a + h.L, 0), mc = on.reduce((a, h) => a + h.Lc, 0), kg = on.reduce((a, h) => a + h.kg, 0), vol = g.area * B, t = vol * rho;
-      return { r, g, B, use, n: g.holes.length, non: on.length, mp, mc, kg, area: g.area, vol, t, fc: vol ? kg / vol : NaN, fp: t ? kg / t : NaN, tm: mp ? t / mp : NaN }; });
+      const T0 = g.holes.map(h => h.t), sp = T0.length > 1 ? T0.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - T0[i].x, p.y - T0[i].y), 0) / (T0.length - 1) : NaN;
+      return { r, g, B, sp, use, n: g.holes.length, non: on.length, mp, mc, kg, area: g.area, vol, t, fc: vol ? kg / vol : NaN, fp: t ? kg / t : NaN, tm: mp ? t / mp : NaN }; });
   }
   function ptRender() {
     cueSave(); const R = ptCalc(); PT.R = R;
@@ -5355,23 +5377,31 @@ hook();
       doc.text(`Densidad de roca ${$('#ptRho').value} t/m3 · ${fx(kgm(), 2)} kg/m de explosivo · barras de ${fx(b, 2)} m`, 30, 52);
       const T = k => R.reduce((a, x) => a + x[k], 0);
       { // resumen en recuadros + tabla grande + barras de toneladas
-        const K = [['Secciones', String(R.length)], ['Taladros', String(T('n'))], ['m perforados', fx(T('mp'), 1)], ['Volumen in situ', fx(T('vol'), 0) + ' m3'], ['Toneladas', fx(T('t'), 0) + ' t'], ['Explosivo', fx(T('kg'), 1) + ' kg'], ['Factor de carga', fx(T('kg') / T('vol'), 2) + ' kg/m3'], ['Factor de potencia', fx(T('kg') / T('t'), 3) + ' kg/t'], ['Toneladas por metro', fx(T('t') / T('mp'), 2) + ' t/m']];
-        const bw = (782 - 8 * 6) / 9; K.forEach(([k, v], i) => { const x = 30 + i * (bw + 6); doc.setFillColor(242, 244, 247); doc.roundedRect(x, 64, bw, 40, 3, 3, 'F'); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90); doc.text(k, x + 6, 77); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(17); doc.text(v, x + 6, 96); });
-        const H = ['Sección', 'Taladros (disparan)', 'm perforados', 'm cargados', 'kg', 'Área (m2)', 'Burden (m)', 'Volumen (m3)', 'Toneladas', 'kg/m3', 'kg/t', 't/m'], CW = [70, 80, 64, 62, 58, 60, 58, 70, 66, 56, 56, 52], TWd = CW.reduce((a, c) => a + c, 0);
-        let y = 126; doc.setFillColor(31, 78, 120); doc.rect(30, y, TWd, 20, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.3); let x = 30; H.forEach((h, i) => { doc.text(h, i ? x + CW[i] - 6 : x + 6, y + 13, { align: i ? 'right' : 'left' }); x += CW[i]; }); y += 20;
-        const rows = R.map(x => [x.r.name, `${x.n} (${x.non})`, fx(x.mp, 1), fx(x.mc, 1), fx(x.kg, 1), fx(x.area, 1), fx(x.B, 2), fx(x.vol, 1), fx(x.t, 1), fx(x.fc, 2), fx(x.fp, 3), fx(x.tm, 2)]);
-        rows.push(['TOTAL', `${T('n')} (${T('non')})`, fx(T('mp'), 1), fx(T('mc'), 1), fx(T('kg'), 1), fx(T('area'), 1), '', fx(T('vol'), 1), fx(T('t'), 1), fx(T('kg') / T('vol'), 2), fx(T('kg') / T('t'), 3), fx(T('t') / T('mp'), 2)]);
-        const rh = Math.min(20, 300 / rows.length);
-        rows.forEach((r, k) => { const tot = k === rows.length - 1; if (tot) { doc.setFillColor(223, 232, 242); doc.rect(30, y, TWd, rh, 'F'); } else if (k % 2) { doc.setFillColor(247, 247, 247); doc.rect(30, y, TWd, rh, 'F'); } doc.setTextColor(17); doc.setFont('helvetica', tot || 1 ? 'normal' : 'normal'); doc.setFontSize(9.5); let x = 30; r.forEach((c, i) => { doc.setFont('helvetica', tot || !i || i === 8 ? 'bold' : 'normal'); doc.text(String(c), i ? x + CW[i] - 6 : x + 6, y + rh / 2 + 3.4, { align: i ? 'right' : 'left' }); x += CW[i]; }); y += rh; });
-        doc.setDrawColor(31, 78, 120); doc.setLineWidth(1); doc.line(30, y, 30 + TWd, y);
-        // barras: toneladas y kg/t por sección
-        const by0 = y + 28, bh = Math.min(150, 595 - by0 - 40); if (bh > 60) { const mt = Math.max(...R.map(x => x.t)), bwid = Math.min(80, (782 - 60) / R.length - 14); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(17); doc.text('Toneladas por sección (y factor de potencia)', 30, by0); R.forEach((x, k) => { const bx = 50 + k * (bwid + 14), hh = (x.t / mt) * (bh - 30), base = by0 + bh; doc.setFillColor(31, 78, 120); doc.rect(bx, base - hh, bwid, hh, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.text(fx(x.t, 0) + ' t', bx + bwid / 2, base - hh - 4, { align: 'center' }); doc.setFont('helvetica', 'normal'); doc.text(x.r.name, bx + bwid / 2, base + 11, { align: 'center' }); doc.setTextColor(90); doc.text(fx(x.fp, 3) + ' kg/t', bx + bwid / 2, base + 22, { align: 'center' }); doc.setTextColor(17); }); }
+        const spT = R.reduce((a, x) => a + (x.sp || 0) * x.n, 0) / Math.max(1, T('n'));
+        const K = [['Secciones', String(R.length)], ['Taladros', String(T('n'))], ['m perforados', fx(T('mp'), 1)], ['Toneladas', fx(T('t'), 0) + ' t'], ['Explosivo', fx(T('kg'), 1) + ' kg'], ['Factor de potencia', fx(T('kg') / T('t'), 3) + ' kg/t'], ['Toneladas por metro', fx(T('t') / T('mp'), 2) + ' t/m']];
+        const bw = (782 - 6 * 8) / 7; K.forEach(([k, v], i) => { const x = 30 + i * (bw + 8); doc.setFillColor(245, 243, 242); doc.rect(x, 64, bw, 42, 'F'); doc.setFillColor(i === 3 || i === 5 ? 200 : 25, i === 3 || i === 5 ? 55 : 25, i === 3 || i === 5 ? 30 : 25); doc.rect(x, 64, 3, 42, 'F'); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90); doc.text(k, x + 10, 78); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); if (i === 3 || i === 5) doc.setTextColor(179, 38, 30); else doc.setTextColor(17); doc.text(v, x + 10, 98); });
+        const H = ['Sección', 'Taladros (disparan)', 'm perforados', 'm cargados', 'kg', 'Burden (m)', 'Espaciamiento (m)', 'Toneladas', 'kg/t', 't/m'], CW = [86, 104, 86, 82, 70, 74, 100, 80, 52, 48], TWd = CW.reduce((a, c) => a + c, 0);
+        let y = 126; doc.setFillColor(25, 25, 25); doc.rect(30, y, TWd, 22, 'F'); doc.setFillColor(200, 55, 30); doc.rect(30, y + 22, TWd, 2, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8); let x = 30; H.forEach((h, i) => { doc.text(h, i ? x + CW[i] - 8 : x + 8, y + 14.5, { align: i ? 'right' : 'left' }); x += CW[i]; }); y += 24;
+        const rows = R.map(x => [x.r.name, `${x.n} (${x.non})`, fx(x.mp, 1), fx(x.mc, 1), fx(x.kg, 1), fx(x.B, 2), fx(x.sp, 2), fx(x.t, 1), fx(x.fp, 3), fx(x.tm, 2)]);
+        rows.push(['TOTAL', `${T('n')} (${T('non')})`, fx(T('mp'), 1), fx(T('mc'), 1), fx(T('kg'), 1), '', fx(spT, 2), fx(T('t'), 1), fx(T('kg') / T('t'), 3), fx(T('t') / T('mp'), 2)]);
+        const rh = Math.min(21, 290 / rows.length);
+        rows.forEach((r, k) => { const tot = k === rows.length - 1; if (tot) { doc.setFillColor(25, 25, 25); doc.rect(30, y, TWd, rh + 2, 'F'); } else if (k % 2) { doc.setFillColor(246, 244, 243); doc.rect(30, y, TWd, rh, 'F'); } doc.setFontSize(10); let x = 30; r.forEach((c, i) => { doc.setFont('helvetica', tot || !i || i === 7 ? 'bold' : 'normal'); if (tot) doc.setTextColor(i === 7 || i === 8 ? 255 : 255, i === 7 || i === 8 ? 140 : 255, i === 7 || i === 8 ? 120 : 255); else if (i === 7) doc.setTextColor(179, 38, 30); else doc.setTextColor(17); doc.text(String(c), i ? x + CW[i] - 8 : x + 8, y + (tot ? rh + 2 : rh) / 2 + 3.6, { align: i ? 'right' : 'left' }); x += CW[i]; }); y += tot ? rh + 2 : rh; });
+        // barras: toneladas (negro) con etiqueta roja y kg/t
+        const by0 = y + 30, bh = Math.min(160, 595 - by0 - 36); if (bh > 60) { const mt = Math.max(...R.map(x => x.t)), gap = 18, bwid = Math.min(78, (TWd - 40) / R.length - gap), base = by0 + bh;
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(17); doc.text('Toneladas por sección', 30, by0); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(110); doc.text('barra = toneladas · debajo: factor de potencia (kg/t)', 150, by0);
+          doc.setDrawColor(25); doc.setLineWidth(1); doc.line(40, base, 40 + R.length * (bwid + gap) + 10, base);
+          R.forEach((x, k) => { const bx = 52 + k * (bwid + gap), hh = (x.t / mt) * (bh - 34); doc.setFillColor(k % 2 ? 60 : 25, k % 2 ? 60 : 25, k % 2 ? 60 : 25); doc.rect(bx, base - hh, bwid, hh, 'F'); doc.setFillColor(200, 55, 30); doc.rect(bx, base - hh, bwid, 3, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(179, 38, 30); doc.text(fx(x.t, 0) + ' t', bx + bwid / 2, base - hh - 5, { align: 'center' });
+            doc.setTextColor(17); doc.setFontSize(9.5); doc.text(x.r.name, bx + bwid / 2, base + 13, { align: 'center' }); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(179, 38, 30); doc.text(fx(x.fp, 3) + ' kg/t', bx + bwid / 2, base + 25, { align: 'center' }); }); }
       }
       for (const x of R) { doc.addPage([842, 595], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(17); doc.text(`SECCIÓN ${x.r.name} · PERFORACIÓN`, 30, 34);
-        drawSec(cv, x.g, { title: `Sección ${x.r.name} · número de taladro, retardo, longitud y ángulo`, poly: true, ret: true, fs: 1.5, sc: 2.6, pad: 3.4 }); const r = cv.height / cv.width, w = 522; doc.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 16, 44, w, w * r);
-        const rows = ptHolesRows(x).map(({ h, br }) => [h.h, fx(h.inc, 1), fx(h.L, 2), `${br.n}${br.rem > 0.05 ? '+' + fx(br.rem, 2) : ''}`, fx(h.Lc, 2), fx(h.L - h.Lc, 2), fx(h.kg, 1), h.on ? (h.ceb ?? '') : 'no', h.on ? h.ret : '']), rh = Math.min(12.5, 440 / Math.max(1, rows.length));
-        tbl(['Tal.', 'Ángulo', 'Long.', `Barras ${b}`, 'Carg.', 'Taco', 'kg', 'Ceb.', 'Retardo'], rows, 60, [20, 32, 30, 46, 29, 27, 28, 26, 36], 546, rh);
-        doc.setFontSize(8.5); doc.setTextColor(60); doc.text([`m perforados ${fx(x.mp, 1)} · m cargados ${fx(x.mc, 1)} · ${fx(x.kg, 1)} kg · área ${fx(x.area, 1)} m2 · burden ${fx(x.B, 2)} m`, `${fx(x.vol, 1)} m3 · ${fx(x.t, 1)} t · ${fx(x.fc, 2)} kg/m3 · ${fx(x.fp, 3)} kg/t · ${fx(x.tm, 2)} t/m`], 24, 46 + w * r + 18); }
+        drawSec(cv, x.g, { title: `Sección ${x.r.name} · número de taladro y retardo`, poly: true, ret: true, lab2: true, labels: false, fs: 1.5, sc: 2.6, pad: 3.4 }); const r = cv.height / cv.width, w = 522; doc.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 16, 44, w, w * r);
+        { const rows = ptHolesRows(x).map(({ h }) => [h.h, fx(h.inc, 1), fx(h.L, 2), fx(h.Lc, 2), fx(h.L - h.Lc, 2), fx(h.kg, 1), h.on ? (h.ceb ?? '') : 'no', h.on ? h.ret : '—']), rh = Math.min(16, 470 / Math.max(1, rows.length + 1)), CW = [30, 40, 40, 40, 34, 34, 30, 44], x0 = 548, TWd = CW.reduce((a, c) => a + c, 0), Hh = ['Tal.', 'Ángulo', 'Long.', 'Carg.', 'Taco', 'kg', 'Ceb.', 'Retardo'];
+          let y = 52; doc.setFillColor(25, 25, 25); doc.rect(x0, y, TWd, 18, 'F'); doc.setFillColor(200, 55, 30); doc.rect(x0, y + 18, TWd, 2, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.3); let xx = x0; Hh.forEach((hd, i) => { doc.text(hd, i === 7 ? xx + 4 : xx + CW[i] - 5, y + 12, { align: i === 7 ? 'left' : 'right' }); xx += CW[i]; }); y += 20;
+          rows.forEach((rw, k) => { if (k % 2) { doc.setFillColor(246, 244, 243); doc.rect(x0, y, TWd, rh, 'F'); } let xx = x0; rw.forEach((c, i) => { const off = rw[6] === 'no'; doc.setFont('helvetica', i === 0 || i === 7 ? 'bold' : 'normal'); doc.setFontSize(9); if (off) doc.setTextColor(150); else if (i === 7) doc.setTextColor(179, 38, 30); else doc.setTextColor(17); doc.text(String(c), i === 7 ? xx + 4 : xx + CW[i] - 5, y + rh / 2 + 3.2, { align: i === 7 ? 'left' : 'right' }); xx += CW[i]; }); y += rh; });
+          doc.setDrawColor(25); doc.setLineWidth(1); doc.line(x0, y, x0 + TWd, y); }
+        { const S = [['m perforados', fx(x.mp, 1) + ' m'], ['m cargados', fx(x.mc, 1) + ' m'], ['Explosivo', fx(x.kg, 1) + ' kg'], ['Taladros', `${x.n} (${x.non} disparan)`], ['Burden', fx(x.B, 2) + ' m'], ['Espaciamiento', fx(x.sp, 2) + ' m'], ['Toneladas', fx(x.t, 1) + ' t'], ['Factor de potencia', fx(x.fp, 3) + ' kg/t']], y0 = Math.min(46 + w * r + 10, 595 - 2 * 44 - 14), bw = (510 - 3 * 8) / 4;
+          S.forEach(([k, v], i) => { const c = i % 4, rr = Math.floor(i / 4), bx = 24 + c * (bw + 8), by = y0 + rr * 44, red = i === 6 || i === 7; doc.setFillColor(245, 243, 242); doc.rect(bx, by, bw, 38, 'F'); doc.setFillColor(red ? 200 : 25, red ? 55 : 25, red ? 30 : 25); doc.rect(bx, by, 3, 38, 'F'); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90); doc.text(k, bx + 10, by + 13); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); if (red) doc.setTextColor(179, 38, 30); else doc.setTextColor(17); doc.text(v, bx + 10, by + 30); }); } }
       await saveFile('Perforacion_y_tonelaje.pdf', doc.output('arraybuffer'));
     } finally { busy(false); } };
 
