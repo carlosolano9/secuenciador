@@ -103,6 +103,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .hlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.hitem{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .hitem .ht{display:flex;gap:8px;align-items:center}.hitem .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;color:#fff}.tag.cuerpos{background:#1f4e78}.tag.vetas{background:#8c564b}.tag.campo{background:#2e7d4f}
 .hitem b{font-size:16px}.hitem .row{gap:6px}.hitem button{min-height:34px;padding:4px 12px;font-size:13.5px}
+.pvbox{margin-top:10px;max-height:80vh;overflow:auto;background:#6f757a;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:16px;align-items:center}.pvbox:empty{display:none}.pvbox>.note,.pvbox>.warn{color:#fff;margin:0}.pvpage{margin:0;width:100%;max-width:1100px}.pvpage canvas{background:#fff;box-shadow:0 2px 10px #0006;display:block}.pvpage figcaption{color:#eef;font-size:12px;text-align:center;margin-top:4px}
 #side{position:fixed;left:0;top:0;bottom:0;width:252px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;z-index:80;padding:14px 10px 24px;box-sizing:border-box;scrollbar-width:thin}
 #side .sbrand{display:flex;align-items:center;gap:8px;padding:4px 10px 12px;font-size:18px}#side .sbrand b{background:var(--ink);color:var(--bg);border-radius:5px;padding:1px 7px;font-weight:800}#side .sbrand span{font-weight:700;letter-spacing:.02em}
 #side .sg{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:16px 10px 4px}
@@ -2490,6 +2491,7 @@ function cargaPages(doc, R, PH) {
 
 /* ---------- descargas ---------- */
 const saveFile = async (filename, data) => {
+  if (window.__PV && /\.pdf$/i.test(filename)) { const f = window.__PV; window.__PV = null; return f(data, filename); }
   if (!downloads && STANDALONE) {
     const blob = data instanceof Blob ? data : new Blob([data]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
@@ -4593,8 +4595,9 @@ hook();
   const niceStep = r => { const p = Math.pow(10, Math.floor(Math.log10(r / 5 || 1))); return [1, 2, 2.5, 5, 10].map(k => k * p).find(s => r / s <= 8) || p * 10; };
   const ticks = (a, b) => { const s = niceStep(b - a), o = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) o.push(+v.toFixed(6)); return o; };
   const logTicks = (a, b) => { const o = []; for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) [1, 2, 5].forEach(m => { const v = m * Math.pow(10, e); if (v >= a * 0.999 && v <= b * 1.001) o.push(+v.toPrecision(3)); }); return o; };
+  const pdfSan = t => String(t == null ? '' : t).replace(/²/g, '2').replace(/³/g, '3').replace(/α/g, 'alfa').replace(/β/g, 'beta').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/¼/g, '1/4').replace(/√/g, 'raiz').replace(/∛/g, 'raiz3').replace(/·/g, '·');
   async function pdfOf(name, head, canvases, tables) {
-    if (!window.jspdf) return; busy(true);
+    if (!window.jspdf) return; busy(true); head = pdfSan(head); tables = (tables || []).map(tb => tb && { ...tb, title: pdfSan(tb.title), note: tb.note ? pdfSan(tb.note) : tb.note, head: (tb.head || []).map(pdfSan), rows: (tb.rows || []).map(r => r.map(pdfSan)) });
     try {
       const doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, 595] }); let first = true;
       const newPage = () => { if (!first) doc.addPage([842, 595], 'landscape'); first = false; doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(17); doc.text(head, 30, 34); doc.setFont('helvetica', 'normal'); };
@@ -5180,7 +5183,7 @@ hook();
   $('#xPdf').onclick = () => { const P = A.perf; if (!P) return; pdfOf(`Perforacion_${($('#xLab').value || 'labor').replace(/[^\w-]+/g, '')}.pdf`, `PERFORACIÓN: LONGITUD REAL Y DESVIACIÓN${$('#xLab').value ? ' - ' + $('#xLab').value : ''}`, [$('#xC1'), $('#xC2')], [{ title: 'Detalle por taladro', note: [...$('#xK').querySelectorAll('div')].map(d => d.querySelector('span').textContent + ': ' + d.querySelector('b').textContent).join(' · '), head: P.m === 'len' ? ['Taladro', 'Diseño (m)', 'Real (m)', 'Diferencia (m)', '% perforado'] : ['Taladro', 'Diseño (m)', 'Real (m)', 'Desviación (m)', '% longitud', 'Azimut dis./real', 'Incl. dis./real'], rows: P.R.map(r => P.m === 'len' ? [r.id, fx(r.ld, 2), fx(r.lr, 2), fx(r.df, 2), fx(r.pc, 1)] : [r.id, fx(r.ld, 2), fx(r.lr, 2), fx(r.dv, 2), fx(r.pc, 2), `${fx(r.azD, 0)} / ${fx(r.azR, 0)}`, `${fx(r.inD, 1)} / ${fx(r.inR, 1)}`]) }]); };
 
   // al entrar a cada pestaña
-  A.show = m => { if (m === 'a-vib' || m === 'a-lej') regRender(); if (m === 'a-onda') { ondaSrc(); ondaRender(); } if (m === 'a-cer') { cMedRender(); dRender(); } if (m === 'a-frag') fRender(); if (m === 'a-desv') xRender(); wzRefresh(); };
+  A.show = m => { if (m === 'a-vib' || m === 'a-lej') regRender(); if (m === 'a-onda') { ondaSrc(); ondaRender(); } if (m === 'a-cer') { cMedRender(); dRender(); } if (m === 'a-frag') fRender(); if (m === 'a-desv') xRender(); wzRefresh(); pvIfCierre(m); };
   /* ==================== CUERPOS: DISEÑO DE ABANICO, PERFORACIÓN Y TONELAJE, COBERTURA ==================== */
   const CUE_IDS = ['gzW', 'gzH', 'gzP', 'gzMode', 'gzL', 'gzR', 'gzU', 'gzD', 'gzPts', 'gzA0', 'gzA1', 'gzS', 'gzLmax', 'gzLmin', 'gzT1', 'gzT2', 'gzName', 'gzPre', 'gzN0', 'gzNs', 'ptSrc', 'ptRho', 'ptB', 'ptBar', 'ptGW', 'ptGH', 'ptGP'];
   { const s = ls('sv-cue'); if (s) CUE_IDS.forEach(k => { if (s[k] != null && $('#' + k)) $('#' + k).value = s[k]; }); else { const st = ls('sv-sim') || {}; if (st.B) $('#ptB').value = st.B; if (st.hp) { $('#ptGP').value = st.hp; $('#gzP').value = st.hp; } } }
@@ -5349,14 +5352,26 @@ hook();
     try { const b = num($('#ptBar').value) || 1.52, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, 595] }), cv = document.createElement('canvas');
       const tbl = (head, rows, y, cw, x0 = 30, rh = 12.5) => { const tw = cw.reduce((a, c) => a + c, 0); doc.setFillColor(31, 78, 120); doc.rect(x0, y - 10, tw, 15, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); let x = x0; head.forEach((h, i) => { doc.text(String(h), x + 3, y); x += cw[i]; }); y += 14; doc.setFont('helvetica', 'normal'); doc.setTextColor(20); doc.setFontSize(rh < 12 ? 7 : 7.5); rows.forEach(r => { let x = x0; r.forEach((c, i) => { doc.text(String(c), x + 3, y); x += cw[i]; }); doc.setDrawColor(225); doc.line(x0, y + 3.5, x0 + tw, y + 3.5); y += rh; }); return y; };
       doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17); doc.text('REPORTE DE PERFORACIÓN Y TONELAJE', 30, 36); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(70);
-      doc.text(`Densidad de roca ${$('#ptRho').value} t/m³ · ${fx(kgm(), 2)} kg/m de explosivo · barras de ${fx(b, 2)} m`, 30, 52);
+      doc.text(`Densidad de roca ${$('#ptRho').value} t/m3 · ${fx(kgm(), 2)} kg/m de explosivo · barras de ${fx(b, 2)} m`, 30, 52);
       const T = k => R.reduce((a, x) => a + x[k], 0);
-      tbl(['Sección', 'Taladros', 'm perf.', 'm carg.', 'kg', 'Área m²', 'Burden', 'Vol. m³', 'Toneladas', 'kg/m³', 'kg/t', 't/m'], R.map(x => [x.r.name, `${x.n} (${x.non})`, fx(x.mp, 1), fx(x.mc, 1), fx(x.kg, 1), fx(x.area, 1), fx(x.B, 2), fx(x.vol, 1), fx(x.t, 1), fx(x.fc, 2), fx(x.fp, 3), fx(x.tm, 2)]).concat([['TOTAL', String(T('n')), fx(T('mp'), 1), fx(T('mc'), 1), fx(T('kg'), 1), '', '', fx(T('vol'), 1), fx(T('t'), 1), fx(T('kg') / T('vol'), 2), fx(T('kg') / T('t'), 3), fx(T('t') / T('mp'), 2)]]), 76, [90, 60, 60, 60, 60, 60, 55, 65, 70, 55, 55, 50]);
+      { // resumen en recuadros + tabla grande + barras de toneladas
+        const K = [['Secciones', String(R.length)], ['Taladros', String(T('n'))], ['m perforados', fx(T('mp'), 1)], ['Volumen in situ', fx(T('vol'), 0) + ' m3'], ['Toneladas', fx(T('t'), 0) + ' t'], ['Explosivo', fx(T('kg'), 1) + ' kg'], ['Factor de carga', fx(T('kg') / T('vol'), 2) + ' kg/m3'], ['Factor de potencia', fx(T('kg') / T('t'), 3) + ' kg/t'], ['Toneladas por metro', fx(T('t') / T('mp'), 2) + ' t/m']];
+        const bw = (782 - 8 * 6) / 9; K.forEach(([k, v], i) => { const x = 30 + i * (bw + 6); doc.setFillColor(242, 244, 247); doc.roundedRect(x, 64, bw, 40, 3, 3, 'F'); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(90); doc.text(k, x + 6, 77); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(17); doc.text(v, x + 6, 96); });
+        const H = ['Sección', 'Taladros (disparan)', 'm perforados', 'm cargados', 'kg', 'Área (m2)', 'Burden (m)', 'Volumen (m3)', 'Toneladas', 'kg/m3', 'kg/t', 't/m'], CW = [70, 80, 64, 62, 58, 60, 58, 70, 66, 56, 56, 52], TWd = CW.reduce((a, c) => a + c, 0);
+        let y = 126; doc.setFillColor(31, 78, 120); doc.rect(30, y, TWd, 20, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.3); let x = 30; H.forEach((h, i) => { doc.text(h, i ? x + CW[i] - 6 : x + 6, y + 13, { align: i ? 'right' : 'left' }); x += CW[i]; }); y += 20;
+        const rows = R.map(x => [x.r.name, `${x.n} (${x.non})`, fx(x.mp, 1), fx(x.mc, 1), fx(x.kg, 1), fx(x.area, 1), fx(x.B, 2), fx(x.vol, 1), fx(x.t, 1), fx(x.fc, 2), fx(x.fp, 3), fx(x.tm, 2)]);
+        rows.push(['TOTAL', `${T('n')} (${T('non')})`, fx(T('mp'), 1), fx(T('mc'), 1), fx(T('kg'), 1), fx(T('area'), 1), '', fx(T('vol'), 1), fx(T('t'), 1), fx(T('kg') / T('vol'), 2), fx(T('kg') / T('t'), 3), fx(T('t') / T('mp'), 2)]);
+        const rh = Math.min(20, 300 / rows.length);
+        rows.forEach((r, k) => { const tot = k === rows.length - 1; if (tot) { doc.setFillColor(223, 232, 242); doc.rect(30, y, TWd, rh, 'F'); } else if (k % 2) { doc.setFillColor(247, 247, 247); doc.rect(30, y, TWd, rh, 'F'); } doc.setTextColor(17); doc.setFont('helvetica', tot || 1 ? 'normal' : 'normal'); doc.setFontSize(9.5); let x = 30; r.forEach((c, i) => { doc.setFont('helvetica', tot || !i || i === 8 ? 'bold' : 'normal'); doc.text(String(c), i ? x + CW[i] - 6 : x + 6, y + rh / 2 + 3.4, { align: i ? 'right' : 'left' }); x += CW[i]; }); y += rh; });
+        doc.setDrawColor(31, 78, 120); doc.setLineWidth(1); doc.line(30, y, 30 + TWd, y);
+        // barras: toneladas y kg/t por sección
+        const by0 = y + 28, bh = Math.min(150, 595 - by0 - 40); if (bh > 60) { const mt = Math.max(...R.map(x => x.t)), bwid = Math.min(80, (782 - 60) / R.length - 14); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(17); doc.text('Toneladas por sección (y factor de potencia)', 30, by0); R.forEach((x, k) => { const bx = 50 + k * (bwid + 14), hh = (x.t / mt) * (bh - 30), base = by0 + bh; doc.setFillColor(31, 78, 120); doc.rect(bx, base - hh, bwid, hh, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.text(fx(x.t, 0) + ' t', bx + bwid / 2, base - hh - 4, { align: 'center' }); doc.setFont('helvetica', 'normal'); doc.text(x.r.name, bx + bwid / 2, base + 11, { align: 'center' }); doc.setTextColor(90); doc.text(fx(x.fp, 3) + ' kg/t', bx + bwid / 2, base + 22, { align: 'center' }); doc.setTextColor(17); }); }
+      }
       for (const x of R) { doc.addPage([842, 595], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(17); doc.text(`SECCIÓN ${x.r.name} · PERFORACIÓN`, 30, 34);
         drawSec(cv, x.g, { title: `Sección ${x.r.name} · número de taladro, retardo, longitud y ángulo`, poly: true, ret: true, fs: 1.5, sc: 2.6, pad: 3.4 }); const r = cv.height / cv.width, w = 522; doc.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 16, 44, w, w * r);
         const rows = ptHolesRows(x).map(({ h, br }) => [h.h, fx(h.inc, 1), fx(h.L, 2), `${br.n}${br.rem > 0.05 ? '+' + fx(br.rem, 2) : ''}`, fx(h.Lc, 2), fx(h.L - h.Lc, 2), fx(h.kg, 1), h.on ? (h.ceb ?? '') : 'no', h.on ? h.ret : '']), rh = Math.min(12.5, 440 / Math.max(1, rows.length));
         tbl(['Tal.', 'Ángulo', 'Long.', `Barras ${b}`, 'Carg.', 'Taco', 'kg', 'Ceb.', 'Retardo'], rows, 60, [20, 32, 30, 46, 29, 27, 28, 26, 36], 546, rh);
-        doc.setFontSize(8.5); doc.setTextColor(60); doc.text([`m perforados ${fx(x.mp, 1)} · m cargados ${fx(x.mc, 1)} · ${fx(x.kg, 1)} kg · área ${fx(x.area, 1)} m² · burden ${fx(x.B, 2)} m`, `${fx(x.vol, 1)} m³ · ${fx(x.t, 1)} t · ${fx(x.fc, 2)} kg/m³ · ${fx(x.fp, 3)} kg/t · ${fx(x.tm, 2)} t/m`], 24, 46 + w * r + 18); }
+        doc.setFontSize(8.5); doc.setTextColor(60); doc.text([`m perforados ${fx(x.mp, 1)} · m cargados ${fx(x.mc, 1)} · ${fx(x.kg, 1)} kg · área ${fx(x.area, 1)} m2 · burden ${fx(x.B, 2)} m`, `${fx(x.vol, 1)} m3 · ${fx(x.t, 1)} t · ${fx(x.fc, 2)} kg/m3 · ${fx(x.fp, 3)} kg/t · ${fx(x.tm, 2)} t/m`], 24, 46 + w * r + 18); }
       await saveFile('Perforacion_y_tonelaje.pdf', doc.output('arraybuffer'));
     } finally { busy(false); } };
 
@@ -5401,8 +5416,33 @@ hook();
   $('#cbFromCer').onclick = () => { const C = A.cer; if (!C) { $('#cbMsg').innerHTML = '<span class="warn">En Análisis · Campo cercano no hay regresión todavía.</span>'; return; } $('#cbK').value = Math.round(C.K); $('#cbA').value = +C.a.toFixed(3); $('#cbB').value = +(2 * C.a).toFixed(3); $('#cbMsg').textContent = 'Listo: K y α de tus mediciones (β = 2α).'; cbRender(); };
   $('#cbPdf').onclick = async () => { const R = (PT.R || []).filter(x => x.use); if (!R.length) return; const C = cbP(), cvs = R.map(x => { const c = document.createElement('canvas'); cbDraw(c, x, C); return c; });
     await pdfOf('Cobertura_de_secciones.pdf', 'COBERTURA DE LA SECCIÓN (HOLMBERG–PERSSON)', cvs, [{ title: 'Resumen por sección', note: `K ${fx(C.K, 0)}, α ${C.a}, β ${C.b}, PPVc ${fx(C.pc, 0)} mm/s, ${fx(kgm(), 2)} kg/m.`, head: ['Sección', 'Fracturada (≥1×)', 'Poca energía (<¼)', 'Fractura fuera de los fondos (m)'], rows: (A.cobAll || []).map(({ x, st }) => [x.r.name, fx(st.fr * 100, 0) + ' %', fx(st.low * 100, 0) + ' %', fx(st.ob, 2)]) }]); };
-  A.showC = m => { if (m === 'c-dis') gzRender(); if (m === 'c-per') ptRender(); if (m === 'c-cob') { ptRender(); cbRender(); } wzRefresh(); };
+  A.showC = m => { if (m === 'c-dis') gzRender(); if (m === 'c-per') ptRender(); if (m === 'c-cob') { ptRender(); cbRender(); } wzRefresh(); pvIfCierre(m); };
 
+  /* -------------------- VISTA PREVIA DEL REPORTE (en la app, antes de descargar) -------------------- */
+  async function pvRender(data, box) {
+    const ab = data instanceof Blob ? await data.arrayBuffer() : data;
+    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(ab), isEvalSupported: false }).promise, w = Math.max(320, box.clientWidth - 32);
+    box.innerHTML = '';
+    for (let p = 1; p <= doc.numPages; p++) {
+      const pg = await doc.getPage(p), v0 = pg.getViewport({ scale: 1 }), sc = Math.min(w, 1100) / v0.width, dpr = Math.min(2, window.devicePixelRatio || 1), vp = pg.getViewport({ scale: sc * dpr });
+      const fig = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = '100%';
+      fig.className = 'pvpage'; fig.append(cv); const cap = document.createElement('figcaption'); cap.textContent = `Página ${p} de ${doc.numPages}`; fig.append(cap); box.append(fig);
+      await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    }
+  }
+  function pvIfCierre(m) { setTimeout(() => { const W = WZ[m]; if (W && W.secs[W.cur] && W.secs[W.cur].dataset.grp === 'Cierre') pvRun(W.secs[W.cur]); }, 120); }
+  function pvRun(sec) {
+    const box = sec.querySelector('.pvbox'), btn = sec.querySelector('button[id$="Pdf"]'); if (!box || !btn || !window.pdfjsLib) return;
+    box.innerHTML = '<p class="note">Preparando la vista previa…</p>';
+    let done = false; window.__PV = (data) => { done = true; return pvRender(data, box).catch(e => { box.innerHTML = '<p class="warn">No se pudo mostrar: ' + esc(e.message) + '</p>'; }); };
+    btn.click();
+    setTimeout(() => { if (!done) { window.__PV = null; if (/Preparando/.test(box.textContent)) box.innerHTML = '<p class="note">Todavía no hay datos para el reporte. Completa los pasos anteriores.</p>'; } }, 20000);
+  }
+  document.querySelectorAll('#mAna section[data-grp="Cierre"], #mCueX section[data-grp="Cierre"]').forEach(sec => {
+    const d = document.createElement('div'); d.className = 'pvwrap';
+    d.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center;margin-top:16px"><b>Vista previa</b><button type="button" class="ghost mini" data-pvr>Actualizar vista previa</button></div><div class="pvbox"></div>';
+    sec.appendChild(d); d.querySelector('[data-pvr]').onclick = () => pvRun(sec);
+  });
   /* -------------------- NAVEGACIÓN POR PASOS (formato por módulo) -------------------- */
   const WZ = {};
   function wzBuild(box) {
@@ -5412,7 +5452,7 @@ hook();
     secs.forEach((s, i) => { if (s.dataset.grp !== g) { g = s.dataset.grp; html += `<div class="g">${i ? '' : ''}${esc(g)}</div>`; } html += `<button type="button" data-i="${i}"><i>${i + 1}</i><span>${esc(s.dataset.step)}</span></button>`; const b = s.querySelector('h2 > b'); if (b) b.textContent = i + 1; });
     nav.innerHTML = html;
     secs.forEach((s, i) => { const f = document.createElement('div'); f.className = 'wzfoot'; f.innerHTML = `${i ? `<button type="button" class="ghost" data-go="${i - 1}">← ${esc(secs[i - 1].dataset.step)}</button>` : '<span></span>'}${i < secs.length - 1 ? `<button type="button" data-go="${i + 1}">Siguiente: ${esc(secs[i + 1].dataset.step)} →</button>` : '<span></span>'}`; s.appendChild(f); });
-    const go = i => { WZ[ap].cur = i; try { localStorage.setItem('sv-wz-' + ap, i); } catch (e) {} secs.forEach((s, k) => s.hidden = k !== i); nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); wzRefresh(); };
+    const go = i => { WZ[ap].cur = i; try { localStorage.setItem('sv-wz-' + ap, i); } catch (e) {} secs.forEach((s, k) => s.hidden = k !== i); nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); const ob = nav.querySelector('button.on'); if (ob && nav.scrollWidth > nav.clientWidth + 4) nav.scrollLeft = ob.offsetLeft - 12; wzRefresh(); if (secs[i].dataset.grp === 'Cierre' && !box.closest('[hidden]')) setTimeout(() => pvRun(secs[i]), 60); };
     nav.onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { go(+b.dataset.i); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
     box.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { go(+b.dataset.go); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
     WZ[ap] = { box, secs, nav, go, cur: 0 };
