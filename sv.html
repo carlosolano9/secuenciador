@@ -421,6 +421,23 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     </div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mchart" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     <div class="scroll" style="margin-top:14px"><table id="mtab"></table></div>
+    <div id="mfreqw" hidden>
+      <div class="row" style="margin-top:22px;align-items:flex-end;justify-content:space-between;gap:12px">
+        <h2 style="margin:0;font-size:18px">Frecuencia y norma de vibración</h2>
+        <label class="f">Norma<select id="mnorm">
+          <option value="osmre">USBM RI 8485 / OSMRE – drywall (19 mm/s)</option>
+          <option value="usbmp">USBM RI 8485 – yeso/plaster (12.7 mm/s)</option>
+          <option value="din1">DIN 4150-3 – estructuras industriales (20–50 mm/s)</option>
+          <option value="din2">DIN 4150-3 – viviendas (5–20 mm/s)</option>
+        </select></label>
+      </div>
+      <p class="note" id="mfreqnote" style="margin:6px 0 8px"></p>
+      <div class="scroll"><table id="mfreqtab"></table></div>
+      <div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap">
+        <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;flex:1 1 520px"><canvas id="mnormc" style="display:block;width:100%;min-width:520px;height:auto"></canvas></div>
+        <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;flex:1 1 520px"><canvas id="mspecc" style="display:block;width:100%;min-width:520px;height:auto"></canvas></div>
+      </div>
+    </div>
     <h2 style="margin-top:20px;font-size:18px">Tiempos usados en planta</h2>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="mplan1" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:10px"><canvas id="mplan1n" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>
@@ -2796,6 +2813,7 @@ function mCompute() {
   $('#mkpis').innerHTML = (!hasW ? [[rows.length, 'filas'], [all.length, 'taladros'], [Number.isFinite(minSep) ? minSep + ' ms' : '—', 'menor separación'], [R.filter(r => r.dup).length, 'filas con número repetido']] : [[f1(top.pvs) + ' mm/s', 'PVS máximo'], ['Fila ' + (top.i + 1), 'donde ocurre'], [top.tp != null ? Math.round(top.tp) + ' ms' : '—', 'tiempo nominal del pico'], [dist ? dist + ' m' : '—', 'a la última fila'], [R.filter(r => r.dup).length, 'filas con número repetido']]).map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join('');
   $('#mcharth').hidden = $('#maxisw').hidden = $('#mchart').parentElement.hidden = !hasW;
   if (hasW) mChart($('#mchart'), 1.2);
+  try { mFreqRender(); } catch (e) { console.error(e); }
   $('#mtab').innerHTML = `<thead><tr><th>Fila</th><th>Retardos</th><th class="n">Tiempos (ms)</th><th class="n">Entre taladros (ms)</th><th class="n">Desde la fila anterior (ms)</th>${hasW ? '<th class="n">PVS máx. (mm/s)</th><th class="n">Tiempo del pico (ms)</th><th>Qué se ve</th>' : '<th>Observación</th>'}</tr></thead><tbody>${
     R.map(r => `<tr${r === top ? ' class="sel"' : ''}><td><b>F${r.i + 1}</b></td><td>${r.hs.map(tagD).join(' ')}</td><td class="n">${r.hs.map(d => d.ms).join(', ')}</td><td class="n">${r.gaps.length ? r.gaps.join(', ') : '—'}</td><td class="n">${r.fromPrev ?? '—'}</td>${hasW ? `<td class="n"><b>${f1(r.pvs)}</b></td><td class="n">${r.tp != null ? Math.round(r.tp) : '—'}</td>` : ''}<td>${esc(r.obs)}</td></tr>`).join('')}</tbody>` +
     (errs.length ? `<caption class="warn" style="caption-side:bottom;text-align:left">No entendí: ${esc(errs.join(', '))}</caption>` : '');
@@ -2918,6 +2936,109 @@ function mDistRender() {
   $('#mdistw').innerHTML = rk.list.map((o, k) => `<div style="margin-top:14px;font-weight:700">${k + 1}. ${o.gh} ms entre taladros · ${o.g1} ms entre filas · <span style="color:${ST_COL[o.st]}">${ST_TXT[o.st]}</span></div><div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:6px"><canvas data-gh="${o.gh}" data-g1="${o.g1}" style="display:block;width:100%;min-width:900px;height:auto"></canvas></div>`).join('');
   $('#mdistw').querySelectorAll('canvas').forEach(cv => cDistCanvas(cv, counts, +cv.dataset.gh, +cv.dataset.g1, 1.2, mDistOpt()));
 }
+/* ---------- frecuencia (cruces por cero y FFT) y norma ---------- */
+const M_COMP = ['Tran', 'Vert', 'Long'], M_CC = ['#1f77b4', '#2ca02c', '#d62728'];
+const M_NORMS = {
+  osmre: { name: 'USBM RI 8485 / OSMRE (drywall)', f: f => f < 3.98 ? 2 * Math.PI * f * 0.762 : f < 14.92 ? 19.05 : f < 40 ? 2 * Math.PI * f * 0.2032 : 50.8 },
+  usbmp: { name: 'USBM RI 8485 (yeso / plaster)', f: f => f < 2.65 ? 2 * Math.PI * f * 0.762 : f < 9.95 ? 12.7 : f < 40 ? 2 * Math.PI * f * 0.2032 : 50.8 },
+  din1: { name: 'DIN 4150-3 línea 1 (industrial)', f: f => f < 10 ? 20 : f < 50 ? 20 + (f - 10) * 0.5 : f < 100 ? 40 + (f - 50) * 0.2 : 50 },
+  din2: { name: 'DIN 4150-3 línea 2 (viviendas)', f: f => f < 10 ? 5 : f < 50 ? 5 + (f - 10) * 0.25 : f < 100 ? 15 + (f - 50) * 0.1 : 20 }
+};
+function mFreqCalc() {
+  const w = M.wave; if (!w || !w.sps) return null;
+  const sps = w.sps, k = /in\/s|ips/i.test(String(w.meta.Units || '')) ? 25.4 : 1, out = [];
+  w.comp.forEach((arr, c) => {
+    const n0 = Math.max(10, Math.min(arr.length, Math.round((w.pre || 0) * sps)) - 5); let base = 0; for (let i = 0; i < n0; i++) base += arr[i]; base /= n0;
+    let x = arr.map(v => (v - base) * k); const n = x.length, pts = [];
+    { // pasa-altos 3 Hz (Butterworth 2.º orden, ida y vuelta): quita la deriva de baja frecuencia del geófono
+      const fc = 3, K = Math.tan(Math.PI * fc / sps), q = Math.SQRT2, nrm = 1 / (1 + q * K + K * K), b0 = nrm, b1 = -2 * nrm, b2 = nrm, a1 = 2 * (K * K - 1) * nrm, a2 = (1 - q * K + K * K) * nrm;
+      const run = y => { const o = new Array(y.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < y.length; i++) { const v = b0 * y[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = y[i]; y2 = y1; y1 = v; o[i] = v; } return o; };
+      x = run(run(x).reverse()).reverse();
+    } let i0 = 0, pk = 0, pi = 0, ppv = 0, fAt = null, tAt = 0;
+    for (let i = 1; i <= n; i++) {
+      const end = i === n || (x[i] >= 0) !== (x[i - 1] >= 0);
+      if (Math.abs(x[i - 1]) > pk) { pk = Math.abs(x[i - 1]); pi = i - 1; }
+      if (end) {
+        // ancho del medio ciclo medido alrededor del pico (hasta 10 % del pico), para que la deriva lenta no alargue el ciclo
+        let l = pi, r = pi; const th = pk * 0.1; while (l > i0 && Math.abs(x[l - 1]) > th) l--; while (r < i - 1 && Math.abs(x[r + 1]) > th) r++;
+        const f = sps / (2 * Math.max(1, (r - l + 1) / 0.936, 1));
+        if (pk > 0) pts.push({ f, v: pk, i: pi }); if (pk > ppv) { ppv = pk; fAt = f; tAt = pi / sps - (w.pre || 0); } i0 = i; pk = 0; }
+    }
+    // FFT (potencia de 2)
+    let N = 1; while (N < n) N <<= 1; N = Math.min(N, 1 << 16);
+    const re = new Float64Array(N), im = new Float64Array(N), nn = Math.min(n, N); for (let i = 0; i < nn; i++) re[i] = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (nn - 1)));
+    for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+    for (let len = 2; len <= N; len <<= 1) { const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+      for (let i = 0; i < N; i += len) { let cr = 1, ci = 0; for (let j = 0; j < len / 2; j++) { const ur = re[i + j], ui = im[i + j], vr = re[i + j + len / 2] * cr - im[i + j + len / 2] * ci, vi = re[i + j + len / 2] * ci + im[i + j + len / 2] * cr;
+        re[i + j] = ur + vr; im[i + j] = ui + vi; re[i + j + len / 2] = ur - vr; im[i + j + len / 2] = ui - vi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+    const df = sps / N, fmax = Math.min(sps / 2, 300), raw = [], spec = []; let best = 0, fDom = 0;
+    for (let i = 1; i * df <= fmax; i++) raw.push([i * df, 2 * Math.hypot(re[i], im[i]) / n]);
+    const hw = Math.max(1, Math.round(1.5 / df)); // suavizado ±1.5 Hz
+    for (let i = 0; i < raw.length; i++) { let sm = 0, c = 0; for (let j = Math.max(0, i - hw); j <= Math.min(raw.length - 1, i + hw); j++) { sm += raw[j][1]; c++; } const f = raw[i][0], a = sm / c; if (f >= 2) spec.push([f, a]); if (f >= 8 && a > best) { best = a; fDom = f; } }
+    const mx = best || 1; spec.forEach(p => p[1] = Math.min(1, p[1] / mx));
+    const ppvRaw = Math.max(...arr.map(v => Math.abs(v))) * k; pts.forEach(p => { if (p.v > ppvRaw) p.v = ppvRaw; });
+    out.push({ c, ppv: ppvRaw, fAt, tAt, fDom, pts: pts.filter(p => p.v >= Math.max(0.25, ppv * 0.05)), spec });
+  });
+  return out;
+}
+function mFreqRender() {
+  const box = $('#mfreqw'); if (!box) return;
+  const F = M.res && M.res.hasW ? mFreqCalc() : null; box.hidden = !F; if (!F) return; M.freq = F;
+  const N = M_NORMS[$('#mnorm').value] || M_NORMS.osmre;
+  let worst = null;
+  const rows = F.map(o => { let over = 0, mxr = 0, at = null; o.pts.forEach(p => { const r = p.v / N.f(p.f); if (r > 1) over++; if (r > mxr) { mxr = r; at = p; } }); o.over = over; o.mxr = mxr; o.at = at; if (!worst || mxr > worst.mxr) worst = o; return o; });
+  const ok = rows.every(o => !o.over), mt = M.wave.meta || {};
+  $('#mfreqtab').innerHTML = `<thead><tr><th>Componente</th><th class="n">PPV (mm/s)</th><th class="n">Frecuencia en el PPV (cruce por cero)</th><th class="n">Frecuencia dominante (FFT, sobre 8 Hz)</th>${mt.TranZCFreq ? '<th class="n">Frecuencia del sismógrafo</th>' : ''}<th class="n">% del límite (peor punto)</th><th>Norma</th></tr></thead><tbody>` +
+    rows.map(o => `<tr><td><b style="color:${M_CC[o.c]}">${M_COMP[o.c]}</b></td><td class="n">${f1(o.ppv)}</td><td class="n">${o.fAt ? o.fAt.toFixed(1) + ' Hz' : '—'}</td><td class="n">${o.fDom.toFixed(1)} Hz</td>${mt.TranZCFreq ? `<td class="n">${esc(String(mt[M_COMP[o.c] + 'ZCFreq'] || '—'))}</td>` : ''}<td class="n">${Math.round(o.mxr * 100)} %${o.at ? ` <span class="note">(${f1(o.at.v)} mm/s a ${o.at.f.toFixed(1)} Hz)</span>` : ''}</td><td>${o.over ? `<b style="color:#c8371e">No cumple (${o.over} picos sobre el límite)</b>` : '<b style="color:#17803a">Cumple</b>'}</td></tr>`).join('') + '</tbody>';
+  $('#mfreqnote').innerHTML = `${ok ? '<b style="color:#17803a">Cumple</b>' : '<b style="color:#c8371e">No cumple</b>'} con ${esc(N.name)}: el peor punto es ${M_COMP[worst.c]} con ${f1(worst.at ? worst.at.v : 0)} mm/s a ${worst.at ? worst.at.f.toFixed(1) : '—'} Hz (${Math.round(worst.mxr * 100)} % del límite). ` +
+    'Cada punto es un medio ciclo de la onda (frecuencia por cruces por cero, como el sismógrafo). Las frecuencias altas (>40 Hz), típicas de voladura subterránea cercana, tienen el límite más alto.';
+  mNormChart($('#mnormc'), 1.2); mSpecChart($('#mspecc'), 1.2);
+}
+function mAxesLog(ctx, L, T, Rr, B, xs, ys, xl, yl, X, Y) {
+  ctx.strokeStyle = '#e3e3e3'; ctx.lineWidth = 1; ctx.fillStyle = '#444'; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'center';
+  xs.forEach(v => { ctx.beginPath(); ctx.moveTo(X(v), T); ctx.lineTo(X(v), B); ctx.stroke(); ctx.fillText(String(v), X(v), B + 16); });
+  ctx.textAlign = 'right'; ys.forEach(v => { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(Rr, Y(v)); ctx.stroke(); ctx.fillText(String(v), L - 6, Y(v) + 4); });
+  ctx.strokeStyle = '#888'; ctx.strokeRect(L, T, Rr - L, B - T);
+  ctx.fillStyle = '#222'; ctx.font = 'bold 13px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(xl, (L + Rr) / 2, B + 36);
+  ctx.save(); ctx.translate(18, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(yl, 0, 0); ctx.restore();
+}
+function mNormChart(cv, sc) {
+  const F = M.freq, N = M_NORMS[$('#mnorm').value] || M_NORMS.osmre, W = 760, H = 480, ctx = cv.getContext('2d');
+  cv.width = W * sc; cv.height = H * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const L = 66, Rr = W - 16, T = 40, B = H - 56, x0 = 1, x1 = 1000, vmax = Math.max(...F.map(o => o.ppv)), y0 = 0.1, y1 = Math.max(100, Math.pow(10, Math.ceil(Math.log10(vmax * 1.5))));
+  const X = f => L + Math.log10(f / x0) / Math.log10(x1 / x0) * (Rr - L), Y = v => B - Math.log10(Math.max(v, y0) / y0) / Math.log10(y1 / y0) * (B - T);
+  ctx.fillStyle = '#111'; ctx.font = 'bold 15px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText('PPV por frecuencia y límite de la norma', L, 24);
+  mAxesLog(ctx, L, T, Rr, B, [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000], [0.1, 1, 10, 100, 1000].filter(v => v <= y1), 'Frecuencia (Hz)', 'PPV (mm/s)', X, Y);
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, Rr - L, B - T); ctx.clip();
+  F.forEach(o => { ctx.fillStyle = M_CC[o.c] + 'aa'; o.pts.forEach(p => { if (p.f < x0 || p.f > x1) return; ctx.beginPath(); ctx.arc(X(p.f), Y(p.v), 3, 0, 7); ctx.fill(); }); });
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]); ctx.beginPath();
+  for (let i = 0; i <= 300; i++) { const f = x0 * Math.pow(x1 / x0, i / 300), v = N.f(f); i ? ctx.lineTo(X(f), Y(v)) : ctx.moveTo(X(f), Y(v)); } ctx.stroke(); ctx.setLineDash([]);
+  F.forEach(o => { if (!o.fAt) return; ctx.strokeStyle = M_CC[o.c]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(Math.min(o.fAt, x1)), Y(o.ppv), 7, 0, 7); ctx.stroke(); });
+  ctx.restore();
+  ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; let lx = L + 10;
+  F.forEach(o => { ctx.fillStyle = M_CC[o.c]; ctx.beginPath(); ctx.arc(lx + 5, T + 14, 4, 0, 7); ctx.fill(); ctx.fillStyle = '#222'; ctx.fillText(M_COMP[o.c], lx + 13, T + 18); lx += 70; });
+  ctx.strokeStyle = '#111'; ctx.setLineDash([8, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, T + 14); ctx.lineTo(lx + 26, T + 14); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#222'; ctx.fillText(N.name, lx + 32, T + 18);
+  return cv;
+}
+function mSpecChart(cv, sc) {
+  const F = M.freq, W = 760, H = 480, ctx = cv.getContext('2d');
+  cv.width = W * sc; cv.height = H * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const L = 66, Rr = W - 16, T = 40, B = H - 56, fmax = Math.min(300, Math.max(...F.map(o => o.spec.length ? o.spec[o.spec.length - 1][0] : 0)));
+  const X = f => L + f / fmax * (Rr - L), Y = a => B - a * (B - T) * 0.92;
+  ctx.fillStyle = '#111'; ctx.font = 'bold 15px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText('Espectro de frecuencias (FFT, amplitud relativa)', L, 24);
+  const xs = []; for (let f = 0; f <= fmax; f += fmax > 150 ? 50 : 25) xs.push(f);
+  ctx.strokeStyle = '#e3e3e3'; ctx.fillStyle = '#444'; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'center';
+  xs.forEach(v => { ctx.beginPath(); ctx.moveTo(X(v), T); ctx.lineTo(X(v), B); ctx.stroke(); ctx.fillText(String(v), X(v), B + 16); });
+  ctx.textAlign = 'right'; [0, 0.25, 0.5, 0.75, 1].forEach(v => { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(Rr, Y(v)); ctx.stroke(); ctx.fillText(v.toFixed(2), L - 6, Y(v) + 4); });
+  ctx.strokeStyle = '#888'; ctx.strokeRect(L, T, Rr - L, B - T);
+  ctx.fillStyle = '#222'; ctx.font = 'bold 13px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText('Frecuencia (Hz)', (L + Rr) / 2, B + 36);
+  F.forEach(o => { ctx.strokeStyle = M_CC[o.c]; ctx.lineWidth = 1.6; ctx.beginPath(); o.spec.forEach(([f, a], i) => { if (f > fmax) return; i ? ctx.lineTo(X(f), Y(a)) : ctx.moveTo(X(f), Y(a)); }); ctx.stroke(); });
+  ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; let ly = T + 16;
+  F.forEach(o => { ctx.fillStyle = M_CC[o.c]; ctx.fillRect(Rr - 190, ly - 9, 12, 4); ctx.fillStyle = '#222'; ctx.fillText(`${M_COMP[o.c]}: dominante ${o.fDom.toFixed(1)} Hz`, Rr - 172, ly - 3); ly += 18; });
+  return cv;
+}
+$('#mnorm').addEventListener('change', () => { try { localStorage.setItem('sv-mnorm', $('#mnorm').value); } catch (e) {} mFreqRender(); });
+try { const v = localStorage.getItem('sv-mnorm'); if (v && M_NORMS[v]) $('#mnorm').value = v; } catch (e) {}
 function mChart(cv, sc) {
   const W = 1500, H = 620, ctx = cv.getContext('2d'), { R, top, shift } = M.res, w = M.wave;
   cv.width = W * sc; cv.height = H * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0);
@@ -3077,6 +3198,20 @@ async function mPdf() {
       const h = PH - 50 - 20, w2 = Math.min(W - 2 * Mg, h * 1500 / 820), h2 = w2 * 820 / 1500;
       doc.addImage(cDistCanvas(document.createElement('canvas'), M.rows.map(r => r.length), gh, g1, 2, mDistOpt()).toDataURL('image/jpeg', 0.92), 'JPEG', (W - w2) / 2, 44, w2, h2);
     });
+    if (hasW && M.freq) {
+      const N = M_NORMS[$('#mnorm').value] || M_NORMS.osmre;
+      doc.addPage([W, PH], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17); doc.text(['FRECUENCIA Y NORMA DE VIBRACIÓN', lab.toUpperCase()].filter(Boolean).join(' - '), Mg, 34);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(40);
+      doc.text(doc.splitTextToSize($('#mfreqnote').textContent, W - 2 * Mg), Mg, 52);
+      const cw = (W - 2 * Mg - 12) / 2, ch = cw * 480 / 760;
+      doc.addImage(mNormChart(document.createElement('canvas'), 2).toDataURL('image/png'), 'PNG', Mg, 84, cw, ch);
+      doc.addImage(mSpecChart(document.createElement('canvas'), 2).toDataURL('image/png'), 'PNG', Mg + cw + 12, 84, cw, ch);
+      let yy = 84 + ch + 22; const cc = [['Componente', 90], ['PPV (mm/s)', 80], ['Frec. en el PPV', 95], ['Frec. dominante', 95], ['% del límite', 90], ['Norma', 160]];
+      doc.setFillColor(31, 78, 120); doc.rect(Mg, yy - 10, cc.reduce((a, c) => a + c[1], 0), 14, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+      let xx = Mg; cc.forEach(([t, w]) => { doc.text(t, xx + 4, yy); xx += w; }); yy += 14;
+      M.freq.forEach(o => { xx = Mg; doc.setTextColor(17); doc.setFont('helvetica', 'normal');
+        [M_COMP[o.c], f1(o.ppv), o.fAt ? o.fAt.toFixed(1) + ' Hz' : '—', o.fDom.toFixed(1) + ' Hz', Math.round(o.mxr * 100) + ' %', o.over ? 'No cumple (' + o.over + ' picos)' : 'Cumple'].forEach((v, k) => { if (k === 5) { doc.setFont('helvetica', 'bold'); doc.setTextColor(o.over ? 200 : 23, o.over ? 55 : 128, o.over ? 30 : 58); } doc.text(String(v), xx + 4, yy); xx += cc[k][1]; }); yy += 13; });
+    }
     // nombre: Vibración de Voladura Tiempos Usados y Recomendación - Labor Nivel - Fecha (dd-mm-aa)
     let fd = '';
     { const mt = (M.wave && M.wave.meta) || {}, f0 = mt.EventDate ? fmtDate(mt.EventDate) : '', m1 = f0.match(/^(\d{2})\/(\d{2})\/\d{2}(\d{2})$/), m2 = String(M.name || '').match(/_(20\d{2})(\d{2})(\d{2})\d{0,6}\./);
