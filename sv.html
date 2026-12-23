@@ -5250,7 +5250,7 @@ hook();
       if (!g.vert) { const gw = g.G.w / 2; boxes.push({ x: X(-gw) - 4, y: Y(g.G.h) - 4, w: (2 * gw) * k + 8, h: g.G.h * k + 8 }); }
       const ord = drawSec.L2.slice().sort((a, b) => a.L - b.L);
       ord.forEach(h => {
-        const t1 = String(h.h), t2 = h.on && h.ret ? h.ret : ''; ctx.font = `bold ${12 * fs}px Helvetica, Arial`; const w1 = ctx.measureText(t1).width; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; const w2 = t2 ? ctx.measureText(t2).width + 6 * fs : 0;
+        const LEN = o.lab2 === 'len', t1 = String(h.h), t2 = LEN ? fx(h.L, 1) + ' m' : h.on && h.ret ? h.ret : ''; ctx.font = `bold ${12 * fs}px Helvetica, Arial`; const w1 = ctx.measureText(t1).width; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; if (LEN) ctx.font = `${11 * fs}px Helvetica, Arial`; const w2 = t2 ? ctx.measureText(t2).width + (LEN ? 0 : 6 * fs) : 0;
         const bw = w1 + (t2 ? 4 * fs + w2 : 0), bh = 16 * fs, px = X(h.t.x), py = Y(h.t.y);
         let best = null, used = 0;
         for (let e = 0; e < 26 && !best; e++) for (const sd of [0, 1, -1]) { const d = 10 * fs + e * 9 * fs, nx = -h.u.y, ny = h.u.x, cx = px + h.u.x * d + sd * nx * (e ? 10 * fs : 0), cy = py - h.u.y * d - sd * ny * (e ? 10 * fs : 0);
@@ -5261,7 +5261,7 @@ hook();
         if (used > 0) { ctx.strokeStyle = '#999'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(px, py); const cx = Math.max(best.x, Math.min(px, best.x + best.w)), cy = Math.max(best.y, Math.min(py, best.y + best.h)); ctx.lineTo(cx, cy); ctx.stroke(); }
         ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(best.x - 2, best.y, best.w + 4, best.h);
         ctx.textAlign = 'left'; ctx.font = `bold ${12 * fs}px Helvetica, Arial`; ctx.fillStyle = '#111'; ctx.fillText(t1, best.x, best.y + 12.5 * fs);
-        if (t2) { const bx = best.x + w1 + 4 * fs, pl = /^LP/.test(t2); ctx.fillStyle = pl ? '#ffd400' : '#c8371e'; ctx.fillRect(bx, best.y + 0.5 * fs, w2, 15 * fs); ctx.fillStyle = pl ? '#111' : '#fff'; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; ctx.fillText(t2, bx + 3 * fs, best.y + 12 * fs); }
+        if (t2 && LEN) { ctx.fillStyle = '#444'; ctx.font = `${11 * fs}px Helvetica, Arial`; ctx.fillText(t2, best.x + w1 + 4 * fs, best.y + 12.5 * fs); } else if (t2) { const bx = best.x + w1 + 4 * fs, pl = /^LP/.test(t2); ctx.fillStyle = pl ? '#ffd400' : '#c8371e'; ctx.fillRect(bx, best.y + 0.5 * fs, w2, 15 * fs); ctx.fillStyle = pl ? '#111' : '#fff'; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; ctx.fillText(t2, bx + 3 * fs, best.y + 12 * fs); }
       });
       drawSec.L2 = null;
     }
@@ -5361,7 +5361,7 @@ hook();
   function ptHoles() {
     const x = (PT.R || [])[+$('#ptSel').value || 0]; if (!x) { $('#ptHoles').innerHTML = ''; $('#ptC').width = 0; return; }
     const b = num($('#ptBar').value) || 1.52;
-    drawSec($('#ptC'), x.g, { title: `Sección ${x.r.name} · ${x.n} taladros · ${fx(x.mp, 1)} m perforados`, poly: true, ret: true, fs: 1.25, pad: 2 });
+    drawSec($('#ptC'), x.g, { title: `Sección ${x.r.name} · ${x.n} taladros · ${fx(x.mp, 1)} m perforados`, poly: true, ret: false, lab2: 'len', labels: false, fs: 1.25, pad: 2 });
     $('#ptHoles').innerHTML = `<thead><tr><th class="n">Taladro</th><th class="n">Ángulo (°)</th><th class="n">Longitud (m)</th><th class="n">Barras de ${fx(b, 2)} m</th><th class="n">Cargado (m)</th><th class="n">Taco (m)</th><th class="n">kg</th><th class="n">Cebos</th><th>Retardo</th><th>Disparar</th></tr></thead><tbody>` +
       ptHolesRows(x).map(({ h, br }) => `<tr><td class="n"><b>${h.h}</b></td><td class="n">${fx(h.inc, 1)}</td><td class="n">${fx(h.L, 2)}</td><td class="n">${br.n}${br.rem > 0.05 ? ` + ${fx(br.rem, 2)} m` : ''} <span class="note">(${br.tot})</span></td><td class="n">${fx(h.Lc, 2)}</td><td class="n">${fx(h.L - h.Lc, 2)}</td><td class="n">${fx(h.kg, 1)}</td><td class="n">${h.ceb ?? '—'}</td><td>${h.ret ? esc(h.ret) : '—'}</td><td>${h.on ? 'Sí' : '<span class="warn">No</span>'}</td></tr>`).join('') + '</tbody>';
   }
