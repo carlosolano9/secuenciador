@@ -133,6 +133,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <button type="button" class="stab" data-s="a-frag">Fragmentación <span>Kuz-Ram, Swebrec</span></button>
     <button type="button" class="stab" data-s="a-desv">Perforación <span>longitud real, desviación</span></button>
   </div>
+  <div class="vsub" id="csub" role="tablist" aria-label="Cuerpos">
+    <button type="button" class="stab" data-s="cuerpo">Secuenciamiento <span>faneles desde el diseño de AEGIS</span></button>
+    <button type="button" class="stab" data-s="c-dis">Diseño de abanico <span>sin AEGIS: contorno y taladros</span></button>
+    <button type="button" class="stab" data-s="c-per">Perforación y tonelaje <span>reporte para el perforista, kg/t</span></button>
+    <button type="button" class="stab" data-s="c-cob">Cobertura de la sección <span>dónde falta o sobra energía</span></button>
+  </div>
   <div class="vsub" id="vsub" role="tablist" aria-label="Vetas" hidden>
     <button type="button" class="stab" data-s="veta">Diseño <span>secuencia desde el PDF de AEGIS</span></button>
     <button type="button" class="stab" data-s="mon">Monitoreo de vibración y tiempos usados</button>
@@ -810,6 +816,134 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <h2><b></b> Reporte de perforación</h2>
     <p class="note" style="margin-top:0">El PDF lleva el resumen, el detalle por taladro y las vistas en planta y perfil. El Excel, la tabla por taladro.</p>
     <div class="row" style="gap:8px"><button type="button" id="xPdf">Descargar PDF</button><button type="button" class="ghost" id="xXlsx">Descargar Excel</button></div>
+  </section>
+  </div></div>
+  </div>
+  <div id="mCueX" hidden>
+  <!-- ============ DISEÑO DE ABANICO ============ -->
+  <div class="wz" data-cp="c-dis" data-name="Diseño de abanico">
+  <div class="wzmain">
+  <section class="panel" data-step="Sección y galería" data-grp="Diseño" data-done="#gzInfo b">
+    <h2><b></b> Sección del cuerpo y galería</h2>
+    <p class="note" style="margin-top:0">Medidas desde el centro del piso de la galería (x a la derecha, y hacia arriba). El contorno es lo que se quiere romper en esta sección.</p>
+    <div class="grid2">
+      <label class="f">Ancho de la galería (m)<input id="gzW" type="number" step="0.1" value="4" style="width:8em"></label>
+      <label class="f">Alto de la galería (m)<input id="gzH" type="number" step="0.1" value="3.8" style="width:8em"></label>
+      <label class="f">Altura del punto de giro de la perforadora (m)<input id="gzP" type="number" step="0.1" value="1.6" style="width:8em"></label>
+      <label class="f">Contorno<select id="gzMode"><option value="rect">Rectángulo desde la galería</option><option value="xy">Coordenadas (pegadas desde CAD/Excel)</option></select></label>
+    </div>
+    <div class="grid2" id="gzRect" style="margin-top:8px">
+      <label class="f">Hasta la izquierda (m)<input id="gzL" type="number" step="0.5" value="8" style="width:8em"></label>
+      <label class="f">Hasta la derecha (m)<input id="gzR" type="number" step="0.5" value="8" style="width:8em"></label>
+      <label class="f">Hacia arriba desde el piso (m)<input id="gzU" type="number" step="0.5" value="16" style="width:8em"></label>
+      <label class="f">Hacia abajo del piso (m) · 0 = sin taladros de piso<input id="gzD" type="number" step="0.5" value="0" style="width:8em"></label>
+    </div>
+    <div id="gzXY" hidden style="margin-top:8px"><p class="note" style="margin:0 0 4px">Un vértice por línea: <b>x y</b> (m), en orden alrededor del contorno.</p><textarea id="gzPts" rows="6" style="width:100%;font-family:ui-monospace,monospace" placeholder="-8 0&#10;-8 14&#10;-3 17&#10;6 16&#10;8 0"></textarea></div>
+    <p class="note" id="gzInfo"></p>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="gzC1" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
+  </section>
+  <section class="panel" data-step="Abanico" data-grp="Diseño" data-done="#gzTab tbody tr" data-warn="#gzWarn .warn">
+    <h2><b></b> Taladros del abanico</h2>
+    <div class="grid2">
+      <label class="f">Desde el ángulo (°) · 0 = horizontal derecha, 90 = vertical<input id="gzA0" type="number" step="1" value="0" style="width:8em"></label>
+      <label class="f">Hasta el ángulo (°) · 180 = horizontal izquierda<input id="gzA1" type="number" step="1" value="180" style="width:8em"></label>
+      <label class="f">Espaciamiento máximo entre fondos (m)<input id="gzS" type="number" step="0.1" value="2.0" style="width:8em"></label>
+      <label class="f">Longitud máxima de taladro (m)<input id="gzLmax" type="number" step="0.5" value="25" style="width:8em"></label>
+      <label class="f">Longitud mínima (m)<input id="gzLmin" type="number" step="0.5" value="2" style="width:8em"></label>
+      <label class="f">Taco de los taladros impares (m)<input id="gzT1" type="number" step="0.1" value="1.5" style="width:8em"></label>
+      <label class="f">Taco de los taladros pares (m) · alternado para no juntar carga cerca del collar<input id="gzT2" type="number" step="0.1" value="3.0" style="width:8em"></label>
+      <label class="f">Nombre de la sección<input id="gzName" type="text" value="A 01" style="width:8em"></label>
+    </div>
+    <p id="gzWarn" class="note"></p>
+    <div class="kpis" id="gzK" style="margin-top:8px"></div>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="gzC2" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
+    <div class="scroll" style="margin-top:8px"><table id="gzTab"></table></div>
+  </section>
+  <section class="panel" data-step="Copiar a otras secciones" data-grp="Diseño" data-done="#gzSent b">
+    <h2><b></b> Copiar a otras secciones y enviar al secuenciamiento</h2>
+    <div class="grid2">
+      <label class="f">Prefijo<input id="gzPre" type="text" value="A" style="width:6em"></label>
+      <label class="f">Primer número<input id="gzN0" type="number" min="0" step="1" value="1" style="width:6em"></label>
+      <label class="f">Cantidad de secciones<input id="gzNs" type="number" min="1" max="60" step="1" value="5" style="width:6em"></label>
+    </div>
+    <p class="note" id="gzCopyNote"></p>
+    <div class="row" style="gap:8px;margin-top:8px"><button type="button" id="gzSend">Enviar a Secuenciamiento</button><button type="button" class="ghost" id="gzXlsx">Descargar Excel (formato para cargar)</button></div>
+    <p class="note" id="gzSent"></p>
+  </section>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte del diseño</h2>
+    <p class="note" style="margin-top:0">El PDF lleva la sección con el contorno, la galería y cada taladro (número, ángulo, longitud, carga), y la tabla para el perforista.</p>
+    <div class="row" style="gap:8px"><button type="button" id="gzPdf">Descargar PDF</button></div>
+  </section>
+  </div></div>
+
+  <!-- ============ PERFORACIÓN Y TONELAJE ============ -->
+  <div class="wz" data-cp="c-per" data-name="Perforación y tonelaje" hidden>
+  <div class="wzmain">
+  <section class="panel" data-step="Datos" data-grp="Datos" data-done="#ptSecs tbody tr">
+    <h2><b></b> Datos</h2>
+    <p class="note" style="margin-top:0">Usa las secciones cargadas en Secuenciamiento (PDF de AEGIS, Excel o tu diseño propio). La carga por metro es la de Secuenciamiento (densidad × diámetro).</p>
+    <div class="grid2">
+      <label class="f">Secciones<select id="ptSrc"><option value="seq">Las del paso "Filas a disparar"</option><option value="all">Todas las cargadas</option></select></label>
+      <label class="f">Densidad de la roca (t/m³)<input id="ptRho" type="number" step="0.05" value="2.8" style="width:8em"></label>
+      <label class="f">Burden entre secciones (m)<input id="ptB" type="number" step="0.1" value="1.5" style="width:8em"></label>
+      <label class="f">Longitud de la barra (m)<input id="ptBar" type="number" step="0.05" value="1.52" style="width:8em"></label>
+      <label class="f">Galería: ancho (m)<input id="ptGW" type="number" step="0.1" value="4" style="width:8em"></label>
+      <label class="f">Galería: alto (m)<input id="ptGH" type="number" step="0.1" value="3.8" style="width:8em"></label>
+      <label class="f">Altura del punto de giro (m)<input id="ptGP" type="number" step="0.1" value="1.6" style="width:8em"></label>
+    </div>
+    <p class="note" id="ptMsg"></p>
+    <div class="scroll" style="margin-top:8px"><table id="ptSecs"></table></div>
+  </section>
+  <section class="panel" data-step="Tonelaje por sección" data-grp="Análisis" data-done="#ptK div">
+    <h2><b></b> Tonelaje, factor de carga y factor de potencia</h2>
+    <div class="kpis" id="ptK"></div>
+    <div class="scroll" style="margin-top:10px"><table id="ptTab"></table></div>
+    <p class="note">Área de la sección = polígono de los fondos de los taladros cerrado por los collares (sin la galería). Volumen = área × burden. El factor de potencia usa solo los taladros que se disparan.</p>
+  </section>
+  <section class="panel" data-step="Para el perforista" data-grp="Análisis" data-done="#ptHoles tbody tr">
+    <h2><b></b> Reporte de perforación por sección</h2>
+    <div class="row" style="gap:12px;align-items:flex-end"><label class="f">Sección<select id="ptSel" style="min-width:200px"></select></label></div>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="ptC" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
+    <div class="scroll" style="margin-top:8px"><table id="ptHoles"></table></div>
+  </section>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte de perforación y tonelaje</h2>
+    <p class="note" style="margin-top:0">El PDF lleva el resumen de tonelaje y una página por sección con el dibujo y la tabla de taladros (ángulo, longitud, barras, carga). El Excel lleva las dos tablas.</p>
+    <div class="row" style="gap:8px"><button type="button" id="ptPdf">Descargar PDF</button><button type="button" class="ghost" id="ptXlsx">Descargar Excel</button></div>
+  </section>
+  </div></div>
+
+  <!-- ============ COBERTURA DE LA SECCIÓN ============ -->
+  <div class="wz" data-cp="c-cob" data-name="Cobertura de la sección" hidden>
+  <div class="wzmain">
+  <section class="panel" data-step="Constantes" data-grp="Datos" data-done="#cbSel option">
+    <h2><b></b> Constantes de Holmberg–Persson</h2>
+    <p class="note" style="margin-top:0">Las mismas de la simulación 3D y de Análisis · Campo cercano (si ahí sacaste K y α con mediciones, úsalos). Las secciones y la galería son las de "Perforación y tonelaje".</p>
+    <div class="grid2">
+      <label class="f">K<input id="cbK" type="number" step="10" style="width:8em"></label>
+      <label class="f">α<input id="cbA" type="number" step="0.05" style="width:8em"></label>
+      <label class="f">β<input id="cbB" type="number" step="0.05" style="width:8em"></label>
+      <label class="f">PPV crítica de la roca (mm/s)<input id="cbPc" type="number" step="10" style="width:8em"></label>
+    </div>
+    <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="ghost mini" id="cbFromCer">Traer K y α de Análisis · Campo cercano</button></div>
+    <p class="note" id="cbMsg"></p>
+  </section>
+  <section class="panel" data-step="Mapa de la sección" data-grp="Análisis" data-done="#cbK2 div" data-warn="#cbNote .bad">
+    <h2><b></b> Mapa de la sección</h2>
+    <div class="row" style="gap:12px;align-items:flex-end"><label class="f">Sección<select id="cbSel" style="min-width:200px"></select></label></div>
+    <div class="kpis" id="cbK2" style="margin-top:10px"></div>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="cbC" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
+    <p class="note" id="cbNote"></p>
+  </section>
+  <section class="panel" data-step="Todas las secciones" data-grp="Análisis" data-done="#cbAll tbody tr">
+    <h2><b></b> Resumen de todas las secciones</h2>
+    <div class="scroll"><table id="cbAll"></table></div>
+  </section>
+  <section class="panel" data-step="Reporte" data-grp="Cierre">
+    <h2><b></b> Reporte de cobertura</h2>
+    <p class="note" style="margin-top:0">El PDF lleva el resumen y el mapa de cada sección.</p>
+    <div class="row" style="gap:8px"><button type="button" id="cbPdf">Descargar PDF</button></div>
   </section>
   </div></div>
   </div>
@@ -2494,25 +2628,29 @@ $('#pdf').onclick = async () => {
 /* ================= VETAS (taladros paralelos por sección) ================= */
 const V = { delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d })), name: '', secs: [], named: true, first: 1, last: 1, blasts: [], sel: 0, labor: '', nivel: '' };
 function setMode(m) {
-  const main = m === 'cuerpo' ? 'cuerpo' : (m === 'ana' || /^a-/.test(m)) ? 'ana' : 'veta';
+  const main = (m === 'cuerpo' || /^c-/.test(m)) ? 'cuerpo' : (m === 'ana' || /^a-/.test(m)) ? 'ana' : 'veta';
   document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === main; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   if (main === 'veta' && m === 'veta' && setMode.sub && setMode.sub !== 'veta' && setMode.fromMain) m = setMode.sub; // volver a la última pestaña de Vetas
+  if (main === 'cuerpo' && m === 'cuerpo' && setMode.csub && setMode.fromMain) m = setMode.csub;
   if (main === 'ana' && (m === 'ana' || !document.querySelector(`#mAna [data-ap="${m}"]`))) m = (setMode.asub && document.querySelector(`#mAna [data-ap="${setMode.asub}"]`)) ? setMode.asub : 'a-vib';
   setMode.fromMain = false;
   const vs = document.getElementById('vsub'); if (vs) vs.hidden = main !== 'veta';
   const as = document.getElementById('asub'); if (as) as.hidden = main !== 'ana';
+  const cs = document.getElementById('csub'); if (cs) cs.hidden = main !== 'cuerpo';
   document.querySelectorAll('.stab').forEach(b => { const on = b.dataset.s === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $('#mCuerpo').hidden = m !== 'cuerpo'; $('#mVeta').hidden = m !== 'veta';
+  $('#mCuerpo').hidden = m !== 'cuerpo';
+  const mx = document.getElementById('mCueX'); if (mx) { mx.hidden = !/^c-/.test(m); mx.querySelectorAll('[data-cp]').forEach(el => el.hidden = el.dataset.cp !== m); } $('#mVeta').hidden = m !== 'veta';
   [['mMon', 'mon'], ['mCampo', 'campo']].forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.hidden = m !== k; });
   const ma = document.getElementById('mAna'); if (ma) { ma.hidden = main !== 'ana'; ma.querySelectorAll('[data-ap]').forEach(el => el.hidden = el.dataset.ap !== m); }
   if (main === 'veta') setMode.sub = m;
+  if (main === 'cuerpo') { setMode.csub = m; if (/^c-/.test(m) && window.SVA && SVA.showC) SVA.showC(m); }
   if (main === 'ana') { setMode.asub = m; if (window.SVA && SVA.show) SVA.show(m); }
   try { localStorage.setItem('sv-mode', m); } catch (e) {}
   window.dispatchEvent(new Event('sv-mode'));
 }
 document.querySelectorAll('.mtab').forEach(b => b.onclick = () => { setMode.fromMain = true; setMode(b.dataset.m); });
 document.querySelectorAll('.stab').forEach(b => b.onclick = () => setMode(b.dataset.s));
-try { const sm = localStorage.getItem('sv-mode'); if (['veta', 'mon', 'campo'].includes(sm)) setMode(sm); else if (/^a-/.test(sm || '')) setMode.pending = sm; } catch (e) {}
+try { const sm = localStorage.getItem('sv-mode'); if (['veta', 'mon', 'campo'].includes(sm)) setMode(sm); else if (/^[ac]-/.test(sm || '')) setMode.pending = sm; } catch (e) {}
 
 const vdrop = $('#vdrop'), vfin = $('#vfile');
 vdrop.onclick = () => vfin.click();
@@ -4933,16 +5071,232 @@ hook();
 
   // al entrar a cada pestaña
   A.show = m => { if (m === 'a-vib' || m === 'a-lej') regRender(); if (m === 'a-onda') { ondaSrc(); ondaRender(); } if (m === 'a-cer') { cMedRender(); dRender(); } if (m === 'a-frag') fRender(); if (m === 'a-desv') xRender(); wzRefresh(); };
+  /* ==================== CUERPOS: DISEÑO DE ABANICO, PERFORACIÓN Y TONELAJE, COBERTURA ==================== */
+  const CUE_IDS = ['gzW', 'gzH', 'gzP', 'gzMode', 'gzL', 'gzR', 'gzU', 'gzD', 'gzPts', 'gzA0', 'gzA1', 'gzS', 'gzLmax', 'gzLmin', 'gzT1', 'gzT2', 'gzName', 'gzPre', 'gzN0', 'gzNs', 'ptSrc', 'ptRho', 'ptB', 'ptBar', 'ptGW', 'ptGH', 'ptGP'];
+  { const s = ls('sv-cue'); if (s) CUE_IDS.forEach(k => { if (s[k] != null && $('#' + k)) $('#' + k).value = s[k]; }); else { const st = ls('sv-sim') || {}; if (st.B) $('#ptB').value = st.B; if (st.hp) { $('#ptGP').value = st.hp; $('#gzP').value = st.hp; } } }
+  const cueSave = () => ls('sv-cue', Object.fromEntries(CUE_IDS.map(k => [k, $('#' + k).value])));
+  { const st = Object.assign({ hpK: 700, hpA: 0.7, hpB: 1.5, ppvc: 700 }, ls('sv-sim') || {}), c = ls('sv-cob'); $('#cbK').value = c ? c.K : st.hpK; $('#cbA').value = c ? c.a : st.hpA; $('#cbB').value = c ? c.b : st.hpB; $('#cbPc').value = c ? c.pc : st.ppvc; }
+  function galExit(ux, uy, py, G) {
+    const gw = G.w, fl = gw / 3, hw = G.h - fl, rr = (fl * fl + (gw / 2) ** 2) / (2 * fl), yc = G.h - rr; let best = Infinity;
+    if (uy < -1e-6) { const t = -py / uy; if (t > 0) best = Math.min(best, t); }
+    if (Math.abs(ux) > 1e-6) { const t = (Math.sign(ux) * gw / 2) / ux, y = py + uy * t; if (t > 0 && y >= -1e-6 && y <= hw + 1e-6) best = Math.min(best, t); }
+    { const b = uy * (py - yc), cc = (py - yc) ** 2 - rr * rr, D = b * b - cc; if (D >= 0) { const t = -b + Math.sqrt(D), y = py + uy * t; if (t > 0 && y >= hw - 1e-6) best = Math.min(best, t); } }
+    return isFinite(best) ? best : 0;
+  }
+  function galPath(ctx, G, X, Y) { const fl = G.w / 3, hw = G.h - fl, rr = (fl * fl + (G.w / 2) ** 2) / (2 * fl), yc = G.h - rr, a = Math.asin((G.w / 2) / rr); ctx.beginPath(); ctx.moveTo(X(-G.w / 2), Y(0)); ctx.lineTo(X(-G.w / 2), Y(hw)); for (let k = 0; k <= 24; k++) { const t = -a + 2 * a * k / 24; ctx.lineTo(X(rr * Math.sin(t)), Y(yc + rr * Math.cos(t))); } ctx.lineTo(X(G.w / 2), Y(0)); ctx.closePath(); }
+  const shoelace = P => { let s = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; s += x1 * y2 - x2 * y1; } return Math.abs(s) / 2; };
+  const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const dSeg = (x, y, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)); return Math.hypot(x - ax - t * dx, y - ay - t * dy); };
+  const dPoly = (x, y, P) => Math.min(...P.map((p, i) => dSeg(x, y, p, P[(i + 1) % P.length])));
+  const kgm = () => { try { return cfg().factor; } catch (e) { return 2.83; } };
+  // geometría de una sección (fila) de Cuerpos en su plano
+  function ringGeom(r, G) {
+    const hs0 = r.holes, sw = Core.sweep(hs0), s = sw.leftStart ? -1 : 1, q = kgm(), pv = { x: 0, y: G.p };
+    const vert = (r.dir === 'asc' || r.dir === 'desc') && hs0.every(x => Math.abs(x.inc) >= 75);
+    const holes = hs0.map((x, i) => {
+      const L = +x.L || 0, Lc = Math.min(L, Math.max(0, +(x.LcR ?? x.Lc) || 0)), on = x.on !== false;
+      let u, c;
+      if (vert) { u = { x: 0, y: Math.sign(x.inc || 1) }; c = { x: (i - (hs0.length - 1) / 2) * 1.0, y: u.y > 0 ? G.h : 0 }; }
+      else { const a = sw.phi[i] * Math.PI / 180; u = { x: s * Math.cos(a), y: Math.sin(a) }; const e = galExit(u.x, u.y, pv.y, G); c = { x: pv.x + u.x * e, y: pv.y + u.y * e }; }
+      const t = { x: c.x + u.x * L, y: c.y + u.y * L }, c0 = { x: c.x + u.x * (L - Lc), y: c.y + u.y * (L - Lc) };
+      return { x, h: x.h, L, Lc, on, kg: on ? Lc * q : 0, q, u, c, t, c0, ang: Math.atan2(u.y, u.x), inc: x.inc, ceb: x.ceb };
+    });
+    const ord = holes.slice().sort((a, b) => a.ang - b.ang);
+    let poly;
+    if (vert) poly = [[ord[0].c.x - 0.5, Math.min(...holes.map(h => Math.min(h.c.y, h.t.y)))], [ord[ord.length - 1].c.x + 0.5, Math.min(...holes.map(h => Math.min(h.c.y, h.t.y)))], [ord[ord.length - 1].c.x + 0.5, Math.max(...holes.map(h => Math.max(h.c.y, h.t.y)))], [ord[0].c.x - 0.5, Math.max(...holes.map(h => Math.max(h.c.y, h.t.y)))]];
+    else poly = ord.map(h => [h.t.x, h.t.y]).concat(ord.slice().reverse().map(h => [h.c.x, h.c.y]));
+    return { r, name: r.name, holes, poly, area: shoelace(poly), pv, G, vert };
+  }
+  function secBounds(g, extra) { const P = g.holes.flatMap(h => [[h.c.x, h.c.y], [h.t.x, h.t.y]]).concat([[-g.G.w / 2, 0], [g.G.w / 2, g.G.h]], extra || []); const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }
+  function drawSec(cv, g, o = {}) {
+    const W = 900, H = 680, ctx = canvasBox(cv, W, H), M = 46, Tt = 48;
+    let [x0, x1, y0, y1] = secBounds(g, o.contour); const pad = o.pad == null ? 1.2 : o.pad; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+    const k = Math.min((W - 2 * M) / (x1 - x0), (H - Tt - M) / (y1 - y0)), ox = (W - (x1 - x0) * k) / 2, X = x => ox + (x - x0) * k, Y = y => H - M - (y - y0) * k;
+    title(ctx, o.title || g.name, 20, 26);
+    if (o.under) o.under(ctx, X, Y, k, [x0, x1, y0, y1]);
+    // rejilla de 5 m
+    ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = 1; for (let v = Math.ceil(x0 / 5) * 5; v <= x1; v += 5) { ctx.beginPath(); ctx.moveTo(X(v), Y(y0)); ctx.lineTo(X(v), Y(y1)); ctx.stroke(); } for (let v = Math.ceil(y0 / 5) * 5; v <= y1; v += 5) { ctx.beginPath(); ctx.moveTo(X(x0), Y(v)); ctx.lineTo(X(x1), Y(v)); ctx.stroke(); }
+    if (o.contour && o.contour.length > 2) { ctx.strokeStyle = '#1f4e78'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); ctx.beginPath(); o.contour.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
+    if (o.poly) { ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); g.poly.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
+    if (!g.vert) { galPath(ctx, g.G, X, Y); ctx.fillStyle = '#e8e4dc'; ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(g.pv.x), Y(g.pv.y), 3, 0, 7); ctx.fill(); }
+    g.holes.forEach(h => {
+      ctx.strokeStyle = h.on ? '#666' : '#bbb'; ctx.lineWidth = 1.2; ctx.setLineDash(h.on ? [] : [4, 3]); ctx.beginPath(); ctx.moveTo(X(h.c.x), Y(h.c.y)); ctx.lineTo(X(h.t.x), Y(h.t.y)); ctx.stroke(); ctx.setLineDash([]);
+      if (h.on && h.Lc > 0) { ctx.strokeStyle = '#b3261e'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(X(h.c0.x), Y(h.c0.y)); ctx.lineTo(X(h.t.x), Y(h.t.y)); ctx.stroke(); }
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(h.t.x), Y(h.t.y), 2.5, 0, 7); ctx.fill();
+      const lx = X(h.t.x) + h.u.x * 12, ly = Y(h.t.y) - h.u.y * 12; ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = h.u.x > 0.2 ? 'left' : h.u.x < -0.2 ? 'right' : 'center'; ctx.fillText(String(h.h), lx, ly + 4);
+      if (o.labels !== false) { ctx.font = '10.5px Helvetica, Arial'; ctx.fillStyle = '#333'; ctx.fillText(`${fx(h.L, 1)} m · ${fx(h.inc, 0)}°`, lx, ly + 16); }
+    });
+    // escala
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W - 30 - 5 * k, H - 22); ctx.lineTo(W - 30, H - 22); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText('5 m', W - 30 - 2.5 * k, H - 28);
+    if (o.over) o.over(ctx, X, Y, k);
+    return { X, Y, k };
+  }
+
+  /* ---------- C. Diseño de abanico ---------- */
+  const GZ = {};
+  function gzContour() {
+    if ($('#gzMode').value === 'xy') { const P = $('#gzPts').value.split(/\r?\n/).map(l => l.trim().split(/[\s;,\t]+/).map(num)).filter(p => p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])).map(p => [p[0], p[1]]); return P.length >= 3 ? P : null; }
+    const L = num($('#gzL').value), R = num($('#gzR').value), U = num($('#gzU').value), D = num($('#gzD').value) || 0; if (!(L > 0 && R > 0 && U > 0)) return null;
+    return [[-L, -D], [R, -D], [R, U], [-L, U]];
+  }
+  const gzG = () => ({ w: num($('#gzW').value) || 4, h: num($('#gzH').value) || 3.8, p: num($('#gzP').value) || 1.6 });
+  function rayHit(P, px, py, ux, uy) { let best = Infinity; for (let i = 0; i < P.length; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % P.length], ex = bx - ax, ey = by - ay, den = ux * ey - uy * ex; if (Math.abs(den) < 1e-12) continue; const t = ((ax - px) * ey - (ay - py) * ex) / den, s = ((ax - px) * uy - (ay - py) * ux) / den; if (t > 1e-6 && s >= -1e-9 && s <= 1 + 1e-9) best = Math.min(best, t); } return best; }
+  function gzDesign() {
+    const P = gzContour(), G = gzG(), warn = []; GZ.P = P; GZ.G = G;
+    if (!P) return { err: 'Completa el contorno.' };
+    if (!inPoly(0, G.p, P)) return { err: 'El punto de giro de la perforadora (en la galería) tiene que quedar dentro del contorno.' };
+    const a0 = num($('#gzA0').value), a1 = num($('#gzA1').value), S = Math.max(0.3, num($('#gzS').value) || 2), Lmax = num($('#gzLmax').value) || 30, Lmin = num($('#gzLmin').value) || 0, T1 = num($('#gzT1').value) || 0, T2 = num($('#gzT2').value) || 0;
+    if (!(a1 > a0)) return { err: '"Hasta el ángulo" tiene que ser mayor que "Desde el ángulo".' };
+    const B = []; for (let a = a0; a <= a1 + 1e-9; a += 0.05) { const r = a * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r), t = rayHit(P, 0, G.p, ux, uy); if (isFinite(t)) B.push({ a, x: ux * t, y: G.p + uy * t }); }
+    if (B.length < 2) return { err: 'No se pudo trazar el contorno en ese rango de ángulos.' };
+    const cum = [0]; for (let i = 1; i < B.length; i++) cum.push(cum[i - 1] + Math.hypot(B[i].x - B[i - 1].x, B[i].y - B[i - 1].y));
+    const len = cum[cum.length - 1], n = Math.max(2, Math.ceil(len / S) + 1), holes = [];
+    for (let k = 0; k < n; k++) {
+      const s = len * k / (n - 1); let j = cum.findIndex(c => c >= s); if (j < 0) j = B.length - 1; const p = B[j];
+      const d = Math.hypot(p.x, p.y - G.p), ux = p.x / d, uy = (p.y - G.p) / d, e = galExit(ux, uy, G.p, G); let L = d - e;
+      if (L > Lmax) { L = Lmax; warn.push(holes.length + 1); }
+      if (L < Lmin) continue;
+      const phi = Math.atan2(uy, ux) * 180 / Math.PI, taco = (holes.length % 2 ? T2 : T1), inc = phi <= 90 && phi >= -90 ? phi : phi > 90 ? 180 - phi : -180 - phi;
+      holes.push({ h: holes.length + 1, L: +L.toFixed(2), inc: (+inc.toFixed(1)) || 0, phiG: +phi.toFixed(2), Lc: +Math.max(0, L - taco).toFixed(2), ceb: null, on: true, added: false, piso: (phi < -2 || phi > 182) ? true : null });
+    }
+    return { holes, P, G, warn, len, S: len / (n - 1) };
+  }
+  function gzRender() {
+    cueSave(); $('#gzRect').hidden = $('#gzMode').value !== 'rect'; $('#gzXY').hidden = $('#gzMode').value !== 'xy';
+    const D = gzDesign(); GZ.D = D;
+    if (D.err) { $('#gzInfo').innerHTML = `<span class="warn">${esc(D.err)}</span>`; $('#gzWarn').innerHTML = `<span class="warn">${esc(D.err)}</span>`; $('#gzTab').innerHTML = ''; $('#gzK').innerHTML = ''; ['#gzC1', '#gzC2'].forEach(c => $(c).width = 0); return; }
+    const ring = { name: $('#gzName').value || 'A 01', holes: D.holes }, g = ringGeom(ring, D.G), area = shoelace(D.P), q = kgm(), kg = g.holes.reduce((a, h) => a + h.kg, 0), m = g.holes.reduce((a, h) => a + h.L, 0);
+    GZ.g = g; GZ.ring = ring;
+    $('#gzInfo').innerHTML = `<b>Contorno:</b> ${fx(area, 1)} m² · galería ${fx(D.G.w, 1)} × ${fx(D.G.h, 1)} m.`;
+    drawSec($('#gzC1'), { ...g, holes: [] }, { contour: D.P, title: 'Contorno y galería · ' + ring.name, labels: false });
+    $('#gzWarn').innerHTML = D.warn.length ? `<span class="warn">Los taladros ${D.warn.join(', ')} llegan a la longitud máxima y no tocan el contorno.</span>` : `Espaciamiento real entre fondos: ${fx(D.S, 2)} m.`;
+    $('#gzK').innerHTML = kp(D.holes.length, 'taladros') + kp(fx(m, 1) + ' m', 'metros perforados') + kp(fx(kg, 1) + ' kg', `explosivo (${fx(q, 2)} kg/m)`) + kp(fx(g.area, 1) + ' m²', 'área que rompe la sección');
+    drawSec($('#gzC2'), g, { contour: D.P, title: `Abanico ${ring.name} · ${D.holes.length} taladros`, poly: true });
+    $('#gzTab').innerHTML = `<thead><tr><th class="n">Taladro</th><th class="n">Ángulo (°)</th><th class="n">Longitud (m)</th><th class="n">Taco (m)</th><th class="n">Cargado (m)</th><th class="n">kg</th></tr></thead><tbody>` + g.holes.map(h => `<tr><td class="n">${h.h}</td><td class="n">${fx(h.inc, 1)}</td><td class="n">${fx(h.L, 2)}</td><td class="n">${fx(h.L - h.Lc, 2)}</td><td class="n">${fx(h.Lc, 2)}</td><td class="n">${fx(h.kg, 1)}</td></tr>`).join('') + '</tbody>';
+    const pre = $('#gzPre').value.trim() || 'A', n0 = Math.max(0, parseInt($('#gzN0').value) || 1), ns = Math.max(1, Math.min(60, parseInt($('#gzNs').value) || 1));
+    GZ.names = Array.from({ length: ns }, (_, k) => `${pre} ${String(n0 + k).padStart(2, '0')}`);
+    $('#gzCopyNote').innerHTML = `Se crearán ${ns} secciones iguales: <b>${GZ.names[0]}${ns > 1 ? ' a ' + GZ.names[ns - 1] : ''}</b> (${ns * D.holes.length} taladros, ${fx(ns * m, 1)} m perforados). Después las puedes editar en Secuenciamiento (agregar o quitar taladros) como cualquier diseño cargado.`;
+  }
+  CUE_IDS.filter(k => /^gz/.test(k)).forEach(k => $('#' + k).addEventListener('input', gzRender));
+  $('#gzSend').onclick = () => {
+    const D = GZ.D; if (!D || D.err) return;
+    const F = { id: ++uid, name: `Diseño propio ${GZ.names[0]}${GZ.names.length > 1 ? '–' + GZ.names[GZ.names.length - 1] : ''}`, kind: 'xls', n: GZ.names.length }, ids = [];
+    GZ.names.forEach(nm => { const r = { id: ++uid, name: nm, file: F.id, fname: F.name, page: null, labels: {}, holes: D.holes.map(h => ({ ...h })) }; S.rings.push(r); ids.push(r.id); });
+    S.files.push(F); if (!S.seq.length) S.seq = ids;
+    $('#ptGW').value = D.G.w; $('#ptGH').value = D.G.h; $('#ptGP').value = D.G.p; cueSave();
+    try { renderFiles(); renderPick(); recompute(); } catch (e) {}
+    $('#gzSent').innerHTML = `<b>Listo:</b> ${GZ.names.length} secciones agregadas a Secuenciamiento como "${esc(F.name)}"${S.seq.length === ids.length && S.seq[0] === ids[0] ? ' y puestas en "Filas a disparar"' : ' (agrégalas en "Filas a disparar")'}.`;
+  };
+  $('#gzXlsx').onclick = () => { const D = GZ.D; if (!D || D.err) return; xlsxOf(`Diseno_abanico_${GZ.names[0].replace(/\s/g, '')}.xlsx`, [['Taladros', [['Fila', 'Taladro', 'Longitud', 'Inclinación', 'Cargada', 'Cebos', 'Incluir']].concat(GZ.names.flatMap(nm => D.holes.map(h => [nm, h.h, h.L, h.inc, h.Lc, '', 'SI'])))]]); };
+  $('#gzPdf').onclick = () => { const g = GZ.g; if (!g) return; pdfOf(`Diseno_abanico_${(GZ.names || [g.name])[0].replace(/\s/g, '')}.pdf`, 'DISEÑO DE ABANICO · ' + g.name, [$('#gzC2')], [{ title: `Taladros (secciones ${(GZ.names || []).join(', ')})`, note: $('#gzCopyNote').textContent, head: ['Taladro', 'Ángulo (°)', 'Longitud (m)', 'Taco (m)', 'Cargado (m)', 'kg'], rows: g.holes.map(h => [h.h, fx(h.inc, 1), fx(h.L, 2), fx(h.L - h.Lc, 2), fx(h.Lc, 2), fx(h.kg, 1)]) }]); };
+
+  /* ---------- A. Perforación y tonelaje ---------- */
+  const PT = { B: ls('sv-ptB') || {}, off: ls('sv-ptOff') || {} };
+  const ptG = () => ({ w: num($('#ptGW').value) || 4, h: num($('#ptGH').value) || 3.8, p: num($('#ptGP').value) || 1.6 });
+  const ptRings = () => { const L = $('#ptSrc').value === 'all' || !S.seq.length ? S.rings : S.seq.map(id => S.rings.find(r => r.id === id)).filter(Boolean); return L.filter(r => r.holes && r.holes.length); };
+  function ptCalc() {
+    const G = ptG(), rho = num($('#ptRho').value) || 2.8, B0 = num($('#ptB').value) || 1.5;
+    return ptRings().map(r => { const g = ringGeom(r, G), on = g.holes.filter(h => h.on), B = PT.B[r.name] != null ? PT.B[r.name] : B0, use = !PT.off[r.name];
+      const mp = g.holes.reduce((a, h) => a + h.L, 0), mc = on.reduce((a, h) => a + h.Lc, 0), kg = on.reduce((a, h) => a + h.kg, 0), vol = g.area * B, t = vol * rho;
+      return { r, g, B, use, n: g.holes.length, non: on.length, mp, mc, kg, area: g.area, vol, t, fc: vol ? kg / vol : NaN, fp: t ? kg / t : NaN, tm: mp ? t / mp : NaN }; });
+  }
+  function ptRender() {
+    cueSave(); const R = ptCalc(); PT.R = R;
+    $('#ptMsg').innerHTML = R.length ? ($('#ptSrc').value === 'seq' && !S.seq.length ? 'Todavía no hay filas en "Filas a disparar": se muestran todas las secciones cargadas.' : '') : '<span class="warn">No hay secciones: carga los diseños en Secuenciamiento (o envía tu diseño propio) y ponlas en "Filas a disparar".</span>';
+    $('#ptSecs').innerHTML = !R.length ? '' : `<thead><tr><th>Incluir</th><th>Sección</th><th class="n">Taladros</th><th class="n">Burden (m)</th></tr></thead><tbody>` + R.map(x => `<tr data-n="${esc(x.r.name)}"><td><input type="checkbox" data-k="use" ${x.use ? 'checked' : ''}></td><td>${esc(x.r.name)}${x.g.vert ? ' <span class="note">zanja</span>' : ''}</td><td class="n">${x.n}</td><td class="n"><input type="number" data-k="B" value="${x.B}" step="0.1" style="width:6em"></td></tr>`).join('') + '</tbody>';
+    $('#ptSecs').querySelectorAll('tr[data-n]').forEach(tr => { const n = tr.dataset.n; tr.querySelector('[data-k=use]').onchange = e => { if (e.target.checked) delete PT.off[n]; else PT.off[n] = 1; ls('sv-ptOff', PT.off); ptRender(); }; tr.querySelector('[data-k=B]').onchange = e => { PT.B[n] = num(e.target.value); ls('sv-ptB', PT.B); ptRender(); }; });
+    const U = R.filter(x => x.use), T = k => U.reduce((a, x) => a + x[k], 0);
+    if (!U.length) { $('#ptK').innerHTML = ''; $('#ptTab').innerHTML = ''; } else {
+      const vol = T('vol'), t = T('t'), kg = T('kg'), mp = T('mp');
+      $('#ptK').innerHTML = kp(U.length, 'secciones') + kp(T('n'), 'taladros') + kp(fx(mp, 1), 'metros perforados') + kp(fx(vol, 0), 'm³ in situ') + kp(fx(t, 0), 'toneladas') + kp(fx(kg, 1), 'kg de explosivo') + kp(fx(kg / vol, 2), 'factor de carga (kg/m³)') + kp(fx(kg / t, 3), 'factor de potencia (kg/t)') + kp(fx(t / mp, 2), 't por metro perforado');
+      $('#ptTab').innerHTML = `<thead><tr><th>Sección</th><th class="n">Taladros (disparan)</th><th class="n">m perforados</th><th class="n">m cargados</th><th class="n">kg</th><th class="n">Área (m²)</th><th class="n">Burden (m)</th><th class="n">Volumen (m³)</th><th class="n">Toneladas</th><th class="n">kg/m³</th><th class="n">kg/t</th><th class="n">t/m</th></tr></thead><tbody>` +
+        U.map(x => `<tr><td><b>${esc(x.r.name)}</b></td><td class="n">${x.n} (${x.non})</td><td class="n">${fx(x.mp, 1)}</td><td class="n">${fx(x.mc, 1)}</td><td class="n">${fx(x.kg, 1)}</td><td class="n">${fx(x.area, 1)}</td><td class="n">${fx(x.B, 2)}</td><td class="n">${fx(x.vol, 1)}</td><td class="n">${fx(x.t, 1)}</td><td class="n">${fx(x.fc, 2)}</td><td class="n">${fx(x.fp, 3)}</td><td class="n">${fx(x.tm, 2)}</td></tr>`).join('') +
+        `<tr style="font-weight:700;border-top:2px solid var(--ink)"><td>Total</td><td class="n">${T('n')} (${T('non')})</td><td class="n">${fx(mp, 1)}</td><td class="n">${fx(T('mc'), 1)}</td><td class="n">${fx(kg, 1)}</td><td class="n">—</td><td class="n">—</td><td class="n">${fx(vol, 1)}</td><td class="n">${fx(t, 1)}</td><td class="n">${fx(kg / vol, 2)}</td><td class="n">${fx(kg / t, 3)}</td><td class="n">${fx(t / mp, 2)}</td></tr></tbody>`;
+    }
+    const sel = $('#ptSel'), cur = sel.value; sel.innerHTML = R.map((x, i) => `<option value="${i}">${esc(x.r.name)}</option>`).join(''); if (cur && +cur < R.length) sel.value = cur;
+    ptHoles(); cbList();
+  }
+  const bars = (L, b) => { const n = Math.floor(L / b + 1e-6), rem = L - n * b; return { n, rem, tot: rem > 0.05 ? n + 1 : n }; };
+  function ptHolesRows(x) { const b = num($('#ptBar').value) || 1.52; return x.g.holes.map(h => { const br = bars(h.L, b); return { h, br }; }); }
+  function ptHoles() {
+    const x = (PT.R || [])[+$('#ptSel').value || 0]; if (!x) { $('#ptHoles').innerHTML = ''; $('#ptC').width = 0; return; }
+    const b = num($('#ptBar').value) || 1.52;
+    drawSec($('#ptC'), x.g, { title: `Sección ${x.r.name} · ${x.n} taladros · ${fx(x.mp, 1)} m perforados`, poly: true });
+    $('#ptHoles').innerHTML = `<thead><tr><th class="n">Taladro</th><th class="n">Ángulo (°)</th><th class="n">Longitud (m)</th><th class="n">Barras de ${fx(b, 2)} m</th><th class="n">Cargado (m)</th><th class="n">Taco (m)</th><th class="n">kg</th><th class="n">Cebos</th><th>Disparar</th></tr></thead><tbody>` +
+      ptHolesRows(x).map(({ h, br }) => `<tr><td class="n"><b>${h.h}</b></td><td class="n">${fx(h.inc, 1)}</td><td class="n">${fx(h.L, 2)}</td><td class="n">${br.n}${br.rem > 0.05 ? ` + ${fx(br.rem, 2)} m` : ''} <span class="note">(${br.tot})</span></td><td class="n">${fx(h.Lc, 2)}</td><td class="n">${fx(h.L - h.Lc, 2)}</td><td class="n">${fx(h.kg, 1)}</td><td class="n">${h.ceb ?? '—'}</td><td>${h.on ? 'Sí' : '<span class="warn">No</span>'}</td></tr>`).join('') + '</tbody>';
+  }
+  ['ptSrc', 'ptRho', 'ptB', 'ptBar', 'ptGW', 'ptGH', 'ptGP'].forEach(k => $('#' + k).addEventListener('input', ptRender));
+  $('#ptSel').addEventListener('change', ptHoles);
+  $('#ptXlsx').onclick = () => { const R = (PT.R || []).filter(x => x.use); if (!R.length) return; const b = num($('#ptBar').value) || 1.52;
+    xlsxOf('Perforacion_y_tonelaje.xlsx', [['Tonelaje', [['Sección', 'Taladros', 'Disparan', 'm perforados', 'm cargados', 'kg', 'Área (m²)', 'Burden (m)', 'Volumen (m³)', 'Toneladas', 'kg/m³', 'kg/t', 't/m']].concat(R.map(x => [x.r.name, x.n, x.non, +x.mp.toFixed(2), +x.mc.toFixed(2), +x.kg.toFixed(1), +x.area.toFixed(2), x.B, +x.vol.toFixed(1), +x.t.toFixed(1), +x.fc.toFixed(3), +x.fp.toFixed(4), +x.tm.toFixed(2)]))],
+      ['Perforación', [['Sección', 'Taladro', 'Ángulo (°)', 'Longitud (m)', `Barras completas (${b} m)`, 'Resto (m)', 'Barras total', 'Cargado (m)', 'Taco (m)', 'kg', 'Cebos', 'Disparar']].concat(R.flatMap(x => ptHolesRows(x).map(({ h, br }) => [x.r.name, h.h, h.inc, h.L, br.n, +br.rem.toFixed(2), br.tot, h.Lc, +(h.L - h.Lc).toFixed(2), +h.kg.toFixed(2), h.ceb ?? '', h.on ? 'SI' : 'NO'])))]]); };
+  $('#ptPdf').onclick = async () => { const R = (PT.R || []).filter(x => x.use); if (!R.length || !window.jspdf) return; busy(true);
+    try { const b = num($('#ptBar').value) || 1.52, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, 595] }), cv = document.createElement('canvas');
+      const tbl = (head, rows, y, cw) => { doc.setFillColor(31, 78, 120); doc.rect(30, y - 10, cw.reduce((a, c) => a + c, 0), 15, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); let x = 30; head.forEach((h, i) => { doc.text(String(h), x + 3, y); x += cw[i]; }); y += 14; doc.setFont('helvetica', 'normal'); doc.setTextColor(20); rows.forEach(r => { let x = 30; r.forEach((c, i) => { doc.text(String(c), x + 3, y); x += cw[i]; }); doc.setDrawColor(225); doc.line(30, y + 4, 30 + cw.reduce((a, c) => a + c, 0), y + 4); y += 12.5; }); return y; };
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17); doc.text('REPORTE DE PERFORACIÓN Y TONELAJE', 30, 36); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(70);
+      doc.text(`Densidad de roca ${$('#ptRho').value} t/m³ · ${fx(kgm(), 2)} kg/m de explosivo · barras de ${fx(b, 2)} m`, 30, 52);
+      const T = k => R.reduce((a, x) => a + x[k], 0);
+      tbl(['Sección', 'Taladros', 'm perf.', 'm carg.', 'kg', 'Área m²', 'Burden', 'Vol. m³', 'Toneladas', 'kg/m³', 'kg/t', 't/m'], R.map(x => [x.r.name, `${x.n} (${x.non})`, fx(x.mp, 1), fx(x.mc, 1), fx(x.kg, 1), fx(x.area, 1), fx(x.B, 2), fx(x.vol, 1), fx(x.t, 1), fx(x.fc, 2), fx(x.fp, 3), fx(x.tm, 2)]).concat([['TOTAL', String(T('n')), fx(T('mp'), 1), fx(T('mc'), 1), fx(T('kg'), 1), '', '', fx(T('vol'), 1), fx(T('t'), 1), fx(T('kg') / T('vol'), 2), fx(T('kg') / T('t'), 3), fx(T('t') / T('mp'), 2)]]), 76, [90, 60, 60, 60, 60, 60, 55, 65, 70, 55, 55, 50]);
+      for (const x of R) { doc.addPage([842, 595], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(17); doc.text(`SECCIÓN ${x.r.name} · PERFORACIÓN`, 30, 34);
+        drawSec(cv, x.g, { title: `Sección ${x.r.name}`, poly: true }); const r = cv.height / cv.width, w = Math.min(470, 520 / r); doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 30, 48, w, w * r);
+        let y = tbl(['Tal.', 'Ángulo', 'Long.', `Barras ${b}`, 'Carg.', 'Taco', 'kg', 'Cebos'], ptHolesRows(x).map(({ h, br }) => [h.h, fx(h.inc, 1), fx(h.L, 2), `${br.n}${br.rem > 0.05 ? '+' + fx(br.rem, 2) : ''}`, fx(h.Lc, 2), fx(h.L - h.Lc, 2), fx(h.kg, 1), h.on ? (h.ceb ?? '') : 'no disp.']), 60, [26, 38, 36, 50, 34, 32, 34, 40]);
+        doc.setFontSize(8.5); doc.setTextColor(60); doc.text([`m perforados ${fx(x.mp, 1)} · m cargados ${fx(x.mc, 1)} · ${fx(x.kg, 1)} kg`, `Área ${fx(x.area, 1)} m² · burden ${fx(x.B, 2)} m · ${fx(x.vol, 1)} m³ · ${fx(x.t, 1)} t`, `${fx(x.fc, 2)} kg/m³ · ${fx(x.fp, 3)} kg/t · ${fx(x.tm, 2)} t/m`], 30 + w + 12, Math.min(560, y + 14)); }
+      await saveFile('Perforacion_y_tonelaje.pdf', doc.output('arraybuffer'));
+    } finally { busy(false); } };
+
+  /* ---------- B. Cobertura de la sección (Holmberg–Persson en el plano del abanico) ---------- */
+  const cbP = () => ({ K: num($('#cbK').value) || 700, a: num($('#cbA').value) || 0.7, b: num($('#cbB').value) || 1.5, pc: num($('#cbPc').value) || 700 });
+  function cbField(g, C, step) {
+    const e = C.b / (2 * C.a), HS = g.holes.filter(h => h.on && h.Lc > 0).map(h => { const n = Math.max(6, Math.round(h.Lc / 0.4)), dl = h.Lc / n, sg = []; for (let i = 0; i < n; i++) { const s = h.L - h.Lc + (i + 0.5) * dl; sg.push([h.c.x + h.u.x * s, h.c.y + h.u.y * s, h.q * dl]); } return sg; });
+    let [x0, x1, y0, y1] = secBounds(g); x0 -= 3; x1 += 3; y0 -= 3; y1 += 3; const nx = Math.ceil((x1 - x0) / step), ny = Math.ceil((y1 - y0) / step), V = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * step, y = y0 + (j + 0.5) * step; let mx = 0; for (const sg of HS) { let s = 0; for (const [sx, sy, w] of sg) { const r2 = (x - sx) ** 2 + (y - sy) ** 2 + 0.01; s += w / Math.pow(r2, e); } if (s > mx) mx = s; } V[j * nx + i] = C.K * Math.pow(mx, C.a) / C.pc; }
+    return { x0, y0, nx, ny, step, V };
+  }
+  function cbStats(g, Fd) {
+    let inN = 0, fr = 0, low = 0, ob = 0; const gal = g.vert ? null : g.G;
+    for (let j = 0; j < Fd.ny; j++) for (let i = 0; i < Fd.nx; i++) { const x = Fd.x0 + (i + 0.5) * Fd.step, y = Fd.y0 + (j + 0.5) * Fd.step, v = Fd.V[j * Fd.nx + i];
+      if (gal && Math.abs(x) < gal.w / 2 && y > 0 && y < gal.h) continue;
+      if (inPoly(x, y, g.poly)) { inN++; if (v >= 1) fr++; if (v < 0.25) low++; } else if (v >= 1) ob = Math.max(ob, dPoly(x, y, g.poly)); }
+    return { fr: inN ? fr / inN : 0, low: inN ? low / inN : 0, ob };
+  }
+  function cbList() { const sel = $('#cbSel'), cur = sel.value; sel.innerHTML = (PT.R || []).map((x, i) => `<option value="${i}">${esc(x.r.name)}</option>`).join(''); if (cur && +cur < (PT.R || []).length) sel.value = cur; }
+  const CBL = [[8, '#7a0c0c'], [4, '#d7301f'], [1, '#fc8d59'], [0.25, '#fdd49e']];
+  function cbDraw(cv, x, C) {
+    const Fd = cbField(x.g, C, 0.12), st = cbStats(x.g, Fd);
+    drawSec(cv, x.g, { title: `Cobertura ${x.r.name} · H&P K ${fx(C.K, 0)} α ${C.a} β ${C.b} · PPVc ${fx(C.pc, 0)} mm/s`, poly: true, labels: false, pad: 3, under: (ctx, X, Y, k) => {
+      const px = Math.max(1, Fd.step * k); for (let j = 0; j < Fd.ny; j++) for (let i = 0; i < Fd.nx; i++) { const v = Fd.V[j * Fd.nx + i], xx = Fd.x0 + i * Fd.step, yy = Fd.y0 + (j + 1) * Fd.step; const lv = CBL.find(([m]) => v >= m); let col = lv ? lv[1] : null; if (!col && inPoly(xx + Fd.step / 2, yy - Fd.step / 2, x.g.poly)) col = '#9ecae1'; if (col) { ctx.fillStyle = col; ctx.fillRect(X(xx), Y(yy), px + 0.5, px + 0.5); } }
+    }, over: ctx => { ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'left'; let lx = 20; [['#7a0c0c', '> 8 × PPVc'], ['#d7301f', '4–8 ×'], ['#fc8d59', '1–4 × (fractura)'], ['#fdd49e', '¼–1 ×'], ['#9ecae1', '< ¼ × dentro de la sección (poca energía)']].forEach(([c, t]) => { ctx.fillStyle = c; ctx.fillRect(lx, 36, 12, 9); ctx.fillStyle = '#222'; ctx.fillText(t, lx + 16, 44); lx += ctx.measureText(t).width + 32; }); } });
+    return st;
+  }
+  function cbRender() {
+    const C = cbP(); ls('sv-cob', C); const x = (PT.R || [])[+$('#cbSel').value || 0];
+    if (!x) { $('#cbK2').innerHTML = ''; $('#cbC').width = 0; $('#cbNote').innerHTML = 'Primero revisa "Perforación y tonelaje" (necesita secciones cargadas).'; $('#cbAll').innerHTML = ''; return; }
+    const st = cbDraw($('#cbC'), x, C); A.cob = st;
+    $('#cbK2').innerHTML = kp(fx(st.fr * 100, 0) + ' %', 'de la sección fracturada (≥ 1 × PPVc)') + kp(fx(st.low * 100, 0) + ' %', 'con poca energía (< ¼ × PPVc)') + kp(fx(st.ob, 2) + ' m', 'fractura fuera de los fondos (sobre-rotura)');
+    $('#cbNote').innerHTML = `${st.low > 0.1 ? `<b class="bad">${fx(st.low * 100, 0)} % de la sección tiene poca energía</b>: riesgo de bancazo; revisa el espaciamiento entre fondos o la longitud cargada de los taladros cercanos. ` : 'La carga cubre bien la sección. '}${st.ob > 1.5 ? `<b class="bad">La fractura pasa ${fx(st.ob, 2)} m más allá de los fondos</b>: posible sobre-rotura y dilución en el contorno; acorta la carga de los taladros del contorno o baja los kg/m. ` : ''}Cada taladro sale en su propio retardo, así que en cada punto manda el taladro que más vibra (no se suman). Cada sección se calcula sola, en el plano del abanico. El resultado depende mucho de K, α y PPVc: calíbralos con tu sobre-rotura medida (Análisis · Campo cercano y daño). El área sombreada en celeste está dentro de la sección pero lejos de la carga.`;
+    cbAll(C);
+  }
+  function cbAll(C) {
+    const rows = (PT.R || []).filter(x => x.use).map(x => { const st = cbStats(x.g, cbField(x.g, C, 0.3)); return { x, st }; }); A.cobAll = rows;
+    $('#cbAll').innerHTML = `<thead><tr><th>Sección</th><th class="n">Fracturada (≥ 1 × PPVc)</th><th class="n">Poca energía (< ¼)</th><th class="n">Fractura fuera de los fondos</th><th>Revisar</th></tr></thead><tbody>` + rows.map(({ x, st }) => `<tr><td>${esc(x.r.name)}</td><td class="n">${fx(st.fr * 100, 0)} %</td><td class="n">${fx(st.low * 100, 0)} %</td><td class="n">${fx(st.ob, 2)} m</td><td>${[st.low > 0.1 ? '<b class="warn">poca energía</b>' : '', st.ob > 1.5 ? '<b class="warn">sobre-rotura</b>' : ''].filter(Boolean).join(' · ') || '<span style="color:#17803a">bien</span>'}</td></tr>`).join('') + '</tbody>';
+  }
+  ['#cbK', '#cbA', '#cbB', '#cbPc'].forEach(id => $(id).addEventListener('change', cbRender));
+  $('#cbSel').addEventListener('change', cbRender);
+  $('#cbFromCer').onclick = () => { const C = A.cer; if (!C) { $('#cbMsg').innerHTML = '<span class="warn">En Análisis · Campo cercano no hay regresión todavía.</span>'; return; } $('#cbK').value = Math.round(C.K); $('#cbA').value = +C.a.toFixed(3); $('#cbB').value = +(2 * C.a).toFixed(3); $('#cbMsg').textContent = 'Listo: K y α de tus mediciones (β = 2α).'; cbRender(); };
+  $('#cbPdf').onclick = async () => { const R = (PT.R || []).filter(x => x.use); if (!R.length) return; const C = cbP(), cvs = R.map(x => { const c = document.createElement('canvas'); cbDraw(c, x, C); return c; });
+    await pdfOf('Cobertura_de_secciones.pdf', 'COBERTURA DE LA SECCIÓN (HOLMBERG–PERSSON)', cvs, [{ title: 'Resumen por sección', note: `K ${fx(C.K, 0)}, α ${C.a}, β ${C.b}, PPVc ${fx(C.pc, 0)} mm/s, ${fx(kgm(), 2)} kg/m.`, head: ['Sección', 'Fracturada (≥1×)', 'Poca energía (<¼)', 'Fractura fuera de los fondos (m)'], rows: (A.cobAll || []).map(({ x, st }) => [x.r.name, fx(st.fr * 100, 0) + ' %', fx(st.low * 100, 0) + ' %', fx(st.ob, 2)]) }]); };
+  A.showC = m => { if (m === 'c-dis') gzRender(); if (m === 'c-per') ptRender(); if (m === 'c-cob') { ptRender(); cbRender(); } wzRefresh(); };
+
   /* -------------------- NAVEGACIÓN POR PASOS (formato por módulo) -------------------- */
   const WZ = {};
   function wzBuild(box) {
-    const ap = box.dataset.ap, secs = [...box.querySelectorAll('.wzmain > section[data-step]')];
+    const ap = box.dataset.ap || box.dataset.cp, secs = [...box.querySelectorAll('.wzmain > section[data-step]')];
     const nav = document.createElement('nav'); nav.className = 'wznav'; nav.setAttribute('aria-label', 'Pasos de ' + box.dataset.name); box.prepend(nav);
     let html = `<h3>${esc(box.dataset.name)}</h3>`, g = null;
     secs.forEach((s, i) => { if (s.dataset.grp !== g) { g = s.dataset.grp; html += `<div class="g">${i ? '' : ''}${esc(g)}</div>`; } html += `<button type="button" data-i="${i}"><i>${i + 1}</i><span>${esc(s.dataset.step)}</span></button>`; const b = s.querySelector('h2 > b'); if (b) b.textContent = i + 1; });
     nav.innerHTML = html;
     secs.forEach((s, i) => { const f = document.createElement('div'); f.className = 'wzfoot'; f.innerHTML = `${i ? `<button type="button" class="ghost" data-go="${i - 1}">← ${esc(secs[i - 1].dataset.step)}</button>` : '<span></span>'}${i < secs.length - 1 ? `<button type="button" data-go="${i + 1}">Siguiente: ${esc(secs[i + 1].dataset.step)} →</button>` : '<span></span>'}`; s.appendChild(f); });
-    const go = i => { WZ[ap].cur = i; try { localStorage.setItem('sv-wz-' + ap, i); } catch (e) {} secs.forEach((s, k) => s.hidden = k !== i); nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); const ob = nav.querySelector('button.on'); if (ob && nav.scrollWidth > nav.clientWidth + 4) nav.scrollLeft = ob.offsetLeft - 12; wzRefresh(); };
+    const go = i => { WZ[ap].cur = i; try { localStorage.setItem('sv-wz-' + ap, i); } catch (e) {} secs.forEach((s, k) => s.hidden = k !== i); nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); wzRefresh(); };
     nav.onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { go(+b.dataset.i); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
     box.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { go(+b.dataset.go); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
     WZ[ap] = { box, secs, nav, go, cur: 0 };
@@ -4954,15 +5308,15 @@ hook();
       if (!it) return; const cl = warn ? 'wr' : done ? 'ok' : '', tx = warn ? '!' : done ? '✓' : String(i + 1); if (it.className !== cl) it.className = cl; if (it.textContent !== tx) it.textContent = tx;
     }));
   }
-  document.querySelectorAll('#mAna .wz').forEach(wzBuild);
-  { let t = null; new MutationObserver(() => { clearTimeout(t); t = setTimeout(wzRefresh, 120); }).observe($('#mAna'), { childList: true, subtree: true }); }
+  document.querySelectorAll('#mAna .wz, #mCueX .wz').forEach(wzBuild);
+  { let t = null; new MutationObserver(() => { clearTimeout(t); t = setTimeout(wzRefresh, 120); }).observe($('#mAna'), { childList: true, subtree: true }); new MutationObserver(() => { clearTimeout(t); t = setTimeout(wzRefresh, 120); }).observe($('#mCueX'), { childList: true, subtree: true }); }
 
   /* índice de pasos fijo para Cuerpos, Vetas, Monitoreo y Campo (no oculta nada, solo navega) */
   function sidx(id) {
     const box = document.getElementById(id); if (!box) return;
     const bar = document.createElement('nav'); bar.className = 'sidx'; bar.setAttribute('aria-label', 'Pasos'); box.before(bar);
     const secs = () => [...box.querySelectorAll(':scope > section.panel, :scope > div > section.panel')].filter(s => s.querySelector('h2'));
-    const label = s => { const h = s.querySelector('h2').cloneNode(true); h.querySelectorAll('.note').forEach(n => n.remove()); const b = h.querySelector('b'), n = b && /^\d+$/.test(b.textContent.trim()) ? b.textContent.trim() : ''; if (b && n) b.remove(); return { n, t: (t => t.length > 30 ? t.slice(0, 28) + '…' : t)(h.textContent.replace(/\s+/g, ' ').trim().split(/·|,/)[0].trim()) }; };
+    const label = s => { const h = s.querySelector('h2').cloneNode(true); h.querySelectorAll('.note').forEach(n => n.remove()); const b = h.querySelector('b'), n = b && /^\d+$/.test(b.textContent.trim()) ? b.textContent.trim() : ''; if (b && n) b.remove(); return { n, t: h.textContent.replace(/\s+/g, ' ').trim().split('·')[0].trim().slice(0, 38) }; };
     const hid = s => { for (let p = s; p && p !== box; p = p.parentElement) if (p.hidden) return true; return false; };
     const draw = () => { bar.hidden = box.hidden; if (box.hidden) return; const S = secs(); const h = S.map((s, i) => { const l = label(s); return `<button type="button" data-i="${i}" ${hid(s) ? 'disabled' : ''}>${l.n ? `<i>${l.n}</i>` : ''}${esc(l.t)}</button>`; }).join(''); if (bar.innerHTML !== h) bar.innerHTML = h; spy(); };
     const spy = () => { const S = secs(); let k = 0; S.forEach((s, i) => { if (!s.hidden && s.getBoundingClientRect().top < 140) k = i; }); bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === k)); };
