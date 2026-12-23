@@ -5203,13 +5203,72 @@ hook();
   const dPoly = (x, y, P) => Math.min(...P.map((p, i) => dSeg(x, y, p, P[(i + 1) % P.length])));
   const kgm = () => { try { return cfg().factor; } catch (e) { return 2.83; } };
   // geometría de una sección (fila) de Cuerpos en su plano
+
+  /* ---- sección real de la labor tomada del PDF del diseño (contorno azul + líneas de taladros) ---- */
+  const GEOPG = new Map();
+  async function pdfStrokes(F, pn) {
+    const key = F.id + ':' + pn; if (GEOPG.has(key)) return GEOPG.get(key);
+    const pr = (async () => {
+      const pg = await F.doc.getPage(+pn || 1), vp = pg.getViewport({ scale: 1 }), ol = await pg.getOperatorList(), O = pdfjsLib.OPS, out = [];
+      const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+      let st = { m: [1, 0, 0, 1, 0, 0], col: '#000000', lw: 1 }; const stack = [];
+      const P = (x, y) => { const m = st.m, X = m[0] * x + m[2] * y + m[4], Y = m[1] * x + m[3] * y + m[5], v = vp.convertToViewportPoint(X, Y); return [v[0], v[1]]; };
+      for (let i = 0; i < ol.fnArray.length; i++) { const f = ol.fnArray[i], a = ol.argsArray[i];
+        if (f === O.save) stack.push({ ...st }); else if (f === O.restore) st = stack.pop() || st;
+        else if (f === O.transform) st.m = mul(st.m, a);
+        else if (f === O.paintFormXObjectBegin) { stack.push({ ...st }); if (a && a[0]) st.m = mul(st.m, a[0]); } else if (f === O.paintFormXObjectEnd) st = stack.pop() || st;
+        else if (f === O.setStrokeRGBColor) st.col = '#' + [a[0], a[1], a[2]].map(v => (v | 0).toString(16).padStart(2, '0')).join('');
+        else if (f === O.setLineWidth) st.lw = a[0];
+        else if (f === O.setGState && a && a[0]) a[0].forEach(([k, v]) => { if (k === 'LW') st.lw = v; });
+        else if (f === O.constructPath) { const ops = a[0], c = a[1]; let k = 0, cur = null; const sc = Math.hypot(st.m[0], st.m[1]), lw = st.lw * sc, polys = [];
+          for (const op of ops) { if (op === O.moveTo) { cur = [P(c[k], c[k + 1])]; polys.push(cur); k += 2; } else if (op === O.lineTo) { if (!cur) { cur = []; polys.push(cur); } cur.push(P(c[k], c[k + 1])); k += 2; } else if (op === O.curveTo) { if (cur) cur.push(P(c[k + 4], c[k + 5])); k += 6; } else if (op === O.curveTo2 || op === O.curveTo3) { if (cur) cur.push(P(c[k + 2], c[k + 3])); k += 4; } else if (op === O.rectangle) { k += 4; cur = null; } else if (op === O.closePath) { if (cur && cur.length) cur.push(cur[0]); } }
+          const nx = ol.fnArray[i + 1]; if (nx === O.stroke || nx === O.closeStroke || nx === O.fillStroke || nx === O.eoFillStroke || nx === O.closeFillStroke) polys.forEach(p => p.length > 1 && out.push({ col: st.col, lw, p })); }
+      }
+      return out;
+    })();
+    GEOPG.set(key, pr); return pr;
+  }
+  async function ringGeo(r) {
+    const F = S.files.find(f => String(f.id) === String(r.file)); if (!F || !F.doc || !r.labels) return false;
+    const L = await pdfStrokes(F, r.page || 1), seg = L.filter(s => s.col === '#a9a9a9' && s.p.length === 2).map(s => s.p);
+    const hs = r.holes.filter(h => r.labels[h.h]); if (hs.length < 3 || seg.length < 3) return false;
+    const used = new Set(), M = {};
+    for (const h of hs) { const lb = r.labels[h.h], lx = lb.x + (lb.w || 0) / 2, ly = lb.y - (lb.hgt || 0) / 3; let best = null, bd = 1e9;
+      seg.forEach((p, j) => { if (used.has(j)) return; [0, 1].forEach(e => { const d = Math.hypot(p[e][0] - lx, p[e][1] - ly); if (d < bd) { bd = d; best = { j, e }; } }); });
+      if (!best || bd > 40) continue; used.add(best.j); const p = seg[best.j]; M[h.h] = { t: p[best.e], c: p[1 - best.e] }; }
+    const ok = hs.filter(h => M[h.h]); if (ok.length < Math.max(3, hs.length * 0.7)) return false;
+    const ks = ok.map(h => h.L / Math.hypot(M[h.h].t[0] - M[h.h].c[0], M[h.h].t[1] - M[h.h].c[1])).filter(v => isFinite(v) && v > 0).sort((a, b) => a - b), k = ks[ks.length >> 1]; if (!k) return false;
+    const cx = ok.reduce((a, h) => a + M[h.h].c[0], 0) / ok.length, cy = ok.reduce((a, h) => a + M[h.h].c[1], 0) / ok.length, R0 = Math.max(...ok.map(h => Math.hypot(M[h.h].c[0] - cx, M[h.h].c[1] - cy))) + 2 / k;
+    // contorno de la labor: tramos de cualquier color cerca de los collares, encadenados; se elige el que encierra los collares
+    const CC = ok.map(h => M[h.h].c), R1 = Math.max(...CC.map(p => Math.hypot(p[0] - cx, p[1] - cy))) + 8, byCol = {};
+    L.forEach(b => { if (b.col === '#a9a9a9' || b.col === '#800000' || b.lw < 0.5) return; for (let i = 1; i < b.p.length; i++) { const a = b.p[i - 1], c = b.p[i]; if (Math.hypot(a[0] - cx, a[1] - cy) < R1 && Math.hypot(c[0] - cx, c[1] - cy) < R1 && Math.hypot(c[0] - a[0], c[1] - a[1]) > 0.05) (byCol[b.col] = byCol[b.col] || []).push([a, c]); } });
+    const ip = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const dseg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+    let chain = null, bestS = 0; const tol = 1.5;
+    Object.values(byCol).forEach(sg0 => { let sg = sg0.slice(); while (sg.length) { const ch = [sg[0][0], sg[0][1]]; sg = sg.slice(1);
+      for (let g2 = 0; g2 < 4000; g2++) { let moved = false; for (const end of [1, 0]) { const e = end ? ch[ch.length - 1] : ch[0]; let bi = -1, bw = 0, bd = tol; sg.forEach((q, i) => [0, 1].forEach(w => { const d = Math.hypot(q[w][0] - e[0], q[w][1] - e[1]); if (d < bd) { bd = d; bi = i; bw = w; } })); if (bi >= 0) { const np = sg[bi][1 - bw]; if (end) ch.push(np); else ch.unshift(np); sg.splice(bi, 1); moved = true; } } if (!moved) break; }
+      if (ch.length < 4) continue; let ar = 0; for (let i = 0, j = ch.length - 1; i < ch.length; j = i++) ar += (ch[j][0] + ch[i][0]) * (ch[j][1] - ch[i][1]); ar = Math.abs(ar) / 2;
+      const near = CC.filter(p => { let m = 1e9; for (let i = 1; i < ch.length; i++) m = Math.min(m, dseg(p, ch[i - 1], ch[i])); return m < 4; }).length / CC.length;
+      const sc = (ip(cx, cy, ch) ? 1 : 0.3) * near * Math.sqrt(ar); if (near >= 0.5 && sc > bestS) { bestS = sc; chain = ch; } } });
+    if (!chain) { const o = CC.slice().sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx)); const yb = Math.max(...CC.map(p => p[1])); chain = o.concat([[Math.max(...CC.map(p => p[0])), yb], [Math.min(...CC.map(p => p[0])), yb]]); const c2 = [chain.reduce((a, p) => a + p[0], 0) / chain.length, chain.reduce((a, p) => a + p[1], 0) / chain.length]; chain.sort((p, q) => Math.atan2(p[1] - c2[1], p[0] - c2[0]) - Math.atan2(q[1] - c2[1], q[0] - c2[0])); }
+    const yF = Math.max(...chain.map(p => p[1])), xs = chain.map(p => p[0]), x0 = (Math.min(...xs) + Math.max(...xs)) / 2, T = p => [+((p[0] - x0) * k).toFixed(3), +((yF - p[1]) * k).toFixed(3)];
+    const gal = chain.map(T), holes = {}; ok.forEach(h => { holes[h.h] = { c: T(M[h.h].c), t: T(M[h.h].t) }; });
+    return { k, gal, holes };
+  }
+  async function geoPrep() {
+    if (!window.pdfjsLib) return false; let ch = false;
+    for (const r of S.rings) { if (r.geo !== undefined || !r.file) continue; try { r.geo = await ringGeo(r); } catch (e) { r.geo = false; } ch = true; }
+    return ch;
+  }
+  window.SVD && (window.SVD.geoPrep = geoPrep);
   function ringGeom(r, G) {
     const hs0 = r.holes, sw = Core.sweep(hs0), s = sw.leftStart ? -1 : 1, q = kgm(), pv = { x: 0, y: G.p }; let RR = null; try { RR = window.SV && SV.getR ? SV.getR() : null; } catch (e) {} const rowOf = h => RR && RR.rows ? RR.rows.find(z => z.ring === r.name && z.h === h) : null;
-    const vert = (r.dir === 'asc' || r.dir === 'desc') && hs0.every(x => Math.abs(x.inc) >= 75);
+    const vert = (r.dir === 'asc' || r.dir === 'desc') && hs0.every(x => Math.abs(x.inc) >= 75), GO = !vert && ringGeom.real !== false && r.geo && r.geo.gal ? r.geo : null;
     const holes = hs0.map((x, i) => {
       const L = +x.L || 0, Lc = Math.min(L, Math.max(0, +(x.LcR ?? x.Lc) || 0)), on = x.on !== false;
       let u, c;
       if (vert) { u = { x: 0, y: Math.sign(x.inc || 1) }; c = { x: (i - (hs0.length - 1) / 2) * 1.0, y: u.y > 0 ? G.h : 0 }; }
+      else if (GO && GO.holes[x.h]) { const q = GO.holes[x.h], dx = q.t[0] - q.c[0], dy = q.t[1] - q.c[1], d = Math.hypot(dx, dy) || 1; u = { x: dx / d, y: dy / d }; c = { x: q.c[0], y: q.c[1] }; }
       else { const a = sw.phi[i] * Math.PI / 180; u = { x: s * Math.cos(a), y: Math.sin(a) }; const e = galExit(u.x, u.y, pv.y, G); c = { x: pv.x + u.x * e, y: pv.y + u.y * e }; }
       const t = { x: c.x + u.x * L, y: c.y + u.y * L }, c0 = { x: c.x + u.x * (L - Lc), y: c.y + u.y * (L - Lc) };
       const rw = rowOf(x.h); return { x, h: x.h, L, Lc, on, kg: on ? Lc * q : 0, q, u, c, t, c0, ang: Math.atan2(u.y, u.x), inc: x.inc, ceb: rw ? rw.ceb : x.ceb, ret: rw && rw.d ? nameD(rw.d) : '' };
@@ -5218,9 +5277,10 @@ hook();
     let poly;
     if (vert) poly = [[ord[0].c.x - 0.5, Math.min(...holes.map(h => Math.min(h.c.y, h.t.y)))], [ord[ord.length - 1].c.x + 0.5, Math.min(...holes.map(h => Math.min(h.c.y, h.t.y)))], [ord[ord.length - 1].c.x + 0.5, Math.max(...holes.map(h => Math.max(h.c.y, h.t.y)))], [ord[0].c.x - 0.5, Math.max(...holes.map(h => Math.max(h.c.y, h.t.y)))]];
     else poly = ord.map(h => [h.t.x, h.t.y]).concat(ord.slice().reverse().map(h => [h.c.x, h.c.y]));
-    return { r, name: r.name, holes, poly, area: shoelace(poly), pv, G, vert };
+    if (GO) { const cxy = [holes.reduce((a, h) => a + h.c.x, 0) / holes.length, holes.reduce((a, h) => a + h.c.y, 0) / holes.length]; holes.forEach(h => h.ang = Math.atan2(h.t.y - cxy[1], h.t.x - cxy[0])); const o2 = holes.slice().sort((a, b) => a.ang - b.ang); poly = o2.map(h => [h.t.x, h.t.y]).concat(o2.slice().reverse().map(h => [h.c.x, h.c.y])); }
+    return { r, name: r.name, holes, poly, area: shoelace(poly), pv, G, vert, gal: GO ? GO.gal : null };
   }
-  function secBounds(g, extra) { const P = g.holes.flatMap(h => [[h.c.x, h.c.y], [h.t.x, h.t.y]]).concat([[-g.G.w / 2, 0], [g.G.w / 2, g.G.h]], extra || []); const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }
+  function secBounds(g, extra) { const P = g.holes.flatMap(h => [[h.c.x, h.c.y], [h.t.x, h.t.y]]).concat(g.gal || [[-g.G.w / 2, 0], [g.G.w / 2, g.G.h]], extra || []); const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }
   function drawSec(cv, g, o = {}) {
     const W = 900, H = 680, ctx = canvasBox(cv, W, H, o.sc || 1.2), M = 46, fs = o.fs || 1, Tt = 48 + (o.ret ? 72 * fs : 0);
     let [x0, x1, y0, y1] = secBounds(g, o.contour); const pad = o.pad == null ? 1.2 * fs : o.pad; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
@@ -5231,7 +5291,8 @@ hook();
     ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = 1; for (let v = Math.ceil(x0 / 5) * 5; v <= x1; v += 5) { ctx.beginPath(); ctx.moveTo(X(v), Y(y0)); ctx.lineTo(X(v), Y(y1)); ctx.stroke(); } for (let v = Math.ceil(y0 / 5) * 5; v <= y1; v += 5) { ctx.beginPath(); ctx.moveTo(X(x0), Y(v)); ctx.lineTo(X(x1), Y(v)); ctx.stroke(); }
     if (o.contour && o.contour.length > 2) { ctx.strokeStyle = '#1f4e78'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); ctx.beginPath(); o.contour.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
     if (o.poly) { ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); g.poly.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
-    if (!g.vert) { galPath(ctx, g.G, X, Y); ctx.fillStyle = '#e8e4dc'; ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(g.pv.x), Y(g.pv.y), 3, 0, 7); ctx.fill(); }
+    if (g.gal) { ctx.beginPath(); g.gal.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.fillStyle = '#e8e4dc'; ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else if (!g.vert) { galPath(ctx, g.G, X, Y); ctx.fillStyle = '#e8e4dc'; ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(g.pv.x), Y(g.pv.y), 3, 0, 7); ctx.fill(); }
     const angs = g.holes.map(h => h.ang), close = g.holes.map((h, i) => angs.some((a, j) => j !== i && Math.abs(a - h.ang) < 0.28 && Math.hypot(g.holes[j].t.x - h.t.x, g.holes[j].t.y - h.t.y) < 3.2 && j < i));
     g.holes.forEach((h, hi) => {
       ctx.strokeStyle = h.on ? '#666' : '#bbb'; ctx.lineWidth = 1.2; ctx.setLineDash(h.on ? [] : [4, 3]); ctx.beginPath(); ctx.moveTo(X(h.c.x), Y(h.c.y)); ctx.lineTo(X(h.t.x), Y(h.t.y)); ctx.stroke(); ctx.setLineDash([]);
@@ -5247,7 +5308,7 @@ hook();
     });
     if (o.lab2 && drawSec.L2) { // etiquetas sin montarse: número + fanel en una sola caja, se alejan hasta no chocar
       const boxes = [], hit = (a) => a.x < 4 || a.x + a.w > W - 4 || a.y < Tt - 20 || a.y + a.h > H - 4 || boxes.some(b => a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y);
-      if (!g.vert) { const gw = g.G.w / 2; boxes.push({ x: X(-gw) - 4, y: Y(g.G.h) - 4, w: (2 * gw) * k + 8, h: g.G.h * k + 8 }); }
+      if (g.gal) { const gx = g.gal.map(p => X(p[0])), gy = g.gal.map(p => Y(p[1])); boxes.push({ x: Math.min(...gx) - 4, y: Math.min(...gy) - 4, w: Math.max(...gx) - Math.min(...gx) + 8, h: Math.max(...gy) - Math.min(...gy) + 8 }); } else if (!g.vert) { const gw = g.G.w / 2; boxes.push({ x: X(-gw) - 4, y: Y(g.G.h) - 4, w: (2 * gw) * k + 8, h: g.G.h * k + 8 }); }
       const ord = drawSec.L2.slice().sort((a, b) => a.L - b.L);
       ord.forEach(h => {
         const LEN = o.lab2 === 'len', t1 = String(h.h), t2 = LEN ? fx(h.L, 1) + ' m' : h.on && h.ret ? h.ret : ''; ctx.font = `bold ${12 * fs}px Helvetica, Arial`; const w1 = ctx.measureText(t1).width; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; if (LEN) ctx.font = `${11 * fs}px Helvetica, Arial`; const w2 = t2 ? ctx.measureText(t2).width + (LEN ? 0 : 6 * fs) : 0;
@@ -5345,6 +5406,7 @@ hook();
     $('#ptMsg').innerHTML = R.length ? ($('#ptSrc').value === 'seq' && !S.seq.length ? 'Todavía no hay filas en "Filas a disparar": se muestran todas las secciones cargadas.' : '') : '<span class="warn">No hay secciones: carga los diseños en Secuenciamiento (o envía tu diseño propio) y ponlas en "Filas a disparar".</span>';
     $('#ptSecs').innerHTML = !R.length ? '' : `<thead><tr><th>Incluir</th><th>Sección</th><th class="n">Taladros</th><th class="n">Burden (m)</th></tr></thead><tbody>` + R.map(x => `<tr data-n="${esc(x.r.name)}"><td><input type="checkbox" data-k="use" ${x.use ? 'checked' : ''}></td><td>${esc(x.r.name)}${x.g.vert ? ' <span class="note">zanja</span>' : ''}</td><td class="n">${x.n}</td><td class="n"><input type="number" data-k="B" value="${x.B}" step="0.1" style="width:6em"></td></tr>`).join('') + '</tbody>';
     $('#ptSecs').querySelectorAll('tr[data-n]').forEach(tr => { const n = tr.dataset.n; tr.querySelector('[data-k=use]').onchange = e => { if (e.target.checked) delete PT.off[n]; else PT.off[n] = 1; ls('sv-ptOff', PT.off); ptRender(); }; tr.querySelector('[data-k=B]').onchange = e => { PT.B[n] = num(e.target.value); ls('sv-ptB', PT.B); ptRender(); }; });
+    { const nr = R.filter(x => x.g.gal).length; if (nr) $('#ptMsg').innerHTML += `${$('#ptMsg').innerHTML ? '<br>' : ''}<b>Sección de la labor tomada del diseño (PDF)</b> en ${nr} de ${R.length} secciones: hastiales, corona y collares tal como están dibujados${nr < R.length ? '; en las demás se usa la galería de los datos' : ''}.`; }
     const U = R.filter(x => x.use), T = k => U.reduce((a, x) => a + x[k], 0);
     if (!U.length) { $('#ptK').innerHTML = ''; $('#ptTab').innerHTML = ''; } else {
       const vol = T('vol'), t = T('t'), kg = T('kg'), mp = T('mp');
@@ -5416,7 +5478,7 @@ hook();
   function cbStats(g, Fd) {
     let inN = 0, fr = 0, low = 0, ob = 0; const gal = g.vert ? null : g.G;
     for (let j = 0; j < Fd.ny; j++) for (let i = 0; i < Fd.nx; i++) { const x = Fd.x0 + (i + 0.5) * Fd.step, y = Fd.y0 + (j + 0.5) * Fd.step, v = Fd.V[j * Fd.nx + i];
-      if (gal && Math.abs(x) < gal.w / 2 && y > 0 && y < gal.h) continue;
+      if (g.gal ? inPoly(x, y, g.gal) : gal && Math.abs(x) < gal.w / 2 && y > 0 && y < gal.h) continue;
       if (inPoly(x, y, g.poly)) { inN++; if (v >= 1) fr++; if (v < 0.25) low++; } else if (v >= 1) ob = Math.max(ob, dPoly(x, y, g.poly)); }
     return { fr: inN ? fr / inN : 0, low: inN ? low / inN : 0, ob };
   }
@@ -5446,7 +5508,8 @@ hook();
   $('#cbFromCer').onclick = () => { const C = A.cer; if (!C) { $('#cbMsg').innerHTML = '<span class="warn">En Análisis · Campo cercano no hay regresión todavía.</span>'; return; } $('#cbK').value = Math.round(C.K); $('#cbA').value = +C.a.toFixed(3); $('#cbB').value = +(2 * C.a).toFixed(3); $('#cbMsg').textContent = 'Listo: K y α de tus mediciones (β = 2α).'; cbRender(); };
   $('#cbPdf').onclick = async () => { const R = (PT.R || []).filter(x => x.use); if (!R.length) return; const C = cbP(), cvs = R.map(x => { const c = document.createElement('canvas'); cbDraw(c, x, C); return c; });
     await pdfOf('Cobertura_de_secciones.pdf', 'COBERTURA DE LA SECCIÓN (HOLMBERG–PERSSON)', cvs, [{ title: 'Resumen por sección', note: `K ${fx(C.K, 0)}, α ${C.a}, β ${C.b}, PPVc ${fx(C.pc, 0)} mm/s, ${fx(kgm(), 2)} kg/m.`, head: ['Sección', 'Fracturada (≥1×)', 'Poca energía (<¼)', 'Fractura fuera de los fondos (m)'], rows: (A.cobAll || []).map(({ x, st }) => [x.r.name, fx(st.fr * 100, 0) + ' %', fx(st.low * 100, 0) + ' %', fx(st.ob, 2)]) }]); };
-  A.showC = m => { if (m === 'c-dis') gzRender(); if (m === 'c-per') ptRender(); if (m === 'c-cob') { ptRender(); cbRender(); } wzRefresh(); pvIfCierre(m); };
+  A.showC = m => { if (m === 'c-dis') gzRender(); if (m === 'c-per') ptRender(); if (m === 'c-cob') { ptRender(); cbRender(); } wzRefresh(); pvIfCierre(m);
+    if (m === 'c-per' || m === 'c-cob') geoPrep().then(ch => { if (ch && setMode.cur === m) { ptRender(); if (m === 'c-cob') cbRender(); } }).catch(() => {}); };
 
   /* -------------------- VISTA PREVIA DEL REPORTE (en la app, antes de descargar) -------------------- */
   async function pvRender(data, box) {
