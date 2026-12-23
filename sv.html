@@ -299,8 +299,8 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       </div>
     </div>
     <div class="row" style="margin-top:10px">
-      <label class="f">Labor<input id="labor" type="text" placeholder="TJ 265 - GL 215 N" style="min-width:220px"></label>
-      <label class="f">Nivel<input id="nivel" type="text" placeholder="NIVEL 21" style="min-width:140px"></label>
+      <label class="f">Labor<input id="labor" type="text" style="min-width:220px"></label>
+      <label class="f">Nivel<input id="nivel" type="text" style="min-width:140px"></label>
       <span class="note" style="align-self:flex-end">Se toman del rótulo del plano; puedes corregirlos. Van en el título del PDF.</span>
     </div>
     <p class="note" id="dlnote"></p>
@@ -410,8 +410,8 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       </div>
     </div>
     <div class="row" style="margin-top:10px">
-      <label class="f">Labor<input id="vlabor" type="text" placeholder="TJ 370" style="min-width:200px"></label>
-      <label class="f">Nivel / veta<input id="vnivel" type="text" placeholder="NIVEL 16 - VETA M5" style="min-width:200px"></label>
+      <label class="f">Labor<input id="vlabor" type="text" style="min-width:200px"></label>
+      <label class="f">Nivel / veta<input id="vnivel" type="text" style="min-width:200px"></label>
       <span class="note" style="align-self:flex-end">Van en el título del PDF.</span>
     </div>
     <p class="note" id="vdlnote"></p>
@@ -444,7 +444,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
         <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="ghost mini" id="madd">+ Agregar fila</button><button type="button" class="ghost mini" id="mdelrow">− Quitar la última fila</button><button type="button" class="ghost mini" id="mclr">Limpiar</button></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <label class="f">Labor<input id="mlab" type="text" placeholder="TJ 710 Nv 21" style="min-width:220px"></label>
+        <label class="f">Labor<input id="mlab" type="text" style="min-width:220px"></label>
         <label class="f">Distancia del sismógrafo a la última fila (m)<input id="mdist" type="number" min="0" step="1" style="width:8em"></label>
         <label class="f">En el plano, la caja techo va<select id="mtecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
         <label class="f">La columna "Taladro 1" es el taladro de la<select id="mfirst"><option value="piso">Caja piso</option><option value="techo">Caja techo</option></select></label>
@@ -513,10 +513,11 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <div class="row" style="align-items:flex-start">
       <div>
         <div class="scroll"><table id="cgrid"></table></div>
+        <p class="note warn" id="cmsg" style="margin:6px 0 0"></p>
         <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="ghost mini" id="cadd">+ Agregar fila</button><button type="button" class="ghost mini" id="cdel">− Quitar la última fila</button></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <label class="f">Labor<input id="clab" type="text" placeholder="TJ 710 Nv 21" style="min-width:220px"></label>
+        <label class="f">Labor<input id="clab" type="text" style="min-width:220px"></label>
         <label class="f">En el plano, la caja techo va<select id="ctecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
         <label class="f">Cada fila empieza (primer número) por el taladro de la<select id="cfirst"><option value="piso">Caja piso</option><option value="techo">Caja techo</option></select></label>
         <span class="note" style="max-width:320px">Lo normal es empezar por la caja piso, para cuidar la caja techo. El plano pone cada taladro arriba o abajo según dónde va la caja techo.</span>
@@ -569,7 +570,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     </div>
     <div class="apaste" hidden style="margin-top:8px">
       <p class="note" style="margin:0 0 4px">Pega columnas en este orden: <b>Nombre · Fecha (dd/mm/aaaa) · Distancia (m) · Carga por retardo (kg) · PVS (mm/s) · Frecuencia (Hz, opcional)</b>. Una fila por medición.</p>
-      <textarea rows="5" style="width:100%;font-family:ui-monospace,monospace" placeholder="TJ 710	06/12/2026	45	32	19.6	85"></textarea>
+      <textarea rows="5" style="width:100%;font-family:ui-monospace,monospace"></textarea>
       <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="mini" data-pasteok="1">Agregar</button><span class="note"></span></div>
     </div>
     <p class="note" id="aRegMsg"></p>
@@ -813,7 +814,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
         <option value="len">Solo longitudes: Taladro · Longitud de diseño · Longitud real</option>
         <option value="xyz">Coordenadas: Taladro · Collar E N Z · Fondo de diseño E N Z · Fondo real E N Z</option>
       </select></label>
-      <label class="f">Labor<input id="xLab" type="text" placeholder="TJ 710 Nv 21" style="width:14em"></label>
+      <label class="f">Labor<input id="xLab" type="text" style="width:14em"></label>
       <label class="f">Tolerancia aceptable (% de la longitud)<input id="xTol" type="number" min="0.5" step="0.5" value="3" style="width:7em"></label>
       <button type="button" class="ghost mini" id="xEx">Poner un ejemplo</button>
     </div>
@@ -858,7 +859,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f">Hacia arriba desde el piso (m)<input id="gzU" type="number" step="0.5" value="16" style="width:8em"></label>
       <label class="f">Hacia abajo del piso (m) · 0 = sin taladros de piso<input id="gzD" type="number" step="0.5" value="0" style="width:8em"></label>
     </div>
-    <div id="gzXY" hidden style="margin-top:8px"><p class="note" style="margin:0 0 4px">Un vértice por línea: <b>x y</b> (m), en orden alrededor del contorno.</p><textarea id="gzPts" rows="6" style="width:100%;font-family:ui-monospace,monospace" placeholder="-8 0&#10;-8 14&#10;-3 17&#10;6 16&#10;8 0"></textarea></div>
+    <div id="gzXY" hidden style="margin-top:8px"><p class="note" style="margin:0 0 4px">Un vértice por línea: <b>x y</b> (m), en orden alrededor del contorno.</p><textarea id="gzPts" rows="6" style="width:100%;font-family:ui-monospace,monospace"></textarea></div>
     <p class="note" id="gzInfo"></p>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="gzC1" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
   </section>
@@ -872,7 +873,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f">Longitud mínima (m)<input id="gzLmin" type="number" step="0.5" value="2" style="width:8em"></label>
       <label class="f">Taco de los taladros impares (m)<input id="gzT1" type="number" step="0.1" value="1.5" style="width:8em"></label>
       <label class="f">Taco de los taladros pares (m) · alternado para no juntar carga cerca del collar<input id="gzT2" type="number" step="0.1" value="3.0" style="width:8em"></label>
-      <label class="f">Nombre de la sección<input id="gzName" type="text" value="A 01" style="width:8em"></label>
+      <label class="f">Nombre de la sección<input id="gzName" type="text" value="" style="width:8em"></label>
     </div>
     <p id="gzWarn" class="note"></p>
     <div class="kpis" id="gzK" style="margin-top:8px"></div>
@@ -882,7 +883,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   <section class="panel" data-step="Copiar a otras secciones" data-grp="Diseño" data-done="#gzSent b">
     <h2><b></b> Copiar a otras secciones y enviar al secuenciamiento</h2>
     <div class="grid2">
-      <label class="f">Prefijo<input id="gzPre" type="text" value="A" style="width:6em"></label>
+      <label class="f">Prefijo<input id="gzPre" type="text" value="" style="width:6em"></label>
       <label class="f">Primer número<input id="gzN0" type="number" min="0" step="1" value="1" style="width:6em"></label>
       <label class="f">Cantidad de secciones<input id="gzNs" type="number" min="1" max="60" step="1" value="5" style="width:6em"></label>
     </div>
@@ -2022,7 +2023,7 @@ function renderSeq() {
   if (!S.seq.length) { $('#seq').innerHTML = '<div class="empty">Agrega las filas en el orden en que deben salir (la primera es la que está junto a la cara libre).</div>'; return; }
   $('#seq').innerHTML = S.seq.map((id, k) => {
     const r = ringById(id), on = r.holes.filter(x => x.on), kg = on.reduce((a, x) => a + x.Lc * ringKgm(r), 0);
-    const body = open.has(id) ? `<div class="holes scroll"><div class="row" style="margin:4px 0 10px"><label class="f">Cargar solo los taladros<input type="text" data-sel="${id}" placeholder="ej. 6-11 o 1,3,5-8" style="min-width:170px"></label><button class="mini" data-apsel="${id}" style="align-self:flex-end">Aplicar</button><button class="mini ghost" data-all="${id}" style="align-self:flex-end">Todos</button><label class="f" style="flex-direction:row;align-items:center;gap:6px;align-self:flex-end;margin-left:10px"><input type="checkbox" data-pisofull="1" ${$('#pisofull').checked ? 'checked' : ''} style="width:auto"> Piso: cargar toda la longitud</label><button class="mini ghost" data-none="${id}" style="align-self:flex-end">Ninguno</button>${modeVal() === 'croquis' && !r.dir ? `<label class="f">Inicios de la fila<input type="text" data-starts="${id}" value="${(r.starts || []).join(',')}" placeholder="auto: ${Core.croquisStarts(r.holes.filter(x => x.on)).join(',')}" style="width:9em"></label>` : ''}<label class="f">Orden en esta fila<select data-dir="${id}"><option value="">Según criterio general</option><option value="asc" ${r.dir === 'asc' ? 'selected' : ''}>${hasLx(r) ? 'Un sentido: de izquierda a derecha en el dibujo (cara libre lateral izquierda)' : 'Un sentido: del 1 al último (cara libre lateral)'}</option><option value="desc" ${r.dir === 'desc' ? 'selected' : ''}>${hasLx(r) ? 'Un sentido: de derecha a izquierda en el dibujo (cara libre lateral derecha)' : 'Un sentido: del último al 1 (cara libre lateral)'}</option><option value="out" ${r.dir === 'out' ? 'selected' : ''}>Desde el taladro indicado hacia ambos lados (cara libre lateral al medio)</option></select></label>${(modeVal() === 'largo' || r.dir) ? `<label class="f">Empezar por el taladro<input type="number" min="1" data-start="${id}" value="${r.start || ''}" placeholder="${r.dir && r.dir !== 'out' ? (edgeHole(r) || {}).h : longest(r)}" style="width:6em"></label>` : ''}</div><table><thead><tr><th>Disparar</th><th class="n">Taladro</th><th class="n">Long. perf. (m)</th><th class="n">Inclin. (°)</th><th class="n">Long. cargada (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Piso</th><th></th></tr></thead><tbody>` +
+    const body = open.has(id) ? `<div class="holes scroll"><div class="row" style="margin:4px 0 10px"><label class="f">Cargar solo los taladros<input type="text" data-sel="${id}" style="min-width:170px"></label><button class="mini" data-apsel="${id}" style="align-self:flex-end">Aplicar</button><button class="mini ghost" data-all="${id}" style="align-self:flex-end">Todos</button><label class="f" style="flex-direction:row;align-items:center;gap:6px;align-self:flex-end;margin-left:10px"><input type="checkbox" data-pisofull="1" ${$('#pisofull').checked ? 'checked' : ''} style="width:auto"> Piso: cargar toda la longitud</label><button class="mini ghost" data-none="${id}" style="align-self:flex-end">Ninguno</button>${modeVal() === 'croquis' && !r.dir ? `<label class="f">Inicios de la fila<input type="text" data-starts="${id}" value="${(r.starts || []).join(',')}" placeholder="auto: ${Core.croquisStarts(r.holes.filter(x => x.on)).join(',')}" style="width:9em"></label>` : ''}<label class="f">Orden en esta fila<select data-dir="${id}"><option value="">Según criterio general</option><option value="asc" ${r.dir === 'asc' ? 'selected' : ''}>${hasLx(r) ? 'Un sentido: de izquierda a derecha en el dibujo (cara libre lateral izquierda)' : 'Un sentido: del 1 al último (cara libre lateral)'}</option><option value="desc" ${r.dir === 'desc' ? 'selected' : ''}>${hasLx(r) ? 'Un sentido: de derecha a izquierda en el dibujo (cara libre lateral derecha)' : 'Un sentido: del último al 1 (cara libre lateral)'}</option><option value="out" ${r.dir === 'out' ? 'selected' : ''}>Desde el taladro indicado hacia ambos lados (cara libre lateral al medio)</option></select></label>${(modeVal() === 'largo' || r.dir) ? `<label class="f">Empezar por el taladro<input type="number" min="1" data-start="${id}" value="${r.start || ''}" placeholder="auto (${r.dir && r.dir !== 'out' ? (edgeHole(r) || {}).h : longest(r)})" style="width:6em"></label>` : ''}</div><table><thead><tr><th>Disparar</th><th class="n">Taladro</th><th class="n">Long. perf. (m)</th><th class="n">Inclin. (°)</th><th class="n">Long. cargada (m)</th><th class="n">Carga (kg)</th><th class="n">Cebos</th><th>Piso</th><th></th></tr></thead><tbody>` +
       (pm => r.holes.map((x, i) => `<tr class="${x.on ? '' : 'off'}"><td><input type="checkbox" data-r="${id}" data-i="${i}" data-k="on" ${x.on ? 'checked' : ''} aria-label="Disparar taladro ${x.h}"></td><td class="n">${x.h}${x.added ? ' <span class="tag pc">agregado</span>' : ''}</td><td class="n">${f2(x.L)}</td><td class="n">${x.inc}</td><td class="n"><input type="number" step="0.1" data-r="${id}" data-i="${i}" data-k="Lc" value="${x.Lc}" aria-label="Longitud cargada ${x.h}"></td><td class="n">${f1(x.Lc * ringKgm(r))}</td><td class="n">${c.mode === 'Manual' ? `<input type="number" min="0" max="6" data-r="${id}" data-i="${i}" data-k="ceb" value="${cebOf(x, c)}" aria-label="Cebos ${x.h}">` : cebOf(x, c)}</td><td><input type="checkbox" data-r="${id}" data-i="${i}" data-k="piso" ${pm[x.h] ? 'checked' : ''} aria-label="Taladro de piso ${x.h}"></td><td>${x.added ? `<button class="mini ghost" data-del="${id}:${i}">Quitar</button>` : ''}</td></tr>`).join(''))(pisoMap(r)) +
       `</tbody></table><div class="row" style="margin-top:10px"><span class="note">Agregar taladro copiado de:</span><select data-cp="${id}" aria-label="Copiar taladro">${S.rings.map(q => q.holes.map(x => `<option value="${q.id}:${x.h}">${esc(q.name)} · tal. ${x.h} (${f2(x.L)} m, ${x.inc}°)</option>`).join('')).join('')}</select><button class="mini" data-addh="${id}">Agregar</button></div><div class="row" style="margin-top:8px"><span class="note">o taladro nuevo:</span><label class="f">Long. perf. (m)<input type="number" step="0.01" data-nl="${id}" style="width:6em"></label><label class="f">Inclin. (°)<input type="number" step="0.1" data-ni="${id}" style="width:5.5em"></label><label class="f">Long. carg. (m)<input type="number" step="0.01" data-nc="${id}" style="width:6em" placeholder="auto"></label><button class="mini" data-newh="${id}" style="align-self:flex-end">Agregar nuevo</button></div>` +
       (r.primersPlan ? `<p class="note">Según el plano: ${r.primersPlan} cebos, ${r.chargedLen} m cargados, ${r.chargedKg} kg.</p>` : '') + '</div>' : '';
@@ -3978,7 +3979,7 @@ $('#mtolx').onclick = mTolXlsx;
 window.SV.M = M; window.SV.mCompute = mCompute; window.SV.vibXlsx = vibXlsx; window.SV.mFindWave = mFindWave;
 
 /* ================= CAMPO: sin diseño, solo taladros por fila ================= */
-const C = { rows: [2, 1, 2, 2], sel: 0, opts: [], delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d, use: true })) };
+const C = { rows: [0, 0, 0, 0], sel: 0, opts: [], delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d, use: true })) };
 try { const sv = JSON.parse(localStorage.getItem('sv-cdel') || 'null'); if (Array.isArray(sv)) C.delays.forEach(d => d.use = sv.includes(d.tipo + d.serie)); } catch (e) {}
 const cSaveDel = () => { try { localStorage.setItem('sv-cdel', JSON.stringify(C.delays.filter(d => d.use).map(d => d.tipo + d.serie))); } catch (e) {} };
 const cAvail = () => Core.delaysFrom(C.delays.filter(d => d.use)).sort((a, b) => a.ms - b.ms);
@@ -3990,10 +3991,10 @@ function cRenderDel() {
 }
 document.querySelectorAll('[data-cd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.cd; C.delays.forEach(d => d.use = k === 'all' || d.tipo === k); cSaveDel(); cCompute(); });
 function cGridRender() {
-  $('#cgrid').innerHTML = `<thead><tr><th>Fila</th><th>Taladros</th></tr></thead><tbody>${C.rows.map((n, i) => `<tr><td><b>F${i + 1}</b></td><td><select data-i="${i}" style="min-width:6em">${[1, 2, 3].map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k}</option>`).join('')}</select></td></tr>`).join('')}</tbody>`;
+  $('#cgrid').innerHTML = `<thead><tr><th>Fila</th><th>Taladros</th></tr></thead><tbody>${C.rows.map((n, i) => `<tr><td><b>F${i + 1}</b></td><td><select data-i="${i}" style="min-width:6em"><option value="0"${!n ? ' selected' : ''}>—</option>${[1, 2, 3].map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k}</option>`).join('')}</select></td></tr>`).join('')}</tbody>`;
   $('#cgrid').querySelectorAll('select').forEach(sel => sel.onchange = () => { C.rows[+sel.dataset.i] = +sel.value; cCompute(); });
 }
-$('#cadd').onclick = () => { C.rows.push(2); cGridRender(); cCompute(); };
+$('#cadd').onclick = () => { C.rows.push(0); cGridRender(); cCompute(); };
 $('#cdel').onclick = () => { if (C.rows.length > 1) { C.rows.pop(); cGridRender(); cCompute(); } };
 ['#clab'].forEach(id => $(id).addEventListener('input', () => cCompute()));
 $('#cfirst').addEventListener('change', () => { try { localStorage.setItem('sv-t1c', $('#cfirst').value); } catch (e) {} cCompute(); });
@@ -4019,6 +4020,7 @@ function cSeq(counts, t0, gh, g1, used = new Set(), slack = 0) {
 const cMS = rows => new Set(rows.flat().filter(d => d.tipo === 'PC').map(d => d.serie));
 const cEnd = rows => Math.max(...rows.flat().map(d => d.ms));
 function cCompute() {
+  const cm = $('#cmsg'); if (C.rows.some(n => !n)) { $('#cres').hidden = true; C.opts = []; if (cm) cm.textContent = C.rows.every(n => !n) ? 'Elige cuántos taladros tiene cada fila.' : `Falta elegir los taladros de ${C.rows.map((n, i) => n ? '' : 'F' + (i + 1)).filter(Boolean).join(', ')} (o quita esa fila).`; cRenderDel(); return; } if (cm) cm.textContent = '';
   const counts = C.rows, n = counts.reduce((a, b) => a + b, 0), key = d => d.tipo + d.serie;
   const opts = [], sig = r => r.flat().map(key).join(',');
   // 3 distribuciones: cada una con sus tiempos base y luego opciones con los números que esas dejan sin usar
