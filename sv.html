@@ -235,7 +235,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     </details>
     <p class="note" id="ftnote" style="margin-top:-4px"></p>
     <details id="ddelbox" style="margin:2px 0 12px;border:1px solid var(--line);border-radius:6px;padding:0 12px">
-      <summary><span>Números de fanel disponibles</span><span class="note" id="ddsum" style="font-weight:400;margin-left:10px"></span></summary>
+      <summary><span>Números de fanel disponibles</span><span class="note" id="ddsum" data-sum="ddel" style="font-weight:400;margin-left:10px"></span></summary>
       <div class="row" style="gap:8px;align-items:baseline;margin-top:4px"><span class="note">toca un número para quitarlo si no hay en polvorín (o para volver a ponerlo)</span>
         <span style="flex:1"></span><button type="button" class="ghost mini" data-dd="all">Todos</button><button type="button" class="ghost mini" data-dd="PC">Solo MS</button><button type="button" class="ghost mini" data-dd="PL">Solo LP</button></div>
       <div class="chips vdel" id="ddel" style="margin-bottom:12px"></div>
@@ -387,11 +387,12 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f">Secciones por disparo<select id="vmax"><option value="0">Las máximas que entren</option></select></label>
     </div>
     </details>
-    <div style="margin-top:12px">
-      <div class="row" style="gap:8px;align-items:baseline"><b style="font-size:15px">Retardos que se usan</b><span class="note">clic para quitar o volver a poner un retardo · borde negro: los que usa el disparo elegido</span>
+    <details class="ddbox" style="margin:12px 0 0;border:1px solid var(--line);border-radius:6px;padding:0 12px">
+      <summary><span>Retardos que se usan</span><span class="note" data-sum="vdel" style="font-weight:400;margin-left:10px"></span></summary>
+      <div class="row" style="gap:8px;align-items:baseline;margin-top:4px"><span class="note">clic para quitar o volver a poner un retardo · borde negro: los que usa el disparo elegido</span>
         <span style="flex:1"></span><button type="button" class="ghost mini" data-vd="all">Todos</button><button type="button" class="ghost mini" data-vd="PC">Solo MS</button><button type="button" class="ghost mini" data-vd="PL">Solo LP</button><button type="button" class="ghost mini" data-vd="none">Ninguno</button></div>
-      <div class="chips vdel" id="vdel"></div>
-    </div>
+      <div class="chips vdel" id="vdel" style="margin-bottom:12px"></div>
+    </details>
     <p class="note" id="vrule">Cada taladro lleva su propio número de fanel (no se repite en el disparo). Los tiempos son mínimos: si la serie no tiene ese tiempo exacto se usa el siguiente.</p>
     <div id="vsecs"></div>
   </section>
@@ -521,11 +522,12 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
         <span class="note" style="max-width:320px">Lo normal es empezar por la caja piso, para cuidar la caja techo. El plano pone cada taladro arriba o abajo según dónde va la caja techo.</span>
       </div>
     </div>
-    <div style="margin-top:14px">
-      <div class="row" style="gap:8px;align-items:baseline"><b style="font-size:15px">Faneles que hay en el polvorín</b><span class="note">clic para quitar un número que no hay (queda tachado) o volver a ponerlo</span>
+    <details class="ddbox" style="margin:14px 0 0;border:1px solid var(--line);border-radius:6px;padding:0 12px">
+      <summary><span>Faneles que hay en el polvorín</span><span class="note" data-sum="cdelc" style="font-weight:400;margin-left:10px"></span></summary>
+      <div class="row" style="gap:8px;align-items:baseline;margin-top:4px"><span class="note">clic para quitar un número que no hay (queda tachado) o volver a ponerlo</span>
         <span style="flex:1"></span><button type="button" class="ghost mini" data-cd="all">Todos</button><button type="button" class="ghost mini" data-cd="PC">Solo MS</button><button type="button" class="ghost mini" data-cd="PL">Solo LP</button></div>
-      <div class="chips vdel" id="cdelc"></div>
-    </div>
+      <div class="chips vdel" id="cdelc" style="margin-bottom:12px"></div>
+    </details>
   </section>
   <section class="panel" id="cres" hidden>
     <h2><b>2</b> Opciones de tiempos</h2>
@@ -1979,7 +1981,11 @@ function dRenderDel() {
   el.querySelectorAll('.chip').forEach(c => c.onclick = () => { const d = S.delays[+c.dataset.i]; d.use = !d.use; dSaveDel(); renderDelays(); recompute(); });
   $('#ddelbox').style.display = isEL() ? 'none' : '';
 }
-{ const _rD = renderDelays; renderDelays = function () { const r = _rD.apply(this, arguments); try { const D = S.delays.filter(d => d.ms > 0), U = D.filter(d => d.use), off = D.filter(d => !d.use), nm = d => (d.tipo === 'PC' ? 'MS ' : 'LP ') + d.serie; $('#ddsum').textContent = `${U.length} de ${D.length} disponibles` + (off.length ? ` · sin stock: ${off.length > 6 ? off.slice(0, 6).map(nm).join(', ') + '…' : off.map(nm).join(', ')}` : ' · todos') + ' · toca para ver o cambiar'; } catch (e) {} return r; }; }
+document.querySelectorAll('[data-sum]').forEach(sm => { const box = document.getElementById(sm.dataset.sum); if (!box) return; const up = () => {
+  const ch = [...box.querySelectorAll('.chip')], off = ch.filter(c => c.classList.contains('off')), used = ch.filter(c => c.classList.contains('used')), nm = c => (c.firstChild && c.firstChild.textContent || '').trim();
+  if (!ch.length) { sm.textContent = 'toca para ver'; return; }
+  sm.textContent = `${ch.length - off.length} de ${ch.length} disponibles` + (used.length ? ` · usa ${used.length} en el disparo` : '') + (off.length ? ` · sin stock: ${off.length > 6 ? off.slice(0, 6).map(nm).join(', ') + '…' : off.map(nm).join(', ')}` : ' · todos') + ' · toca para ver o cambiar'; };
+  new MutationObserver(up).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); up(); });
 document.querySelectorAll('[data-dd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.dd; S.delays.forEach(d => { if (d.ms > 0) d.use = k === 'all' || d.tipo === k; }); dSaveDel(); renderDelays(); recompute(); });
 $('#dtab').addEventListener('change', e => { if (e.target.dataset.du) { dSaveDel(); dRenderDel(); } });
 try { $('#pisofull').checked = localStorage.getItem('sv-pisofull') === '1'; } catch (e) {}
