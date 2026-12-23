@@ -5091,7 +5091,7 @@ hook();
   const kgm = () => { try { return cfg().factor; } catch (e) { return 2.83; } };
   // geometría de una sección (fila) de Cuerpos en su plano
   function ringGeom(r, G) {
-    const hs0 = r.holes, sw = Core.sweep(hs0), s = sw.leftStart ? -1 : 1, q = kgm(), pv = { x: 0, y: G.p };
+    const hs0 = r.holes, sw = Core.sweep(hs0), s = sw.leftStart ? -1 : 1, q = kgm(), pv = { x: 0, y: G.p }; let RR = null; try { RR = window.SV && SV.getR ? SV.getR() : null; } catch (e) {} const rowOf = h => RR && RR.rows ? RR.rows.find(z => z.ring === r.name && z.h === h) : null;
     const vert = (r.dir === 'asc' || r.dir === 'desc') && hs0.every(x => Math.abs(x.inc) >= 75);
     const holes = hs0.map((x, i) => {
       const L = +x.L || 0, Lc = Math.min(L, Math.max(0, +(x.LcR ?? x.Lc) || 0)), on = x.on !== false;
@@ -5099,7 +5099,7 @@ hook();
       if (vert) { u = { x: 0, y: Math.sign(x.inc || 1) }; c = { x: (i - (hs0.length - 1) / 2) * 1.0, y: u.y > 0 ? G.h : 0 }; }
       else { const a = sw.phi[i] * Math.PI / 180; u = { x: s * Math.cos(a), y: Math.sin(a) }; const e = galExit(u.x, u.y, pv.y, G); c = { x: pv.x + u.x * e, y: pv.y + u.y * e }; }
       const t = { x: c.x + u.x * L, y: c.y + u.y * L }, c0 = { x: c.x + u.x * (L - Lc), y: c.y + u.y * (L - Lc) };
-      return { x, h: x.h, L, Lc, on, kg: on ? Lc * q : 0, q, u, c, t, c0, ang: Math.atan2(u.y, u.x), inc: x.inc, ceb: x.ceb };
+      const rw = rowOf(x.h); return { x, h: x.h, L, Lc, on, kg: on ? Lc * q : 0, q, u, c, t, c0, ang: Math.atan2(u.y, u.x), inc: x.inc, ceb: rw ? rw.ceb : x.ceb, ret: rw && rw.d ? nameD(rw.d) : '' };
     });
     const ord = holes.slice().sort((a, b) => a.ang - b.ang);
     let poly;
@@ -5222,25 +5222,26 @@ hook();
     const x = (PT.R || [])[+$('#ptSel').value || 0]; if (!x) { $('#ptHoles').innerHTML = ''; $('#ptC').width = 0; return; }
     const b = num($('#ptBar').value) || 1.52;
     drawSec($('#ptC'), x.g, { title: `Sección ${x.r.name} · ${x.n} taladros · ${fx(x.mp, 1)} m perforados`, poly: true });
-    $('#ptHoles').innerHTML = `<thead><tr><th class="n">Taladro</th><th class="n">Ángulo (°)</th><th class="n">Longitud (m)</th><th class="n">Barras de ${fx(b, 2)} m</th><th class="n">Cargado (m)</th><th class="n">Taco (m)</th><th class="n">kg</th><th class="n">Cebos</th><th>Disparar</th></tr></thead><tbody>` +
-      ptHolesRows(x).map(({ h, br }) => `<tr><td class="n"><b>${h.h}</b></td><td class="n">${fx(h.inc, 1)}</td><td class="n">${fx(h.L, 2)}</td><td class="n">${br.n}${br.rem > 0.05 ? ` + ${fx(br.rem, 2)} m` : ''} <span class="note">(${br.tot})</span></td><td class="n">${fx(h.Lc, 2)}</td><td class="n">${fx(h.L - h.Lc, 2)}</td><td class="n">${fx(h.kg, 1)}</td><td class="n">${h.ceb ?? '—'}</td><td>${h.on ? 'Sí' : '<span class="warn">No</span>'}</td></tr>`).join('') + '</tbody>';
+    $('#ptHoles').innerHTML = `<thead><tr><th class="n">Taladro</th><th class="n">Ángulo (°)</th><th class="n">Longitud (m)</th><th class="n">Barras de ${fx(b, 2)} m</th><th class="n">Cargado (m)</th><th class="n">Taco (m)</th><th class="n">kg</th><th class="n">Cebos</th><th>Retardo</th><th>Disparar</th></tr></thead><tbody>` +
+      ptHolesRows(x).map(({ h, br }) => `<tr><td class="n"><b>${h.h}</b></td><td class="n">${fx(h.inc, 1)}</td><td class="n">${fx(h.L, 2)}</td><td class="n">${br.n}${br.rem > 0.05 ? ` + ${fx(br.rem, 2)} m` : ''} <span class="note">(${br.tot})</span></td><td class="n">${fx(h.Lc, 2)}</td><td class="n">${fx(h.L - h.Lc, 2)}</td><td class="n">${fx(h.kg, 1)}</td><td class="n">${h.ceb ?? '—'}</td><td>${h.ret ? esc(h.ret) : '—'}</td><td>${h.on ? 'Sí' : '<span class="warn">No</span>'}</td></tr>`).join('') + '</tbody>';
   }
   ['ptSrc', 'ptRho', 'ptB', 'ptBar', 'ptGW', 'ptGH', 'ptGP'].forEach(k => $('#' + k).addEventListener('input', ptRender));
   $('#ptSel').addEventListener('change', ptHoles);
   $('#ptXlsx').onclick = () => { const R = (PT.R || []).filter(x => x.use); if (!R.length) return; const b = num($('#ptBar').value) || 1.52;
     xlsxOf('Perforacion_y_tonelaje.xlsx', [['Tonelaje', [['Sección', 'Taladros', 'Disparan', 'm perforados', 'm cargados', 'kg', 'Área (m²)', 'Burden (m)', 'Volumen (m³)', 'Toneladas', 'kg/m³', 'kg/t', 't/m']].concat(R.map(x => [x.r.name, x.n, x.non, +x.mp.toFixed(2), +x.mc.toFixed(2), +x.kg.toFixed(1), +x.area.toFixed(2), x.B, +x.vol.toFixed(1), +x.t.toFixed(1), +x.fc.toFixed(3), +x.fp.toFixed(4), +x.tm.toFixed(2)]))],
-      ['Perforación', [['Sección', 'Taladro', 'Ángulo (°)', 'Longitud (m)', `Barras completas (${b} m)`, 'Resto (m)', 'Barras total', 'Cargado (m)', 'Taco (m)', 'kg', 'Cebos', 'Disparar']].concat(R.flatMap(x => ptHolesRows(x).map(({ h, br }) => [x.r.name, h.h, h.inc, h.L, br.n, +br.rem.toFixed(2), br.tot, h.Lc, +(h.L - h.Lc).toFixed(2), +h.kg.toFixed(2), h.ceb ?? '', h.on ? 'SI' : 'NO'])))]]); };
+      ['Perforación', [['Sección', 'Taladro', 'Ángulo (°)', 'Longitud (m)', `Barras completas (${b} m)`, 'Resto (m)', 'Barras total', 'Cargado (m)', 'Taco (m)', 'kg', 'Cebos', 'Retardo', 'Disparar']].concat(R.flatMap(x => ptHolesRows(x).map(({ h, br }) => [x.r.name, h.h, h.inc, h.L, br.n, +br.rem.toFixed(2), br.tot, h.Lc, +(h.L - h.Lc).toFixed(2), +h.kg.toFixed(2), h.ceb ?? '', h.ret || '', h.on ? 'SI' : 'NO'])))]]); };
   $('#ptPdf').onclick = async () => { const R = (PT.R || []).filter(x => x.use); if (!R.length || !window.jspdf) return; busy(true);
     try { const b = num($('#ptBar').value) || 1.52, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, 595] }), cv = document.createElement('canvas');
-      const tbl = (head, rows, y, cw) => { doc.setFillColor(31, 78, 120); doc.rect(30, y - 10, cw.reduce((a, c) => a + c, 0), 15, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); let x = 30; head.forEach((h, i) => { doc.text(String(h), x + 3, y); x += cw[i]; }); y += 14; doc.setFont('helvetica', 'normal'); doc.setTextColor(20); rows.forEach(r => { let x = 30; r.forEach((c, i) => { doc.text(String(c), x + 3, y); x += cw[i]; }); doc.setDrawColor(225); doc.line(30, y + 4, 30 + cw.reduce((a, c) => a + c, 0), y + 4); y += 12.5; }); return y; };
+      const tbl = (head, rows, y, cw, x0 = 30, rh = 12.5) => { const tw = cw.reduce((a, c) => a + c, 0); doc.setFillColor(31, 78, 120); doc.rect(x0, y - 10, tw, 15, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); let x = x0; head.forEach((h, i) => { doc.text(String(h), x + 3, y); x += cw[i]; }); y += 14; doc.setFont('helvetica', 'normal'); doc.setTextColor(20); doc.setFontSize(rh < 12 ? 7 : 7.5); rows.forEach(r => { let x = x0; r.forEach((c, i) => { doc.text(String(c), x + 3, y); x += cw[i]; }); doc.setDrawColor(225); doc.line(x0, y + 3.5, x0 + tw, y + 3.5); y += rh; }); return y; };
       doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(17); doc.text('REPORTE DE PERFORACIÓN Y TONELAJE', 30, 36); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(70);
       doc.text(`Densidad de roca ${$('#ptRho').value} t/m³ · ${fx(kgm(), 2)} kg/m de explosivo · barras de ${fx(b, 2)} m`, 30, 52);
       const T = k => R.reduce((a, x) => a + x[k], 0);
       tbl(['Sección', 'Taladros', 'm perf.', 'm carg.', 'kg', 'Área m²', 'Burden', 'Vol. m³', 'Toneladas', 'kg/m³', 'kg/t', 't/m'], R.map(x => [x.r.name, `${x.n} (${x.non})`, fx(x.mp, 1), fx(x.mc, 1), fx(x.kg, 1), fx(x.area, 1), fx(x.B, 2), fx(x.vol, 1), fx(x.t, 1), fx(x.fc, 2), fx(x.fp, 3), fx(x.tm, 2)]).concat([['TOTAL', String(T('n')), fx(T('mp'), 1), fx(T('mc'), 1), fx(T('kg'), 1), '', '', fx(T('vol'), 1), fx(T('t'), 1), fx(T('kg') / T('vol'), 2), fx(T('kg') / T('t'), 3), fx(T('t') / T('mp'), 2)]]), 76, [90, 60, 60, 60, 60, 60, 55, 65, 70, 55, 55, 50]);
       for (const x of R) { doc.addPage([842, 595], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(17); doc.text(`SECCIÓN ${x.r.name} · PERFORACIÓN`, 30, 34);
-        drawSec(cv, x.g, { title: `Sección ${x.r.name}`, poly: true }); const r = cv.height / cv.width, w = Math.min(470, 520 / r); doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 30, 48, w, w * r);
-        let y = tbl(['Tal.', 'Ángulo', 'Long.', `Barras ${b}`, 'Carg.', 'Taco', 'kg', 'Cebos'], ptHolesRows(x).map(({ h, br }) => [h.h, fx(h.inc, 1), fx(h.L, 2), `${br.n}${br.rem > 0.05 ? '+' + fx(br.rem, 2) : ''}`, fx(h.Lc, 2), fx(h.L - h.Lc, 2), fx(h.kg, 1), h.on ? (h.ceb ?? '') : 'no disp.']), 60, [26, 38, 36, 50, 34, 32, 34, 40]);
-        doc.setFontSize(8.5); doc.setTextColor(60); doc.text([`m perforados ${fx(x.mp, 1)} · m cargados ${fx(x.mc, 1)} · ${fx(x.kg, 1)} kg`, `Área ${fx(x.area, 1)} m² · burden ${fx(x.B, 2)} m · ${fx(x.vol, 1)} m³ · ${fx(x.t, 1)} t`, `${fx(x.fc, 2)} kg/m³ · ${fx(x.fp, 3)} kg/t · ${fx(x.tm, 2)} t/m`], 30 + w + 12, Math.min(560, y + 14)); }
+        drawSec(cv, x.g, { title: `Sección ${x.r.name}`, poly: true }); const r = cv.height / cv.width, w = 440; doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 24, 46, w, w * r);
+        const rows = ptHolesRows(x).map(({ h, br }) => [h.h, fx(h.inc, 1), fx(h.L, 2), `${br.n}${br.rem > 0.05 ? '+' + fx(br.rem, 2) : ''}`, fx(h.Lc, 2), fx(h.L - h.Lc, 2), fx(h.kg, 1), h.on ? (h.ceb ?? '') : 'no', h.on ? h.ret : '']), rh = Math.min(12.5, 440 / Math.max(1, rows.length));
+        tbl(['Tal.', 'Ángulo', 'Long.', `Barras ${b}`, 'Carg.', 'Taco', 'kg', 'Cebos', 'Retardo'], rows, 60, [24, 36, 34, 52, 32, 30, 32, 30, 42], 470, rh);
+        doc.setFontSize(8.5); doc.setTextColor(60); doc.text([`m perforados ${fx(x.mp, 1)} · m cargados ${fx(x.mc, 1)} · ${fx(x.kg, 1)} kg · área ${fx(x.area, 1)} m² · burden ${fx(x.B, 2)} m`, `${fx(x.vol, 1)} m³ · ${fx(x.t, 1)} t · ${fx(x.fc, 2)} kg/m³ · ${fx(x.fp, 3)} kg/t · ${fx(x.tm, 2)} t/m`], 30, 46 + w * r + 16); }
       await saveFile('Perforacion_y_tonelaje.pdf', doc.output('arraybuffer'));
     } finally { busy(false); } };
 
