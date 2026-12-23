@@ -97,6 +97,20 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .mcov td,.mcov th{padding:3px 6px;min-width:22px}.mcov td.n{text-align:center}
 .vsub{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .vsub[hidden]{display:none}
+#side{position:fixed;left:0;top:0;bottom:0;width:252px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;z-index:80;padding:14px 10px 24px;box-sizing:border-box;scrollbar-width:thin}
+#side .sbrand{display:flex;align-items:center;gap:8px;padding:4px 10px 12px;font-size:18px}#side .sbrand b{background:var(--ink);color:var(--bg);border-radius:5px;padding:1px 7px;font-weight:800}#side .sbrand span{font-weight:700;letter-spacing:.02em}
+#side .sg{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:16px 10px 4px}
+#side button{display:flex;gap:11px;align-items:center;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:7px 10px;border-radius:8px;font-size:14.5px;font-weight:400;min-height:38px;box-shadow:none;line-height:1.25}
+#side button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}#side button.on{background:color-mix(in srgb,#1f77b4 16%,transparent);color:var(--ink);font-weight:700}
+#side svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+#modTitle{font-size:clamp(20px,2.4vw,26px);margin:14px 0 0;line-height:1.2}
+#sideBtn,#sideBack{display:none}
+body.hasside .modes,body.hasside .vsub{display:none!important}
+@media(min-width:1000px){body.hasside{padding-left:252px}}
+@media(max-width:999px){#side{transform:translateX(-102%);transition:transform .2s ease;box-shadow:0 0 30px #0004}#side.open{transform:none}
+#sideBack.open{display:block;position:fixed;inset:0;background:#0006;z-index:79}
+#sideBtn{display:block;position:fixed;left:12px;bottom:14px;z-index:78;border-radius:22px;padding:9px 16px;font-weight:700;box-shadow:0 4px 14px #0004}}
+@media print{#side,#sideBtn,#sideBack{display:none!important}body.hasside{padding-left:0}}
 .wz{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}.wz[hidden]{display:none}
 .wznav{position:sticky;top:10px;margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 10px}
 .wznav h3{font-size:15px;margin:0 4px 6px}.wznav .g{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);margin:12px 6px 4px}
@@ -115,7 +129,8 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .stab.on{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
 </style>
 </head>
-<body>
+<body class="hasside">
+<nav id="side" aria-label="Módulos"><div class="sbrand"><b>SV</b><span>Voladura</span></div><button type="button" data-go="proj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span>Inicio · proyectos guardados</span></button><div class="sg">Diseño y secuencia</div><button type="button" data-go="cuerpo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V8M12 20L5 9M12 20l7-11M12 20L2 15M12 20l10-5"/><circle cx="12" cy="20" r="1.5"/></svg><span>Cuerpos · secuenciamiento</span></button><button type="button" data-go="c-dis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><span>Diseño de abanico</span></button><button type="button" data-go="veta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l6 16M9 4l6 16M14 4l6 16"/></svg><span>Vetas · secuenciamiento</span></button><button type="button" data-go="campo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3-6 5-6 8 0s5 6 8 0M4 10c3-6 5-6 8 0s5 6 8 0"/></svg><span>Campo (sin diseño)</span></button><button type="button" data-go="@mf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="12" cy="15" r="1"/></svg><span>Malla de frentes</span></button><div class="sg">Perforación</div><button type="button" data-go="c-per"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7h8M10 15h4l-2 6z"/></svg><span>Perforación y tonelaje</span></button><button type="button" data-go="a-desv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6c0 5 6 6 6 12M6 3c0 6 0 11 0 18" stroke-dasharray="0"/></svg><span>Longitud real y desviación</span></button><div class="sg">Vibraciones</div><button type="button" data-go="mon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 2-6h7"/></svg><span>Monitoreo de una voladura</span></button><button type="button" data-go="a-vib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-5 4 3 4-7 6 9"/><path d="M3 21h18"/></svg><span>Análisis de vibraciones</span></button><button type="button" data-go="a-onda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2 0 2-6 4-6s2 12 4 12 2-8 4-8 2 4 4 4h2"/></svg><span>Onda elemental</span></button><button type="button" data-go="a-lej"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c0 8 6 13 16 14M4 19h16M4 5v14"/></svg><span>Modelo de campo lejano</span></button><div class="sg">Daño y energía</div><button type="button" data-go="c-cob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg><span>Cobertura de la sección</span></button><button type="button" data-go="a-cer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg><span>Campo cercano y daño</span></button><div class="sg">Resultados</div><button type="button" data-go="a-frag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l5-9 4 5 3-4 6 8z"/><circle cx="17" cy="6" r="2"/></svg><span>Fragmentación</span></button></nav><div id="sideBack"></div><button type="button" id="sideBtn" aria-label="Módulos">☰ Módulos</button>
 <div class="band">
   <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjUyIiBmaWxsPSIjYzgzNzFlIi8+CiAgPHJlY3QgeD0iOCIgeT0iMTk2IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjUyIiByeD0iMCIgZmlsbD0iI2EzMmExNCIgY2xpcC1wYXRoPSJ1cmwoI2MpIi8+CiAgPGNsaXBQYXRoIGlkPSJjIj48cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjUyIi8+PC9jbGlwUGF0aD4KICA8ZyBzdHJva2U9IiNmZmQ0MDAiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxsaW5lIHgxPSIxMjgiIHkxPSI4NiIgeDI9Ijc4IiB5Mj0iNDQiLz48bGluZSB4MT0iMTI4IiB5MT0iODYiIHgyPSIxMDMiIHkyPSIzMCIvPgogICAgPGxpbmUgeDE9IjEyOCIgeTE9Ijg2IiB4Mj0iMTI4IiB5Mj0iMjQiLz48bGluZSB4MT0iMTI4IiB5MT0iODYiIHgyPSIxNTMiIHkyPSIzMCIvPgogICAgPGxpbmUgeDE9IjEyOCIgeTE9Ijg2IiB4Mj0iMTc4IiB5Mj0iNDQiLz4KICA8L2c+CiAgPGNpcmNsZSBjeD0iMTI4IiBjeT0iODYiIHI9IjciIGZpbGw9IiNmZmQ0MDAiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNiwxMikiPgogICAgPHBhdGggZD0iTTExMiAxMTAgQzEwNCA5OSA5MyA5NSA4MSA5NSBDNjMgOTUgNTIgMTA1IDUyIDExOSBDNTIgMTUwIDExNCAxMzkgMTE0IDE2OCBDMTE0IDE4NCAxMDAgMTkzIDgyIDE5MyBDNjYgMTkzIDU0IDE4NiA0NyAxNzUiLz4KICAgIDxwb2x5bGluZSBwb2ludHM9IjE0MSw5OCAxNjgsMTkwIDE5NSw5OCIvPgogIDwvZz4KPC9zdmc+" alt="SV" width="64" height="64"><h1>Secuenciador de voladura</h1></div>
   <p class="lead">Carga los diseños de AEGIS en PDF o una tabla de Excel, ordena las filas desde la cara libre y la página reparte los faneles PC/PL para que la carga por retardo sea la mínima posible. Compara hasta qué fila conviene disparar y descarga la secuencia en Excel y las secciones en PDF.</p>
@@ -125,6 +140,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
     <button type="button" class="mtab" data-m="veta" aria-selected="false">Vetas <span>diseño, monitoreo y campo</span></button>
     <button type="button" class="mtab" data-m="ana" aria-selected="false">Análisis <span>vibración, daño, fragmentación, perforación</span></button>
   </div>
+  <h1 id="modTitle"></h1>
   <div class="vsub" id="asub" role="tablist" aria-label="Análisis" hidden>
     <button type="button" class="stab" data-s="a-vib">Análisis de vibraciones <span>registros, historial, norma</span></button>
     <button type="button" class="stab" data-s="a-lej">Campo lejano <span>ley de atenuación, carga por retardo</span></button>
@@ -2645,6 +2661,7 @@ function setMode(m) {
   if (main === 'veta') setMode.sub = m;
   if (main === 'cuerpo') { setMode.csub = m; if (/^c-/.test(m) && window.SVA && SVA.showC) SVA.showC(m); }
   if (main === 'ana') { setMode.asub = m; if (window.SVA && SVA.show) SVA.show(m); }
+  setMode.cur = m;
   try { localStorage.setItem('sv-mode', m); } catch (e) {}
   window.dispatchEvent(new Event('sv-mode'));
 }
@@ -5335,6 +5352,19 @@ hook();
   regRender();
 })();
 
+{ // panel lateral de módulos
+  const side = $('#side'), back = $('#sideBack'), T = {};
+  side.querySelectorAll('button[data-go]').forEach(b => T[b.dataset.go] = b.querySelector('span').textContent);
+  const close = () => { side.classList.remove('open'); back.classList.remove('open'); };
+  $('#sideBtn').onclick = () => { side.classList.add('open'); back.classList.add('open'); };
+  back.onclick = close;
+  side.onclick = e => { const b = e.target.closest('button[data-go]'); if (!b) return; const g = b.dataset.go; close();
+    if (g === '@mf') { try { if (parent !== window && parent.SVHUB) { parent.SVHUB.open('mf'); return; } } catch (er) {} location.href = 'frentes.html'; return; }
+    if (g === 'proj') { setMode('cuerpo'); setTimeout(() => { const p = $('#projbar'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); return; }
+    setMode(g); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const mark = () => { const m = setMode.cur || 'cuerpo'; side.querySelectorAll('button[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === m)); const t = $('#modTitle'); if (t) t.textContent = T[m] || ''; const ld = document.querySelector('.band > .lead'); if (ld) ld.hidden = m !== 'cuerpo'; };
+  window.addEventListener('sv-mode', mark); mark();
+}
 $('#goCob').onclick = () => { setMode('c-cob'); window.scrollTo({ top: 0, behavior: 'smooth' }); }; $('#goPer').onclick = () => { setMode('c-per'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 if (setMode.pending) setMode(setMode.pending);
 }
