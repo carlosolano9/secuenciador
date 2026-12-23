@@ -234,11 +234,12 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       </div>
     </details>
     <p class="note" id="ftnote" style="margin-top:-4px"></p>
-    <div id="ddelbox" style="margin:2px 0 12px">
-      <div class="row" style="gap:8px;align-items:baseline"><b style="font-size:14px">Números de fanel disponibles</b><span class="note">toca un número para quitarlo si no hay en polvorín (o para volver a ponerlo)</span>
+    <details id="ddelbox" style="margin:2px 0 12px;border:1px solid var(--line);border-radius:6px;padding:0 12px">
+      <summary><span>Números de fanel disponibles</span><span class="note" id="ddsum" style="font-weight:400;margin-left:10px"></span></summary>
+      <div class="row" style="gap:8px;align-items:baseline;margin-top:4px"><span class="note">toca un número para quitarlo si no hay en polvorín (o para volver a ponerlo)</span>
         <span style="flex:1"></span><button type="button" class="ghost mini" data-dd="all">Todos</button><button type="button" class="ghost mini" data-dd="PC">Solo MS</button><button type="button" class="ghost mini" data-dd="PL">Solo LP</button></div>
-      <div class="chips vdel" id="ddel"></div>
-    </div>
+      <div class="chips vdel" id="ddel" style="margin-bottom:12px"></div>
+    </details>
     <div class="row">
       <select id="pick" aria-label="Fila del diseño" style="flex:1;min-width:220px"></select>
       <button id="add">Agregar fila</button>
@@ -1978,6 +1979,7 @@ function dRenderDel() {
   el.querySelectorAll('.chip').forEach(c => c.onclick = () => { const d = S.delays[+c.dataset.i]; d.use = !d.use; dSaveDel(); renderDelays(); recompute(); });
   $('#ddelbox').style.display = isEL() ? 'none' : '';
 }
+{ const _rD = renderDelays; renderDelays = function () { const r = _rD.apply(this, arguments); try { const D = S.delays.filter(d => d.ms > 0), U = D.filter(d => d.use), off = D.filter(d => !d.use), nm = d => (d.tipo === 'PC' ? 'MS ' : 'LP ') + d.serie; $('#ddsum').textContent = `${U.length} de ${D.length} disponibles` + (off.length ? ` · sin stock: ${off.length > 6 ? off.slice(0, 6).map(nm).join(', ') + '…' : off.map(nm).join(', ')}` : ' · todos') + ' · toca para ver o cambiar'; } catch (e) {} return r; }; }
 document.querySelectorAll('[data-dd]').forEach(bt => bt.onclick = () => { const k = bt.dataset.dd; S.delays.forEach(d => { if (d.ms > 0) d.use = k === 'all' || d.tipo === k; }); dSaveDel(); renderDelays(); recompute(); });
 $('#dtab').addEventListener('change', e => { if (e.target.dataset.du) { dSaveDel(); dRenderDel(); } });
 try { $('#pisofull').checked = localStorage.getItem('sv-pisofull') === '1'; } catch (e) {}
