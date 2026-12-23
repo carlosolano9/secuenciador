@@ -97,6 +97,12 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .mcov td,.mcov th{padding:3px 6px;min-width:22px}.mcov td.n{text-align:center}
 .vsub{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .vsub[hidden]{display:none}
+.pbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.pbar [data-pn]{flex-basis:100%}
+.hcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}.hcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}.hcard b{font-size:28px;line-height:1.2}.hopen{cursor:pointer;border-style:dashed}.hopen:hover{border-color:var(--ink)}
+.hh{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:22px 0 8px}
+.hlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.hitem{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.hitem .ht{display:flex;gap:8px;align-items:center}.hitem .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;color:#fff}.tag.cuerpos{background:#1f4e78}.tag.vetas{background:#8c564b}.tag.campo{background:#2e7d4f}
+.hitem b{font-size:16px}.hitem .row{gap:6px}.hitem button{min-height:34px;padding:4px 12px;font-size:13.5px}
 #side{position:fixed;left:0;top:0;bottom:0;width:252px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;z-index:80;padding:14px 10px 24px;box-sizing:border-box;scrollbar-width:thin}
 #side .sbrand{display:flex;align-items:center;gap:8px;padding:4px 10px 12px;font-size:18px}#side .sbrand b{background:var(--ink);color:var(--bg);border-radius:5px;padding:1px 7px;font-weight:800}#side .sbrand span{font-weight:700;letter-spacing:.02em}
 #side .sg{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);margin:16px 10px 4px}
@@ -131,7 +137,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
 </head>
 <body class="hasside">
 <script>try { if (window.parent !== window) document.body.classList.add('inhub'); } catch (e) {}</script>
-<nav id="side" aria-label="Módulos"><div class="sbrand"><b>SV</b><span>Voladura</span></div><button type="button" data-go="proj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span>Inicio · proyectos guardados</span></button><div class="sg">Cuerpos · abanicos</div><button type="button" data-go="cuerpo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V8M12 20L5 9M12 20l7-11M12 20L2 15M12 20l10-5"/><circle cx="12" cy="20" r="1.5"/></svg><span>Secuenciamiento</span></button><button type="button" data-go="c-dis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><span>Diseño de abanico</span></button><button type="button" data-go="c-per"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7h8M10 15h4l-2 6z"/></svg><span>Perforación y tonelaje</span></button><button type="button" data-go="c-cob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg><span>Cobertura de la sección</span></button><div class="sg">Vetas</div><button type="button" data-go="veta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l6 16M9 4l6 16M14 4l6 16"/></svg><span>Diseño · secuencia desde AEGIS</span></button><button type="button" data-go="mon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 2-6h7"/></svg><span>Monitoreo y tiempos usados en campo</span></button><button type="button" data-go="campo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3-6 5-6 8 0s5 6 8 0M4 10c3-6 5-6 8 0s5 6 8 0"/></svg><span>Campo · secuencia sin diseño</span></button><div class="sg">Frentes</div><button type="button" data-go="@mf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="12" cy="15" r="1"/></svg><span>Malla de frentes</span></button><div class="sg">Vibraciones</div><button type="button" data-go="a-vib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-5 4 3 4-7 6 9"/><path d="M3 21h18"/></svg><span>Análisis de vibraciones</span></button><button type="button" data-go="a-onda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2 0 2-6 4-6s2 12 4 12 2-8 4-8 2 4 4 4h2"/></svg><span>Onda elemental</span></button><button type="button" data-go="a-lej"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c0 8 6 13 16 14M4 19h16M4 5v14"/></svg><span>Modelo de campo lejano</span></button><div class="sg">Daño</div><button type="button" data-go="a-cer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg><span>Campo cercano y daño</span></button><div class="sg">Perforación y fragmentación</div><button type="button" data-go="a-desv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6c0 5 6 6 6 12M6 3c0 6 0 11 0 18" stroke-dasharray="0"/></svg><span>Longitud real y desviación</span></button><button type="button" data-go="a-frag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l5-9 4 5 3-4 6 8z"/><circle cx="17" cy="6" r="2"/></svg><span>Fragmentación</span></button></nav><div id="sideBack"></div><button type="button" id="sideBtn" aria-label="Módulos">☰ Módulos</button>
+<nav id="side" aria-label="Módulos"><div class="sbrand"><b>SV</b><span>Voladura</span></div><button type="button" data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span>Inicio · proyectos guardados</span></button><div class="sg">Cuerpos · abanicos</div><button type="button" data-go="cuerpo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V8M12 20L5 9M12 20l7-11M12 20L2 15M12 20l10-5"/><circle cx="12" cy="20" r="1.5"/></svg><span>Secuenciamiento</span></button><button type="button" data-go="c-dis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><span>Diseño de abanico</span></button><button type="button" data-go="c-per"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7h8M10 15h4l-2 6z"/></svg><span>Perforación y tonelaje</span></button><button type="button" data-go="c-cob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg><span>Cobertura de la sección</span></button><div class="sg">Vetas</div><button type="button" data-go="veta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l6 16M9 4l6 16M14 4l6 16"/></svg><span>Diseño · secuencia desde AEGIS</span></button><button type="button" data-go="mon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 2-6h7"/></svg><span>Monitoreo y tiempos usados en campo</span></button><button type="button" data-go="campo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3-6 5-6 8 0s5 6 8 0M4 10c3-6 5-6 8 0s5 6 8 0"/></svg><span>Campo · secuencia sin diseño</span></button><div class="sg">Frentes</div><button type="button" data-go="@mf"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="12" cy="15" r="1"/></svg><span>Malla de frentes</span></button><div class="sg">Vibraciones</div><button type="button" data-go="a-vib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l4-5 4 3 4-7 6 9"/><path d="M3 21h18"/></svg><span>Análisis de vibraciones</span></button><button type="button" data-go="a-onda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2 0 2-6 4-6s2 12 4 12 2-8 4-8 2 4 4 4h2"/></svg><span>Onda elemental</span></button><button type="button" data-go="a-lej"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c0 8 6 13 16 14M4 19h16M4 5v14"/></svg><span>Modelo de campo lejano</span></button><div class="sg">Daño</div><button type="button" data-go="a-cer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg><span>Campo cercano y daño</span></button><div class="sg">Perforación y fragmentación</div><button type="button" data-go="a-desv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6c0 5 6 6 6 12M6 3c0 6 0 11 0 18" stroke-dasharray="0"/></svg><span>Longitud real y desviación</span></button><button type="button" data-go="a-frag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l5-9 4 5 3-4 6 8z"/><circle cx="17" cy="6" r="2"/></svg><span>Fragmentación</span></button></nav><div id="sideBack"></div><button type="button" id="sideBtn" aria-label="Módulos">☰ Módulos</button>
 <div class="band">
   <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjUyIiBmaWxsPSIjYzgzNzFlIi8+CiAgPHJlY3QgeD0iOCIgeT0iMTk2IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjUyIiByeD0iMCIgZmlsbD0iI2EzMmExNCIgY2xpcC1wYXRoPSJ1cmwoI2MpIi8+CiAgPGNsaXBQYXRoIGlkPSJjIj48cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgcng9IjUyIi8+PC9jbGlwUGF0aD4KICA8ZyBzdHJva2U9IiNmZmQ0MDAiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4KICAgIDxsaW5lIHgxPSIxMjgiIHkxPSI4NiIgeDI9Ijc4IiB5Mj0iNDQiLz48bGluZSB4MT0iMTI4IiB5MT0iODYiIHgyPSIxMDMiIHkyPSIzMCIvPgogICAgPGxpbmUgeDE9IjEyOCIgeTE9Ijg2IiB4Mj0iMTI4IiB5Mj0iMjQiLz48bGluZSB4MT0iMTI4IiB5MT0iODYiIHgyPSIxNTMiIHkyPSIzMCIvPgogICAgPGxpbmUgeDE9IjEyOCIgeTE9Ijg2IiB4Mj0iMTc4IiB5Mj0iNDQiLz4KICA8L2c+CiAgPGNpcmNsZSBjeD0iMTI4IiBjeT0iODYiIHI9IjciIGZpbGw9IiNmZmQ0MDAiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNiwxMikiPgogICAgPHBhdGggZD0iTTExMiAxMTAgQzEwNCA5OSA5MyA5NSA4MSA5NSBDNjMgOTUgNTIgMTA1IDUyIDExOSBDNTIgMTUwIDExNCAxMzkgMTE0IDE2OCBDMTE0IDE4NCAxMDAgMTkzIDgyIDE5MyBDNjYgMTkzIDU0IDE4NiA0NyAxNzUiLz4KICAgIDxwb2x5bGluZSBwb2ludHM9IjE0MSw5OCAxNjgsMTkwIDE5NSw5OCIvPgogIDwvZz4KPC9zdmc+" alt="SV" width="64" height="64"><h1>Secuenciador de voladura</h1></div>
   <p class="lead">Carga los diseños de AEGIS en PDF o una tabla de Excel, ordena las filas desde la cara libre y la página reparte los faneles PC/PL para que la carga por retardo sea la mínima posible. Compara hasta qué fila conviene disparar y descarga la secuencia en Excel y las secciones en PDF.</p>
@@ -161,6 +167,23 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <button type="button" class="stab" data-s="mon">Monitoreo de vibración y tiempos usados</button>
     <button type="button" class="stab" data-s="campo">Campo <span>hacer secuenciamiento sin diseño</span></button>
   </div>
+    <div id="mHome" hidden>
+    <div class="hcards">
+      <div class="hcard"><span class="note">Guardados en este equipo</span><b id="hN">0</b><span class="note" id="hNd"></span></div>
+      <div class="hcard"><span class="note">Espacio usado</span><b id="hMB">—</b><span class="note" id="hMBd"></span></div>
+      <div class="hcard hopen" id="hOpen" role="button" tabindex="0"><span class="note">Abrir un archivo</span><b>.svp</b><span class="note">el que descargaste o te enviaron por WhatsApp o correo</span><input type="file" id="pfile" hidden></div>
+    </div>
+    <h3 class="hh">Continuar</h3>
+    <div id="hCont" class="hlist"></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px;margin-top:22px">
+      <h3 class="hh" style="margin:0">Secuenciamientos guardados</h3>
+      <div class="row" style="gap:8px;align-items:center"><input type="search" id="hQ" placeholder="Buscar labor o nombre" style="min-width:220px"><select id="hT"><option value="">Todos</option><option value="cuerpos">Cuerpos</option><option value="vetas">Vetas</option><option value="campo">Campo</option></select></div>
+    </div>
+    <div id="hList" class="hlist" style="margin-top:10px"></div>
+    <h3 class="hh" style="margin-top:22px">Nuevo</h3>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-new="cuerpo">Secuenciamiento de cuerpos</button><button type="button" class="ghost" data-new="c-dis">Diseño de abanico</button><button type="button" class="ghost" data-new="veta">Secuenciamiento de veta</button><button type="button" class="ghost" data-new="campo">Campo sin diseño</button></div>
+    <p class="note" id="hNote"></p>
+  </div>
   <div id="mCuerpo">
   <section class="panel" id="p1">
     <h2><b>1</b> Diseños</h2>
@@ -171,20 +194,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     </div>
     <div class="chips" id="files"></div>
     <p class="note" id="libnote"></p>
-    <div id="projbar" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#3333)">
-      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
-        <b style="font-size:14px;align-self:center">Secuenciamientos guardados</b>
-        <button type="button" id="psave">Guardar este secuenciamiento</button>
-        <select id="plist" style="min-width:220px" aria-label="Secuenciamientos guardados"></select>
-        <button type="button" class="ghost" id="popen">Abrir</button>
-        <button type="button" class="ghost" id="pdel">Borrar</button>
-        <span style="flex:1"></span>
-        <button type="button" class="ghost" id="pdown" title="Archivo .svp con los diseños y todo lo editado, para abrirlo en otro equipo o enviarlo por WhatsApp/correo">Descargar archivo</button>
-        <button type="button" class="ghost" id="pup">Abrir archivo .svp</button>
-        <input type="file" id="pfile" hidden>
-      </div>
-      <p class="note" id="pnote" style="margin:6px 0 0"></p>
-    </div>
+    <div id="projbar"><div class="pbar" data-pk="cuerpos"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div></div>
   </section>
 
   <section class="panel" id="p2">
@@ -358,6 +368,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <input type="file" id="vfile" accept=".pdf,application/pdf" hidden>
     </div>
     <div class="chips" id="vfiles"></div>
+    <div class="pbar" data-pk="vetas"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div>
     <div id="vnames" class="row" style="margin-top:10px" hidden>
       <span class="note" style="flex-basis:100%">El plano no trae el nombre de cada sección como texto. Se tomó del nombre del archivo; revisa que la 1ª página sea la sección correcta.</span>
       <label class="f">Prefijo<input id="vpre" type="text" style="width:5em"></label>
@@ -510,6 +521,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   <section class="panel">
     <h2><b>1</b> Taladros que encontraste en campo</h2>
     <p class="note" style="margin-top:0">Sin diseño: pon cuántos taladros tiene cada fila, de la fila que está junto a la cara libre a la última.</p>
+    <div class="pbar" data-pk="campo"><button type="button" data-pa="save">Guardar</button><button type="button" class="ghost" data-pa="down">Descargar .svp</button><button type="button" class="ghost" data-pa="home">Proyectos guardados →</button><span class="note" data-pn></span></div>
     <div class="row" style="align-items:flex-start">
       <div>
         <div class="scroll"><table id="cgrid"></table></div>
@@ -2156,46 +2168,86 @@ async function projRestore(P) {
     if (f.bytes) { const u = f.bytes instanceof Uint8Array ? f.bytes : typeof f.bytes === 'string' ? b64d(f.bytes) : new Uint8Array(Object.values(f.bytes)); F.bytes = u; if (window.pdfjsLib) F.doc = await pdfjsLib.getDocument({ data: u.slice(), isEvalSupported: false }).promise; }
     files.push(F);
   }
-  $('#precover')?.remove();
-  S.files = files; S.rings = P.rings; S.seq = P.seq || []; S.delays = P.delays || S.delays; S.sel = P.sel ?? null; S.userSel = !!P.userSel; S.planKgm = P.planKgm || null;
+    S.files = files; S.rings = P.rings; S.seq = P.seq || []; S.delays = P.delays || S.delays; S.sel = P.sel ?? null; S.userSel = !!P.userSel; S.planKgm = P.planKgm || null;
   uid = Math.max(P.uid || 0, ...S.rings.map(r => r.id), ...S.files.map(f => f.id));
   const inp = P.inputs || {}; P_INPUTS().forEach(el => { if (el.id in inp) { if (el.type === 'checkbox') el.checked = !!inp[el.id]; else el.value = inp[el.id]; } });
   const pn = P.panels || {}; document.querySelectorAll('.vpanel[data-v] [data-b]').forEach(c => { const k = c.closest('.vpanel').dataset.v + ':' + c.dataset.b; if (k in pn) c.value = pn[k]; });
   try { $('#pisofull').dispatchEvent(new Event('change')); } catch (e) {}
   calcFactor(); showVer($('#ver').value); renderFiles(); renderPick2(); renderDelays(); recompute();
 }
-async function projList(sel) {
-  let ks = []; try { ks = (await PDB.keys()).filter(k => k !== '__auto').sort(); } catch (e) {}
-  $('#plist').innerHTML = ks.length ? ks.map(k => `<option${k === sel ? ' selected' : ''}>${esc(k)}</option>`).join('') : '<option value="">(ninguno guardado todavía)</option>';
-}
-const pnote = t => { $('#pnote').textContent = t; };
-$('#psave').onclick = async () => {
-  if (!S.seq.length) { pnote('Primero agrega filas a la secuencia.'); return; }
-  const def = (($('#labor').value || S.rings.find(r => r.id === S.seq[0])?.labor || 'Secuenciamiento') + ' ' + new Date().toLocaleDateString('es-PE')).trim();
-  const name = prompt('Nombre para guardar este secuenciamiento:', $('#plist').value || def); if (!name) return;
-  try { await PDB.put(name.trim(), projSnapshot(name.trim())); await projList(name.trim()); pnote('Guardado en este equipo: «' + name.trim() + '». Para abrirlo en otro equipo usa «Descargar archivo».'); }
-  catch (e) { pnote('No se pudo guardar: ' + e.message); }
-};
-$('#popen').onclick = async () => { const k = $('#plist').value; if (!k) return; try { await projRestore(await PDB.get(k)); pnote('Abierto: «' + k + '».'); } catch (e) { pnote('No se pudo abrir: ' + e.message); } };
-$('#pdel').onclick = async () => { const k = $('#plist').value; if (!k || !confirm('¿Borrar «' + k + '» de este equipo?')) return; await PDB.del(k); await projList(); pnote('Borrado.'); };
-$('#pdown').onclick = () => {
-  if (!S.files.length) { pnote('No hay diseños cargados.'); return; }
-  const name = $('#plist').value || ($('#labor').value || 'Secuenciamiento'), P = projSnapshot(name);
-  P.files.forEach(f => { if (f.bytes) f.bytes = b64e(f.bytes); });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(P)], { type: 'application/json' }));
-  a.download = (name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Secuenciamiento') + '.svp'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  pnote('Descargado «' + a.download + '». Ábrelo con «Abrir archivo .svp» en cualquier equipo.');
-};
-$('#pup').onclick = () => $('#pfile').click();
-$('#pfile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const P = JSON.parse(await f.text()); await projRestore(P); pnote('Abierto el archivo «' + f.name + '».'); } catch (er) { pnote('No se pudo abrir el archivo: ' + er.message); } };
 // guardado automático del último trabajo
 let autoT = 0;
-function autoSave() { clearTimeout(autoT); autoT = setTimeout(() => { if (S.files.length && S.seq.length) PDB.put('__auto', projSnapshot('Último trabajo')).catch(() => {}); }, 1500); }
-(async () => { await projList(); try { const A = await PDB.get('__auto'); if (A && A.rings && A.rings.length && !S.files.length) {
-  const d = new Date(A.date); const b = document.createElement('button'); b.id = 'precover'; b.type = 'button'; b.className = 'ghost'; b.textContent = 'Recuperar el último trabajo (' + d.toLocaleDateString('es-PE') + ' ' + d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) + ')';
-  b.onclick = async () => { await projRestore(A); b.remove(); pnote('Recuperado el último trabajo.'); }; $('#projbar .row').insertBefore(b, $('#psave'));
-} } catch (e) {} })();
+function autoSave() { clearTimeout(autoT); autoT = setTimeout(() => { if (S.files.length && S.seq.length) PDB.put('__auto', projSnapshot(window.SVP ? SVP.T.cuerpos.name() : 'Último trabajo')).catch(() => {}); }, 1500); }
 
+
+/* ---------- proyectos guardados: un solo lugar (Inicio) para Cuerpos, Vetas y Campo ---------- */
+const SVP = (() => {
+  const inputsOf = sel => [...document.querySelectorAll(sel + ' [id]')].filter(el => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== 'file' && el.type !== 'search');
+  const getIn = sel => { const o = {}; inputsOf(sel).forEach(el => o[el.id] = el.type === 'checkbox' ? el.checked : el.value); return o; };
+  const setIn = (sel, o) => { if (!o) return; inputsOf(sel).forEach(el => { if (el.id in o) { if (el.type === 'checkbox') el.checked = !!o[el.id]; else el.value = o[el.id]; } }); };
+  const delUse = arr => arr.filter(d => d.use).map(d => d.tipo + d.serie);
+  const dt = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('es-PE') + ' ' + d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }); };
+  const T = {
+    cuerpos: { lab: 'Cuerpos', mode: 'cuerpo', ok: () => S.files.length && S.seq.length, why: 'Primero carga los diseños y agrega filas a la secuencia.',
+      name: () => ($('#labor').value || (S.rings.find(r => r.id === S.seq[0]) || {}).labor || 'Cuerpos').trim(), snap: n => projSnapshot(n), restore: P => projRestore(P),
+      info: P => { const n = (P.seq || []).length, h = (P.rings || []).filter(r => (P.seq || []).includes(r.id)).reduce((a, r) => a + r.holes.filter(x => x.on !== false).length, 0); return `${n} filas · ${h} taladros · ${(P.files || []).length} diseño(s)`; } },
+    vetas: { lab: 'Vetas', mode: 'veta', ok: () => V.secs.length && V.bytes, why: 'Primero carga el PDF de la veta.',
+      name: () => ([$('#vlabor').value, $('#vnivel').value].filter(Boolean).join(' ') || (V.name || 'Veta').replace(/\.[^.]+$/, '').replace(/_/g, ' ')).trim(),
+      snap: n => ({ v: 1, app: 'SV-vetas', name: n, date: new Date().toISOString(), file: { name: V.name, bytes: b64e(V.bytes) }, secs: V.secs.map(x => ({ page: x.page, on: x.on })), away: V.away, sel: V.sel, delays: delUse(V.delays), inputs: getIn('#mVeta') }),
+      restore: async P => { await vLoad(new File([b64d(P.file.bytes)], P.file.name || 'veta.pdf', { type: 'application/pdf' })); V.autoRec = false;
+        setIn('#mVeta', P.inputs); vName(); vStartOpts(); setIn('#mVeta', P.inputs);
+        if (P.delays) { const u = new Set(P.delays); V.delays.forEach(d => d.use = u.has(d.tipo + d.serie)); vSaveDel(); }
+        (P.secs || []).forEach(q => { const x = V.secs.find(z => z.page === q.page); if (x) x.on = q.on; }); if (P.away) V.away = P.away; vName(); V.sel = 0; vCompute(); V.sel = P.sel || 0; vCompute(true); },
+      info: P => `${(P.secs || []).filter(x => x.on).length} secciones · ${P.file ? P.file.name : ''}` },
+    campo: { lab: 'Campo', mode: 'campo', ok: () => C.rows.length && C.rows.every(n => n > 0), why: 'Primero elige cuántos taladros tiene cada fila.',
+      name: () => ($('#clab').value || 'Campo sin diseño').trim(),
+      snap: n => ({ v: 1, app: 'SV-campo', name: n, date: new Date().toISOString(), rows: C.rows.slice(), sel: C.sel, delays: delUse(C.delays), inputs: getIn('#mCampo') }),
+      restore: async P => { C.rows = (P.rows || []).slice(); setIn('#mCampo', P.inputs); if (P.delays) { const u = new Set(P.delays); C.delays.forEach(d => d.use = u.has(d.tipo + d.serie)); cSaveDel(); } cGridRender(); C.sel = 0; cCompute(); C.sel = P.sel || 0; cCompute(); },
+      info: P => `${(P.rows || []).length} filas · ${(P.rows || []).reduce((a, b) => a + b, 0)} taladros` }
+  };
+  const kind = P => P && P.app === 'SV-vetas' ? 'vetas' : P && P.app === 'SV-campo' ? 'campo' : 'cuerpos';
+  const AUTO = { cuerpos: '__auto', vetas: '__vauto', campo: '__cauto' };
+  const note = (k, t) => document.querySelectorAll(`.pbar[data-pk="${k}"] [data-pn]`).forEach(e => e.textContent = t);
+  async function all() { let ks = []; try { ks = await PDB.keys(); } catch (e) {} const out = []; for (const k of ks) { try { const P = await PDB.get(k); if (P) out.push({ k, P, t: kind(P), auto: /^__/.test(k) }); } catch (e) {} } return out; }
+  async function open(k) { const P = await PDB.get(k); const t = kind(P); await T[t].restore(P); setMode(T[t].mode); window.scrollTo({ top: 0 }); note(t, k.startsWith('__') ? 'Recuperado el último trabajo.' : 'Abierto: «' + k + '».'); }
+  function download(P, name) { const Q = JSON.parse(JSON.stringify(P, (key, v) => v instanceof Uint8Array ? b64e(v) : v)); (Q.files || []).forEach(f => { if (f.bytes && typeof f.bytes !== 'string') f.bytes = b64e(new Uint8Array(Object.values(f.bytes))); });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Q)], { type: 'application/json' })); a.download = (String(name).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Secuenciamiento') + '.svp'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return a.download; }
+  async function save(t) {
+    const M = T[t]; if (!M.ok()) { note(t, M.why); return; }
+    const def = M.name() + ' - ' + new Date().toLocaleDateString('es-PE').replace(/\//g, '-');
+    const name = (prompt('Nombre para guardar:', def) || '').trim(); if (!name) return;
+    try { const ex = await PDB.get(name); if (ex && !confirm('Ya hay uno guardado como «' + name + '». ¿Reemplazarlo?')) return; await PDB.put(name, M.snap(name)); note(t, 'Guardado en este equipo: «' + name + '». Lo encuentras en Inicio · proyectos guardados.'); }
+    catch (e) { note(t, 'No se pudo guardar: ' + e.message); }
+  }
+  document.querySelectorAll('.pbar').forEach(b => b.onclick = e => { const a = e.target.closest('[data-pa]'); if (!a) return; const t = b.dataset.pk, M = T[t];
+    if (a.dataset.pa === 'save') save(t);
+    if (a.dataset.pa === 'home') { setMode('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (a.dataset.pa === 'down') { if (!M.ok()) { note(t, M.why); return; } const n = M.name(); note(t, 'Descargado «' + download(M.snap(n), n) + '». Ábrelo desde Inicio con «Abrir un archivo .svp» en cualquier equipo.'); } });
+  // archivo .svp
+  const pf = $('#pfile'); $('#hOpen').onclick = () => pf.click(); $('#hOpen').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pf.click(); } };
+  pf.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const P = JSON.parse(await f.text()), t = kind(P); await T[t].restore(P); setMode(T[t].mode); window.scrollTo({ top: 0 }); note(t, 'Abierto el archivo «' + f.name + '». Usa «Guardar» para tenerlo en Inicio.'); } catch (er) { $('#hNote').textContent = 'No se pudo abrir el archivo: ' + er.message; } };
+  // autoguardado de vetas y campo (cuerpos ya lo hace)
+  const at = {}; const auto = t => { clearTimeout(at[t]); at[t] = setTimeout(() => { try { if (T[t].ok()) PDB.put(AUTO[t], T[t].snap(T[t].name())).catch(() => {}); } catch (e) {} }, 1500); };
+  const card = (o, cont) => `<div class="hitem"><div class="ht"><span class="tag ${o.t}">${T[o.t].lab}</span><b>${esc(cont ? (o.P.name && o.P.name !== 'Último trabajo' ? o.P.name : 'Último trabajo') : o.k)}</b></div>
+    <span class="note">${esc(T[o.t].info(o.P))} · ${dt(o.P.date)}</span><div class="row">${cont ? `<button type="button" data-o="${esc(o.k)}">Continuar →</button>` : `<button type="button" data-o="${esc(o.k)}">Abrir</button><button type="button" class="ghost" data-d="${esc(o.k)}">Descargar .svp</button><button type="button" class="ghost" data-x="${esc(o.k)}">Borrar</button>`}</div></div>`;
+  async function home() {
+    const L = await all(), U = L.filter(o => !o.auto), A = L.filter(o => o.auto).sort((a, b) => (b.P.date || '').localeCompare(a.P.date || ''));
+    $('#hN').textContent = U.length; $('#hNd').textContent = ['cuerpos', 'vetas', 'campo'].map(t => `${T[t].lab} ${U.filter(o => o.t === t).length}`).join(' · ');
+    try { const e = await navigator.storage.estimate(); $('#hMB').textContent = (e.usage / 1048576).toFixed(1) + ' MB'; $('#hMBd').textContent = 'de ' + (e.quota / 1073741824).toFixed(1) + ' GB disponibles en este navegador'; } catch (e) { $('#hMB').textContent = '—'; }
+    $('#hCont').innerHTML = A.length ? A.map(o => card(o, true)).join('') : '<p class="note">Todavía no hay un trabajo en curso. Empieza uno nuevo abajo.</p>';
+    const q = ($('#hQ').value || '').toLowerCase(), tf = $('#hT').value, F = U.filter(o => (!tf || o.t === tf) && (!q || (o.k + ' ' + T[o.t].info(o.P)).toLowerCase().includes(q))).sort((a, b) => (b.P.date || '').localeCompare(a.P.date || ''));
+    $('#hList').innerHTML = F.length ? F.map(o => card(o, false)).join('') : `<p class="note">${U.length ? 'Nada coincide con la búsqueda.' : 'No hay secuenciamientos guardados. Usa «Guardar» dentro de cada módulo.'}</p>`;
+  }
+  const hb = e => { const o = e.target.closest('[data-o]'), d = e.target.closest('[data-d]'), x = e.target.closest('[data-x]');
+    if (o) open(o.dataset.o).catch(er => { $('#hNote').textContent = 'No se pudo abrir: ' + er.message; });
+    if (d) PDB.get(d.dataset.d).then(P => download(P, d.dataset.d));
+    if (x && confirm('¿Borrar «' + x.dataset.x + '» de este equipo?')) PDB.del(x.dataset.x).then(home); };
+  $('#hCont').onclick = hb; $('#hList').onclick = hb;
+  $('#hQ').addEventListener('input', home); $('#hT').addEventListener('change', home);
+  document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { setMode(b.dataset.new); window.scrollTo({ top: 0 }); });
+  return { home, auto, open, T };
+})();
+window.SVP = SVP;
 function recompute() {
   applyPisoFull(); try { autoSave(); } catch (e) {}
   $('#ftnote').textContent = isEL() ? `Electrónico: un tiempo cada ${elDt()} ms; con "Máx. taladros por retardo" = 1 sale taladro por taladro.` : usable().length + ' tiempos disponibles' + ($('#ftype').value === 'ambos' ? '' : ' (solo ' + $('#ftype').value + ')') + '. Con menos tiempos, más taladros comparten retardo.';
@@ -2654,7 +2706,7 @@ $('#pdf').onclick = async () => {
 /* ================= VETAS (taladros paralelos por sección) ================= */
 const V = { delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d })), name: '', secs: [], named: true, first: 1, last: 1, blasts: [], sel: 0, labor: '', nivel: '' };
 function setMode(m) {
-  const main = (m === 'cuerpo' || /^c-/.test(m)) ? 'cuerpo' : (m === 'ana' || /^a-/.test(m)) ? 'ana' : 'veta';
+  const main = m === 'home' ? 'home' : (m === 'cuerpo' || /^c-/.test(m)) ? 'cuerpo' : (m === 'ana' || /^a-/.test(m)) ? 'ana' : 'veta';
   document.querySelectorAll('.mtab').forEach(b => { const on = b.dataset.m === main; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   if (main === 'veta' && m === 'veta' && setMode.sub && setMode.sub !== 'veta' && setMode.fromMain) m = setMode.sub; // volver a la última pestaña de Vetas
   if (main === 'cuerpo' && m === 'cuerpo' && setMode.csub && setMode.fromMain) m = setMode.csub;
@@ -2664,7 +2716,7 @@ function setMode(m) {
   const as = document.getElementById('asub'); if (as) as.hidden = main !== 'ana';
   const cs = document.getElementById('csub'); if (cs) cs.hidden = main !== 'cuerpo';
   document.querySelectorAll('.stab').forEach(b => { const on = b.dataset.s === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $('#mCuerpo').hidden = m !== 'cuerpo';
+  $('#mCuerpo').hidden = m !== 'cuerpo'; { const mh = document.getElementById('mHome'); if (mh) mh.hidden = m !== 'home'; if (m === 'home' && window.SVP) SVP.home(); }
   const mx = document.getElementById('mCueX'); if (mx) { mx.hidden = !/^c-/.test(m); mx.querySelectorAll('[data-cp]').forEach(el => el.hidden = el.dataset.cp !== m); } $('#mVeta').hidden = m !== 'veta';
   [['mMon', 'mon'], ['mCampo', 'campo']].forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.hidden = m !== k; });
   const ma = document.getElementById('mAna'); if (ma) { ma.hidden = main !== 'ana'; ma.querySelectorAll('[data-ap]').forEach(el => el.hidden = el.dataset.ap !== m); }
@@ -2677,7 +2729,7 @@ function setMode(m) {
 }
 document.querySelectorAll('.mtab').forEach(b => b.onclick = () => { setMode.fromMain = true; setMode(b.dataset.m); });
 document.querySelectorAll('.stab').forEach(b => b.onclick = () => setMode(b.dataset.s));
-try { const sm = localStorage.getItem('sv-mode'); if (['veta', 'mon', 'campo'].includes(sm)) setMode(sm); else if (/^[ac]-/.test(sm || '')) setMode.pending = sm; } catch (e) {}
+try { const sm = localStorage.getItem('sv-mode'); if (['veta', 'mon', 'campo', 'home'].includes(sm)) setMode(sm); else if (/^[ac]-/.test(sm || '')) setMode.pending = sm; } catch (e) {}
 
 const vdrop = $('#vdrop'), vfin = $('#vfile');
 vdrop.onclick = () => vfin.click();
@@ -2691,7 +2743,8 @@ async function vLoad(file) {
   if (!window.pdfjsLib) { $('#vfiles').innerHTML = '<span class="warn">Lector de PDF no disponible.</span>'; return; }
   busy(true);
   try {
-    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+    const u8 = new Uint8Array(await file.arrayBuffer()); V.bytes = u8.slice();
+    const doc = await pdfjsLib.getDocument({ data: u8, isEvalSupported: false }).promise;
     const secs = []; let labor = '', nivel = '', veta = '';
     for (let p = 1; p <= doc.numPages; p++) {
       const pg = await doc.getPage(p), vp = pg.getViewport({ scale: 1 }), tc = await pg.getTextContent();
@@ -2856,6 +2909,7 @@ function vRecRender(list, D, P) {
   $('#vrec').querySelectorAll('tr[data-r]').forEach(tr => tr.onclick = () => { vApplyRec(R[+tr.dataset.r]); V.sel = 0; vCompute(); });
 }
 function vCompute(keepSel) {
+  try { SVP.auto('vetas'); } catch (e) {}
   const box = $('#vblasts');
   vRenderDel();
   if (!V.secs.length) { box.innerHTML = '<div class="empty">Carga el diseño de la veta.</div>'; $('#vp4').hidden = true; return; }
@@ -3981,6 +4035,7 @@ window.SV.M = M; window.SV.mCompute = mCompute; window.SV.vibXlsx = vibXlsx; win
 /* ================= CAMPO: sin diseño, solo taladros por fila ================= */
 const C = { rows: [0, 0, 0, 0], sel: 0, opts: [], delays: DEF_DELAYS.filter(d => d.ms > 0).map(d => ({ ...d, use: true })) };
 try { const sv = JSON.parse(localStorage.getItem('sv-cdel') || 'null'); if (Array.isArray(sv)) C.delays.forEach(d => d.use = sv.includes(d.tipo + d.serie)); } catch (e) {}
+window.SVD = { get V() { return V; }, get C() { return C; } };
 const cSaveDel = () => { try { localStorage.setItem('sv-cdel', JSON.stringify(C.delays.filter(d => d.use).map(d => d.tipo + d.serie))); } catch (e) {} };
 const cAvail = () => Core.delaysFrom(C.delays.filter(d => d.use)).sort((a, b) => a.ms - b.ms);
 function cRenderDel() {
@@ -4020,6 +4075,7 @@ function cSeq(counts, t0, gh, g1, used = new Set(), slack = 0) {
 const cMS = rows => new Set(rows.flat().filter(d => d.tipo === 'PC').map(d => d.serie));
 const cEnd = rows => Math.max(...rows.flat().map(d => d.ms));
 function cCompute() {
+  try { SVP.auto('campo'); } catch (e) {}
   const cm = $('#cmsg'); if (C.rows.some(n => !n)) { $('#cres').hidden = true; C.opts = []; if (cm) cm.textContent = C.rows.every(n => !n) ? 'Elige cuántos taladros tiene cada fila.' : `Falta elegir los taladros de ${C.rows.map((n, i) => n ? '' : 'F' + (i + 1)).filter(Boolean).join(', ')} (o quita esa fila).`; cRenderDel(); return; } if (cm) cm.textContent = '';
   const counts = C.rows, n = counts.reduce((a, b) => a + b, 0), key = d => d.tipo + d.serie;
   const opts = [], sig = r => r.flat().map(key).join(',');
@@ -5371,9 +5427,8 @@ hook();
   back.onclick = close;
   side.onclick = e => { const b = e.target.closest('button[data-go]'); if (!b) return; const g = b.dataset.go; close();
     if (g === '@mf') { try { if (parent !== window && parent.SVHUB) { parent.SVHUB.open('mf'); return; } } catch (er) {} location.href = 'frentes.html'; return; }
-    if (g === 'proj') { setMode('cuerpo'); setTimeout(() => { const p = $('#projbar'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); return; }
     setMode(g); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  const mark = () => { const m = setMode.cur || 'cuerpo'; side.querySelectorAll('button[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === m)); const t = $('#modTitle'); if (t) t.textContent = T[m] || ''; try { if (parent !== window) parent.postMessage({ svTitle: T[m] || '' }, '*'); } catch (er) {} const ld = document.querySelector('.band > .lead'); if (ld) ld.hidden = m !== 'cuerpo'; };
+  const mark = () => { const m = setMode.cur || 'cuerpo'; side.querySelectorAll('button[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === m)); const t = $('#modTitle'); if (t) t.textContent = T[m] || ''; try { if (parent !== window) parent.postMessage({ svTitle: T[m] || '' }, '*'); } catch (er) {} const ld = document.querySelector('.band > .lead'); if (ld) ld.hidden = m !== 'cuerpo'; if (m === 'home' && t) t.textContent = 'Inicio'; };
   window.addEventListener('sv-mode', mark); mark();
 }
 $('#goCob').onclick = () => { setMode('c-cob'); window.scrollTo({ top: 0, behavior: 'smooth' }); }; $('#goPer').onclick = () => { setMode('c-per'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
