@@ -277,7 +277,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
       <div class="row">
         <button id="xls">Descargar Excel</button>
         <button id="pdf">Descargar PDF para campo</button>
-        <button class="ghost" id="tpl">Taladros para el Excel con macros</button>
+        <button class="ghost" id="tpl">Taladros para el Excel con macros</button><button type="button" class="ghost" id="goCob" title="Mapa de Holmberg–Persson de cada sección">Ver cobertura H&amp;P →</button><button type="button" class="ghost" id="goPer">Perforación y tonelaje →</button>
       </div>
     </div>
     <div class="row" style="margin-top:10px">
@@ -5109,8 +5109,8 @@ hook();
   }
   function secBounds(g, extra) { const P = g.holes.flatMap(h => [[h.c.x, h.c.y], [h.t.x, h.t.y]]).concat([[-g.G.w / 2, 0], [g.G.w / 2, g.G.h]], extra || []); const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }
   function drawSec(cv, g, o = {}) {
-    const W = 900, H = 680, ctx = canvasBox(cv, W, H), M = 46, Tt = 48;
-    let [x0, x1, y0, y1] = secBounds(g, o.contour); const pad = o.pad == null ? 1.2 : o.pad; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+    const W = 900, H = 680, ctx = canvasBox(cv, W, H, o.sc || 1.2), M = 46, fs = o.fs || 1, Tt = 48 + (o.ret ? 72 * fs : 0);
+    let [x0, x1, y0, y1] = secBounds(g, o.contour); const pad = o.pad == null ? 1.2 * fs : o.pad; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
     const k = Math.min((W - 2 * M) / (x1 - x0), (H - Tt - M) / (y1 - y0)), ox = (W - (x1 - x0) * k) / 2, X = x => ox + (x - x0) * k, Y = y => H - M - (y - y0) * k;
     title(ctx, o.title || g.name, 20, 26);
     if (o.under) o.under(ctx, X, Y, k, [x0, x1, y0, y1]);
@@ -5119,12 +5119,17 @@ hook();
     if (o.contour && o.contour.length > 2) { ctx.strokeStyle = '#1f4e78'; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); ctx.beginPath(); o.contour.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
     if (o.poly) { ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); g.poly.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
     if (!g.vert) { galPath(ctx, g.G, X, Y); ctx.fillStyle = '#e8e4dc'; ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(g.pv.x), Y(g.pv.y), 3, 0, 7); ctx.fill(); }
-    g.holes.forEach(h => {
+    const angs = g.holes.map(h => h.ang), close = g.holes.map((h, i) => angs.some((a, j) => j !== i && Math.abs(a - h.ang) < 0.28 && Math.hypot(g.holes[j].t.x - h.t.x, g.holes[j].t.y - h.t.y) < 3.2 && j < i));
+    g.holes.forEach((h, hi) => {
       ctx.strokeStyle = h.on ? '#666' : '#bbb'; ctx.lineWidth = 1.2; ctx.setLineDash(h.on ? [] : [4, 3]); ctx.beginPath(); ctx.moveTo(X(h.c.x), Y(h.c.y)); ctx.lineTo(X(h.t.x), Y(h.t.y)); ctx.stroke(); ctx.setLineDash([]);
       if (h.on && h.Lc > 0) { ctx.strokeStyle = '#b3261e'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(X(h.c0.x), Y(h.c0.y)); ctx.lineTo(X(h.t.x), Y(h.t.y)); ctx.stroke(); }
       ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(h.t.x), Y(h.t.y), 2.5, 0, 7); ctx.fill();
-      const lx = X(h.t.x) + h.u.x * 12, ly = Y(h.t.y) - h.u.y * 12; ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = h.u.x > 0.2 ? 'left' : h.u.x < -0.2 ? 'right' : 'center'; ctx.fillText(String(h.h), lx, ly + 4);
-      if (o.labels !== false) { ctx.font = '10.5px Helvetica, Arial'; ctx.fillStyle = '#333'; ctx.fillText(`${fx(h.L, 1)} m · ${fx(h.inc, 0)}°`, lx, ly + 16); }
+      const vt = Math.abs(h.u.x) < 0.5 && h.u.y > 0, stg = o.ret && ((vt && hi % 2) || (!vt && close[hi])) ? (vt ? 40 : 58) * fs : 0;
+      if (stg) { ctx.strokeStyle = '#999'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(X(h.t.x), Y(h.t.y)); ctx.lineTo(X(h.t.x) + h.u.x * (stg + 6 * fs), Y(h.t.y) - h.u.y * (stg + 6 * fs)); ctx.stroke(); }
+      const al = vt && o.ret ? 'center' : h.u.x > 0.2 ? 'left' : h.u.x < -0.2 ? 'right' : 'center', lx = X(h.t.x) + h.u.x * (12 * fs + stg), ly = Y(h.t.y) - h.u.y * (12 * fs + stg) - (o.ret && vt ? 24 * fs : 0);
+      let tx = String(h.h); ctx.font = `bold ${12 * fs}px Helvetica, Arial`; ctx.textAlign = al; ctx.fillStyle = '#111'; ctx.fillText(tx, lx, ly + 4 * fs);
+      if (o.ret && h.on && h.ret) { const tw = ctx.measureText(tx).width, t2 = h.ret; ctx.font = `bold ${10.5 * fs}px Helvetica, Arial`; const w2 = ctx.measureText(t2).width + 6 * fs; let bx = al === 'left' ? lx + tw + 4 * fs : al === 'right' ? lx - tw - 4 * fs - w2 : lx + tw / 2 + 4 * fs, by = ly - 8 * fs; if (vt) { bx = lx - w2 / 2; by = ly - 26 * fs; } const pl = /^LP/.test(t2); ctx.fillStyle = pl ? '#ffd400' : '#c8371e'; ctx.fillRect(bx, by, w2, 15 * fs); ctx.fillStyle = pl ? '#111' : '#fff'; ctx.textAlign = 'left'; ctx.fillText(t2, bx + 3 * fs, by + 11.5 * fs); ctx.textAlign = al; }
+      if (o.labels !== false && !(o.ret && (vt || stg))) { ctx.font = `${10.5 * fs}px Helvetica, Arial`; ctx.fillStyle = '#333'; ctx.fillText(`${fx(h.L, 1)} m · ${fx(h.inc, 0)}°`, lx, ly + 17 * fs); }
     });
     // escala
     ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W - 30 - 5 * k, H - 22); ctx.lineTo(W - 30, H - 22); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText('5 m', W - 30 - 2.5 * k, H - 28);
@@ -5221,7 +5226,7 @@ hook();
   function ptHoles() {
     const x = (PT.R || [])[+$('#ptSel').value || 0]; if (!x) { $('#ptHoles').innerHTML = ''; $('#ptC').width = 0; return; }
     const b = num($('#ptBar').value) || 1.52;
-    drawSec($('#ptC'), x.g, { title: `Sección ${x.r.name} · ${x.n} taladros · ${fx(x.mp, 1)} m perforados`, poly: true });
+    drawSec($('#ptC'), x.g, { title: `Sección ${x.r.name} · ${x.n} taladros · ${fx(x.mp, 1)} m perforados`, poly: true, ret: true, fs: 1.25, pad: 2 });
     $('#ptHoles').innerHTML = `<thead><tr><th class="n">Taladro</th><th class="n">Ángulo (°)</th><th class="n">Longitud (m)</th><th class="n">Barras de ${fx(b, 2)} m</th><th class="n">Cargado (m)</th><th class="n">Taco (m)</th><th class="n">kg</th><th class="n">Cebos</th><th>Retardo</th><th>Disparar</th></tr></thead><tbody>` +
       ptHolesRows(x).map(({ h, br }) => `<tr><td class="n"><b>${h.h}</b></td><td class="n">${fx(h.inc, 1)}</td><td class="n">${fx(h.L, 2)}</td><td class="n">${br.n}${br.rem > 0.05 ? ` + ${fx(br.rem, 2)} m` : ''} <span class="note">(${br.tot})</span></td><td class="n">${fx(h.Lc, 2)}</td><td class="n">${fx(h.L - h.Lc, 2)}</td><td class="n">${fx(h.kg, 1)}</td><td class="n">${h.ceb ?? '—'}</td><td>${h.ret ? esc(h.ret) : '—'}</td><td>${h.on ? 'Sí' : '<span class="warn">No</span>'}</td></tr>`).join('') + '</tbody>';
   }
@@ -5238,10 +5243,10 @@ hook();
       const T = k => R.reduce((a, x) => a + x[k], 0);
       tbl(['Sección', 'Taladros', 'm perf.', 'm carg.', 'kg', 'Área m²', 'Burden', 'Vol. m³', 'Toneladas', 'kg/m³', 'kg/t', 't/m'], R.map(x => [x.r.name, `${x.n} (${x.non})`, fx(x.mp, 1), fx(x.mc, 1), fx(x.kg, 1), fx(x.area, 1), fx(x.B, 2), fx(x.vol, 1), fx(x.t, 1), fx(x.fc, 2), fx(x.fp, 3), fx(x.tm, 2)]).concat([['TOTAL', String(T('n')), fx(T('mp'), 1), fx(T('mc'), 1), fx(T('kg'), 1), '', '', fx(T('vol'), 1), fx(T('t'), 1), fx(T('kg') / T('vol'), 2), fx(T('kg') / T('t'), 3), fx(T('t') / T('mp'), 2)]]), 76, [90, 60, 60, 60, 60, 60, 55, 65, 70, 55, 55, 50]);
       for (const x of R) { doc.addPage([842, 595], 'landscape'); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(17); doc.text(`SECCIÓN ${x.r.name} · PERFORACIÓN`, 30, 34);
-        drawSec(cv, x.g, { title: `Sección ${x.r.name}`, poly: true }); const r = cv.height / cv.width, w = 440; doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 24, 46, w, w * r);
+        drawSec(cv, x.g, { title: `Sección ${x.r.name} · número de taladro, retardo, longitud y ángulo`, poly: true, ret: true, fs: 1.5, sc: 2.6, pad: 3.4 }); const r = cv.height / cv.width, w = 522; doc.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 16, 44, w, w * r);
         const rows = ptHolesRows(x).map(({ h, br }) => [h.h, fx(h.inc, 1), fx(h.L, 2), `${br.n}${br.rem > 0.05 ? '+' + fx(br.rem, 2) : ''}`, fx(h.Lc, 2), fx(h.L - h.Lc, 2), fx(h.kg, 1), h.on ? (h.ceb ?? '') : 'no', h.on ? h.ret : '']), rh = Math.min(12.5, 440 / Math.max(1, rows.length));
-        tbl(['Tal.', 'Ángulo', 'Long.', `Barras ${b}`, 'Carg.', 'Taco', 'kg', 'Cebos', 'Retardo'], rows, 60, [24, 36, 34, 52, 32, 30, 32, 30, 42], 470, rh);
-        doc.setFontSize(8.5); doc.setTextColor(60); doc.text([`m perforados ${fx(x.mp, 1)} · m cargados ${fx(x.mc, 1)} · ${fx(x.kg, 1)} kg · área ${fx(x.area, 1)} m² · burden ${fx(x.B, 2)} m`, `${fx(x.vol, 1)} m³ · ${fx(x.t, 1)} t · ${fx(x.fc, 2)} kg/m³ · ${fx(x.fp, 3)} kg/t · ${fx(x.tm, 2)} t/m`], 30, 46 + w * r + 16); }
+        tbl(['Tal.', 'Ángulo', 'Long.', `Barras ${b}`, 'Carg.', 'Taco', 'kg', 'Ceb.', 'Retardo'], rows, 60, [20, 32, 30, 46, 29, 27, 28, 26, 36], 546, rh);
+        doc.setFontSize(8.5); doc.setTextColor(60); doc.text([`m perforados ${fx(x.mp, 1)} · m cargados ${fx(x.mc, 1)} · ${fx(x.kg, 1)} kg · área ${fx(x.area, 1)} m² · burden ${fx(x.B, 2)} m`, `${fx(x.vol, 1)} m³ · ${fx(x.t, 1)} t · ${fx(x.fc, 2)} kg/m³ · ${fx(x.fp, 3)} kg/t · ${fx(x.tm, 2)} t/m`], 24, 46 + w * r + 18); }
       await saveFile('Perforacion_y_tonelaje.pdf', doc.output('arraybuffer'));
     } finally { busy(false); } };
 
@@ -5301,7 +5306,7 @@ hook();
     nav.onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { go(+b.dataset.i); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
     box.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { go(+b.dataset.go); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
     WZ[ap] = { box, secs, nav, go, cur: 0 };
-    let c = 0; try { c = +localStorage.getItem('sv-wz-' + ap) || 0; } catch (e) {} go(Math.min(c, secs.length - 1));
+    let c = ap === 'c-cob' ? 1 : 0; try { const v = localStorage.getItem('sv-wz-' + ap); if (v != null) c = +v || 0; } catch (e) {} go(Math.min(c, secs.length - 1));
   }
   function wzRefresh() {
     Object.values(WZ).forEach(W => W.secs.forEach((s, i) => {
@@ -5330,6 +5335,7 @@ hook();
   regRender();
 })();
 
+$('#goCob').onclick = () => { setMode('c-cob'); window.scrollTo({ top: 0, behavior: 'smooth' }); }; $('#goPer').onclick = () => { setMode('c-per'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 if (setMode.pending) setMode(setMode.pending);
 }
 </script>
