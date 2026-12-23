@@ -2395,6 +2395,11 @@ async function drawSections(R, host, token) {
 }
 
 /* ---------- hoja de carguío (PDF vectorial) ---------- */
+function titLNG(prefix) { // LABOR - NIVEL - GL (la GL/XC/CR que venga en el campo Labor va al final)
+  const lab = ($('#labor').value || '').trim(), niv = ($('#nivel').value || '').trim(), parts = lab.split(/\s+-\s+/).filter(Boolean);
+  const isGal = t => /^(GL|XC|CR|SN|RP|BP|CX|GAL|VE|ACC)\b/i.test(t), main = parts.filter(t => !isGal(t)), gal = parts.filter(isGal);
+  return [prefix, ...main, niv, ...gal].filter(Boolean).join(' - ').toUpperCase();
+}
 function cargaPages(doc, R, PH) {
   const W = 842, M = 30, rowH = 14, c = cfg(), lim = +($('#limit') && $('#limit').value) || Infinity;
   const cols = [['Taladro', 80, 'c'], ['Fanel', 84, 'c'], ['Tiempo (ms)', 84, 'r'], ['Long. perforada (m)', 104, 'r'], ['Long. cargada (m)', 104, 'r'], ['Carga (kg)', 84, 'r'], ['Cebos', 64, 'c'], ['Kg por retardo', 112, 'c']];
@@ -2421,7 +2426,7 @@ function cargaPages(doc, R, PH) {
     }
     let y = 68;
     if (first) { // resumen en recuadros
-      const K = [['Taladros', String(R.n)], ['Carga total', f1(R.kg) + ' kg'], ['Máx. por retardo', f1(R.mic) + ' kg'], ['Retardos', String(R.used)], ['Faneles', String(R.fan)], ['Factor', R.rings.some(q => ringById(q.id).holes.some(x => x.kgPlan != null)) ? 'del diseño' : c.factor + ' kg/m'], ['Cara libre', 'antes de ' + R.rings[0].name]];
+      const K = [['Taladros', String(R.n)], ['Carga total', f1(R.kg) + ' kg'], ['Máx. por retardo', f1(R.mic) + ' kg'], ['Retardos', String(R.used)], ['Faneles', String(R.fan)], ['Factor', R.rings.some(q => ringById(q.id).holes.some(x => x.kgPlan != null)) ? 'del diseño' : c.factor + ' kg/m'], ['ANFO (sacos de 25 kg)', Math.ceil(R.kg / 25 - 1e-9) + ' sacos']];
       const bw = (W - 2 * M - 6 * 6) / 7;
       K.forEach(([k, v], i) => { const x = M + i * (bw + 6); doc.setFillColor(242, 244, 247); doc.roundedRect(x, y, bw, 34, 3, 3, 'F'); doc.setTextColor(90); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.text(k, x + 7, y + 12); doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); if (k === 'Máx. por retardo' && R.mic > lim) doc.setTextColor(200, 55, 30); doc.text(v, x + 7, y + 27); });
       y += 46;
@@ -2431,7 +2436,7 @@ function cargaPages(doc, R, PH) {
     let x = X0; cols.forEach(([t, w, a]) => { tx(t, x, w, a, y + 12); x += w; });
     return y + 18;
   };
-  const T = ['DISEÑO DE CARGUÍO', ($('#labor').value || '').trim(), ($('#nivel').value || '').trim()].filter(Boolean).join(' - ').toUpperCase();
+  const T = titLNG('DISEÑO DE CARGUÍO');
   let y = head(T, true), last = -1, ring = null, band = 0;
   const ringInfo = name => { const rr = R.rows.filter(q => q.ring === name); return `${rr.length} taladros · ${f1(rr.reduce((a, q) => a + q.kg, 0))} kg`; };
   for (const r of R.rows) {
@@ -2477,8 +2482,10 @@ function cargaPages(doc, R, PH) {
   const tot = el ? `Total: ${el} detonadores electrónicos (uno por cebo), programados taladro por taladro según la tabla` : `Total: MS (PC) ${pc} und.  +  LP (PL) ${pl} und.  =  ${pc + pl} faneles`;
   doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); const tw = doc.getTextWidth(tot) + 24;
   doc.setFillColor(242, 244, 247); doc.roundedRect(M, y, tw, 22, 3, 3, 'F'); doc.setTextColor(17); doc.text(tot, M + 12, y + 15);
-  y += 46; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(17);
-  doc.text('Responsable de carguío: ____________________________     Supervisor: ____________________________     Fecha / guardia: ________________', M, Math.min(y, PH - 22));
+  // firmas al pie de la página
+  const yf = Math.max(y + 60, PH - 70), cwf = (W - 2 * M - 40) / 3;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(17); doc.setDrawColor(60); doc.setLineWidth(0.6);
+  [['Responsable de carguío', 'Nombre y firma'], ['Supervisor', 'Nombre y firma'], ['Fecha / guardia', '']].forEach(([t, sub], i) => { const x = M + i * (cwf + 20); doc.line(x, yf, x + cwf, yf); doc.setFont('helvetica', 'bold'); doc.text(t, x, yf + 13); doc.setFont('helvetica', 'normal'); doc.setTextColor(110); if (sub) doc.text(sub, x, yf + 25); doc.setTextColor(17); });
 }
 
 /* ---------- descargas ---------- */
@@ -2712,7 +2719,7 @@ $('#pdf').onclick = async () => {
     const PH = 595 + BAND, doc = new jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [842, PH] });
     cargaPages(doc, R, PH);
     doc.addPage([842, PH], 'landscape');
-    planPage(doc, planLines(R), PH, 'SECUENCIA EN PLANTA' + ($('#labor').value ? ' - ' + $('#labor').value.toUpperCase() : '') + ($('#nivel').value ? ' - ' + $('#nivel').value.toUpperCase() : ''), `${VER_TXT[$('#ver').value]}  ·  Opción ${R.num}: ${R.rings.map(r => r.name).join(' > ')}  ·  arriba: cara libre  ·  máx. ${f1(R.mic)} kg por retardo`);
+    planPage(doc, planLines(R), PH, titLNG('SECUENCIA EN PLANTA'), `${VER_TXT[$('#ver').value]}  ·  Opción ${R.num}: ${R.rings.map(r => r.name).join(' > ')}  ·  arriba: cara libre  ·  máx. ${f1(R.mic)} kg por retardo`);
     for (const [i, rr] of R.rings.entries()) {
       const cv = await sectionCanvas(R, rr, i, 2.2);
       doc.addPage([842, PH], 'landscape');
