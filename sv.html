@@ -28,8 +28,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1280px;margin:0 auto}
 h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0 0 8px;font-weight:700;text-wrap:balance}
-h2{font-size:22px;margin:0 0 12px;display:flex;gap:10px;align-items:baseline}
-h2 b{color:var(--brick);font-size:15px}
+h2{font-size:22px;margin:0 0 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.panel>h2,.panel>details>summary>h2{padding-bottom:12px;border-bottom:2px solid var(--line);margin-bottom:16px}
+h2>b{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:15px;background:var(--brick);color:#fff;font-size:15px;font-weight:800;flex:none}h2>b:empty{display:none}details#params>summary{display:block;min-height:0}details#params>summary::-webkit-details-marker{display:none}details#params>summary>h2{margin:0}details#params:not([open])>summary>h2{border-bottom:0;padding-bottom:0}details#params>summary>h2::after{content:'▾ abrir';margin-left:auto;font-size:13px;font-weight:600;color:var(--soft)}details#params[open]>summary>h2::after{content:'▴ cerrar'}
 body.inhub .band > .brand{display:none}body.inhub #modTitle{margin-top:0}.brand{display:flex;align-items:center;gap:14px;margin-bottom:8px}.brand img{flex:none;width:clamp(48px,6vw,64px);height:auto}.brand h1{margin:0}
 .lead{color:var(--soft);max-width:70ch;margin:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(14px,2vw,22px);margin-top:18px}
@@ -260,7 +260,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
 
   <section class="panel" id="p3">
     <details id="params">
-      <summary>3 · Parámetros (factor de carga, cebos, retardos)</summary>
+      <summary><h2><b>3</b> Parámetros <span class="note" style="font-weight:400;font-size:15px">factor de carga, cebos, retardos</span></h2></summary>
       <div class="grid2" style="margin-top:10px">
         <div>
           <div class="row">
@@ -565,7 +565,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   <!-- ============ ANÁLISIS DE VIBRACIONES ============ -->
   <div class="wz" data-ap="a-vib" data-name="Análisis de vibraciones">
   <div class="wzmain">
-  <section class="panel" data-step="Registros" data-grp="Registros" data-done="#aRegTab tbody tr">
+  <section class="panel" data-step="Registros" data-grp="Registros" data-done="#aRegTab tbody tr[data-id]">
     <h2><b></b> Registros del sismógrafo</h2>
     <p class="note" style="margin-top:0">Carga los CSV del Instantel del mismo punto de monitoreo (o de varios puntos). Pon la distancia al disparo y la carga máxima por retardo: con eso se arma también el modelo de campo lejano. Puedes agregar mediciones a mano desde tu BD de vibraciones.</p>
     <div class="row" style="align-items:stretch;gap:10px">
@@ -615,7 +615,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   <!-- ============ CAMPO LEJANO ============ -->
   <div class="wz" data-ap="a-lej" data-name="Modelo de campo lejano" hidden>
   <div class="wzmain">
-  <section class="panel" data-step="Mediciones" data-grp="Mediciones" data-done="#lMedTab tbody tr">
+  <section class="panel" data-step="Mediciones" data-grp="Mediciones" data-done="#lMedTab tbody tr[data-id]">
     <h2><b></b> Mediciones</h2>
     <p class="note" style="margin-top:0">Son los mismos registros de "Análisis de vibraciones" (con distancia, carga por retardo y PVS). Aquí puedes agregar más a mano o pegarlos desde tu BD. Para la ley sirven varias distancias distintas.</p>
     <div class="row" style="gap:8px"><button type="button" class="ghost mini" id="lAddMan">+ Agregar medición a mano</button><button type="button" class="ghost mini" data-paste="1">Pegar mediciones desde Excel</button></div>
@@ -732,7 +732,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   <!-- ============ CAMPO CERCANO Y DAÑO ============ -->
   <div class="wz" data-ap="a-cer" data-name="Campo cercano y daño" hidden>
   <div class="wzmain">
-  <section class="panel" data-step="Mediciones" data-grp="Mediciones" data-done="#cMedTab tbody tr">
+  <section class="panel" data-step="Mediciones" data-grp="Mediciones" data-done="#cMedTab tbody tr[data-i]">
     <h2><b></b> Mediciones cerca del taladro <span class="note" style="font-weight:400">· opcional, para sacar K y α de tu roca</span></h2>
     <p class="note" style="margin-top:0">Geófonos a pocos metros del taladro (en superficie o en sondaje). Por cada lectura: altura de carga H, taco T, diámetro, densidad, distancia horizontal del geófono al eje del taladro Ro, profundidad del geófono desde el collar Xo y la PPV medida. Si no tienes mediciones, salta al paso 3 y usa K y α de la simulación 3D.</p>
     <pre class="note" style="background:var(--bg);padding:8px;border-radius:6px;white-space:pre-wrap;margin:0 0 8px">  collar ── geófono (Ro, Xo)       FHP = (q / Ro) · [ atan((H + T − Xo) / Ro) − atan((T − Xo) / Ro) ]
