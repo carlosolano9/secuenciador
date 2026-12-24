@@ -271,10 +271,12 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <div class="grid2" style="margin-top:10px">
         <div>
           <div class="row">
-            <label class="f">Densidad del ANFO (g/cm³)<input type="number" id="dens" step="0.01" min="0.5" max="1.4" value="0.88" style="width:7em"></label>
+            <label class="f">Explosivo de columna<select id="expl"><option>SUPERFAM DOS</option><option>SUPERFAM DOS AE</option><option value="Otro">Otro (ANFO)</option></select></label>
+            <label class="f">Densidad cargada (g/cm³)<input type="number" id="dens" step="0.01" min="0.5" max="1.4" value="0.88" style="width:7em"></label>
             <label class="f">Diámetro de carguío (mm)<input type="number" id="diam" step="1" min="20" max="150" value="64" style="width:7em"></label>
             <label class="f">ANFO por metro (kg/m)<input type="number" id="factor" step="0.001" value="2.831" readonly tabindex="-1" style="width:7em;background:transparent;border-style:dashed" title="Se calcula: densidad × π × diámetro² / 4"></label>
             <span class="note" id="factnote" style="align-self:flex-end;max-width:360px"></span>
+            <span class="note" id="explnote" style="align-self:flex-end;max-width:420px"></span>
             <label class="f">Máx. taladros por retardo<input type="number" id="maxper" min="1" max="6" value="3"></label>
             <label class="f">Carga límite por retardo (kg)<input type="number" id="limit" step="1" value="50"></label>
             <label class="f">No juntar 2 taladros de más de (kg)<input type="number" id="heavy" step="1" value="25"></label>
@@ -430,6 +432,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <div class="row" style="margin-top:10px">
       <label class="f">Labor<input id="vlabor" type="text" style="min-width:200px"></label>
       <label class="f">Nivel / veta<input id="vnivel" type="text" style="min-width:200px"></label>
+      <label class="f">Explosivo de columna<select id="vexpl"><option>SUPERFAM DOS</option><option>SUPERFAM DOS AE</option><option value="Otro">Otro (ANFO)</option></select></label>
       <span class="note" style="align-self:flex-end">Van en el título del PDF.</span>
     </div>
     <p class="note" id="vdlnote"></p>
@@ -796,7 +799,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <p class="note" id="vdMsg"></p><p class="note" id="vdMcrT"></p>
     <div class="grid2" style="margin-top:6px">
       <label class="f">Labor<input id="vdLab" type="text"></label><label class="f">Nivel<input id="vdNiv" type="text"></label><label class="f">Fecha<input id="vdFec" type="text"></label><label class="f">Taladro<input id="vdTal" type="text"></label>
-      <label class="f">Explosivo de columna<select id="vdCol"></select></label><label class="f">Condición<select id="vdConf"><option value="si">Confinado (en taladro)</option><option value="no">Sin confinar</option></select></label>
+      <label class="f">Explosivo de columna<select id="vdCol"></select></label><label class="f">Diámetro del taladro (mm)<input id="vdDia" type="number" step="1" value="64" title="El VOD de ficha del SUPERFAM DOS depende del diámetro"></label><label class="f">Condición<select id="vdConf"><option value="si">Confinado (en taladro)</option><option value="no">Sin confinar</option></select></label>
       <label class="f">Cebo<select id="vdCeb"></select></label><label class="f">Longitud del cebo (m)<input id="vdCebL" type="number" step="0.01"></label>
       <label class="f">IPL de la sonda (m) <span class="note" id="vdIplS"></span><input id="vdIPL" type="number" step="0.01"></label><label class="f">Muestreo del equipo (Hz)<input id="vdFs" type="number" step="1000" value="2000000"></label><label class="f">Ventana para el VOD local (ms)<input id="vdWin" type="number" step="0.05" value="0.2"></label><label class="f">Longitud cargada (m) · hasta dónde se usa la traza<input id="vdMax" type="number" step="0.1"></label><label class="f">Sonda enrollada en el fondo (m)<input id="vdRol" type="number" step="0.1" value="1"></label><label class="f">Largo del taladro (m)<input id="vdLt" type="number" step="0.1"></label><label class="f">Sonda afuera hasta el empalme (m)<input id="vdAf" type="number" step="0.1" value="6"></label><label class="f">Tramo estable desde (ms) · vacío = automático<input id="vdE1" type="number" step="0.05" min="0"></label><label class="f">Tramo estable hasta (ms)<input id="vdE2" type="number" step="0.05" min="0"></label>
     </div>
@@ -1037,7 +1040,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <p class="note" style="margin-top:0">Se usan las filas de "Perforación y tonelaje" (con su burden y la sección de la labor del diseño) y los tiempos de Secuenciamiento (opción elegida).</p>
     <div class="scroll"><table id="smRings"></table></div><p class="note" id="smMsg"></p>
     <h3 style="margin:14px 0 4px;font-size:16px">Energía</h3>
-    <div class="grid2"><label class="f">Energía del explosivo (MJ/kg)<input id="smE" type="number" step="0.1" style="width:8em"></label><label class="f">Radio de influencia de la carga (m)<input id="smSig" type="number" step="0.1" style="width:8em"></label></div>
+    <div class="grid2"><label class="f">Energía del explosivo (MJ/kg) <span class="note">· vacío = la de la ficha del explosivo de columna</span><input id="smE" type="number" step="0.1" style="width:8em"></label><label class="f">Radio de influencia de la carga (m)<input id="smSig" type="number" step="0.1" style="width:8em"></label></div>
     <h3 style="margin:14px 0 4px;font-size:16px">Constantes de Holmberg–Persson <span class="note" style="font-weight:400">· las mismas de Cobertura</span></h3>
     <div class="grid2"><label class="f">K<input id="smK" type="number" step="10" style="width:8em"></label><label class="f">α<input id="smA" type="number" step="0.05" style="width:8em"></label><label class="f">β<input id="smB" type="number" step="0.05" style="width:8em"></label><label class="f">PPV crítica (mm/s)<input id="smPc" type="number" step="10" style="width:8em"></label></div>
     <h3 style="margin:14px 0 4px;font-size:16px">Constantes de Heelan</h3>
@@ -2133,6 +2136,17 @@ function calcFactor() {
 try { const a = JSON.parse(localStorage.getItem('sv-anfo') || 'null'); if (a) { $('#dens').value = a.d; $('#diam').value = a.D; } } catch (e) {}
 calcFactor();
 ['dens', 'diam'].forEach(id => $('#' + id).addEventListener('input', () => { calcFactor(); recompute(); }));
+// explosivo de columna (fichas técnicas Famesa)
+const EXPL = { 'SUPERFAM DOS': { d: 0.80, dt: '0.80 ± 0.05', vod: '3 000 ± 300 m/s en tubo de 2" y 4 000 ± 300 m/s en tubo de 4"', E: 3.90, kcal: 932, rws: 100, crit: 38 }, 'SUPERFAM DOS AE': { d: 0.82, dt: '0.82 ± 0.10', vod: '3 200 ± 300 m/s en tubo de 1½"', E: 4.39, kcal: 1049, rws: 110, ae: 1 } };
+const explName = () => { const v = ($('#expl') || {}).value; return v && v !== 'Otro' ? v : 'ANFO'; };
+window.SVEXPL = () => ({ name: explName(), ...(EXPL[explName()] || {}) });
+function explNote() { const e = EXPL[$('#expl').value], D = +$('#diam').value || 64; $('#explnote').innerHTML = e ? `Ficha ${$('#expl').value}: densidad ${e.dt} g/cm³ · VOD ${e.vod} · ${e.kcal} kcal/kg · RWS ${e.rws} %${e.ae ? ' · antiestático, para carguío neumático' : ''}${e.crit && D < e.crit ? ` · <b style="color:#c8371e">el diámetro de ${D} mm es menor que su diámetro crítico (${e.crit} mm)</b>` : e.crit ? ` · diámetro crítico ${e.crit} mm` : ''}. Con carguío neumático la densidad cargada suele ser mayor que la de ficha: pon la que mides.` : ''; }
+function explSet(v, fromUser) { ['#expl', '#vexpl'].forEach(id => { const el = $(id); if (el) el.value = v; }); try { localStorage.setItem('sv-expl', v); } catch (e) {}
+  const e = EXPL[v]; if (fromUser && e) { $('#dens').value = e.d.toFixed(2); calcFactor(); recompute(); const fr = document.getElementById('fRws'); if (fr) { fr.value = e.rws; fr.dispatchEvent(new Event('input', { bubbles: true })); } const fd = document.getElementById('fRho'); if (fd) { fd.value = e.d.toFixed(2); fd.dispatchEvent(new Event('input', { bubbles: true })); } }
+  explNote(); window.dispatchEvent(new Event('sv-expl')); }
+{ let v0 = 'SUPERFAM DOS'; try { v0 = localStorage.getItem('sv-expl') || v0; } catch (e) {} explSet(v0, false); }
+['#expl', '#vexpl'].forEach(id => $(id).addEventListener('change', e => explSet(e.target.value, true)));
+$('#diam').addEventListener('input', explNote);
 const VER_TXT = { 1: 'Abanicos (radiales)', 4: 'Zanja y luego abanicos', 2: 'Filas con cara libre al costado', 3: 'Varias filas como el croquis TJ 135' };
 const modeVal = () => $('#ver').value === '3' ? 'croquis' : $('#mode').value;
 const echVal = () => $('#ver').value === '4' ? $('#zform').value : $('#ver').value === '2' ? (['z', 'zp', 'zm'].includes($('#ech').value) ? $('#ech').value : (+$('#ech').value || 2)) : 0;
@@ -2535,11 +2549,11 @@ function cargaPages(doc, R, PH) {
           x = b + 5;
         }
       });
-      put('   (orden de salida)');
+      put('   (orden de salida)   ·   Explosivo: ' + explName() + ' (' + (+$('#dens').value || 0.88).toFixed(2) + ' g/cm³)');
     }
     let y = 68;
     if (first) { // resumen en recuadros
-      const K = [['Taladros', String(R.n)], ['Carga total', f1(R.kg) + ' kg'], ['Máx. por retardo', f1(R.mic) + ' kg'], ['Retardos', String(R.used)], ['Faneles', String(R.fan)], ['Factor', R.rings.some(q => ringById(q.id).holes.some(x => x.kgPlan != null)) ? 'del diseño' : c.factor + ' kg/m'], ['ANFO (sacos de 25 kg)', Math.ceil(R.kg / 25 - 1e-9) + ' sacos']];
+      const K = [['Taladros', String(R.n)], ['Carga total', f1(R.kg) + ' kg'], ['Máx. por retardo', f1(R.mic) + ' kg'], ['Retardos', String(R.used)], ['Faneles', String(R.fan)], ['Factor', R.rings.some(q => ringById(q.id).holes.some(x => x.kgPlan != null)) ? 'del diseño' : c.factor + ' kg/m'], [explName() === 'ANFO' ? 'ANFO (sacos de 25 kg)' : 'Sacos de 25 kg', Math.ceil(R.kg / 25 - 1e-9) + ' sacos']];
       const bw = (W - 2 * M - 6 * 6) / 7;
       K.forEach(([k, v], i) => { const x = M + i * (bw + 6); doc.setFillColor(242, 244, 247); doc.roundedRect(x, y, bw, 34, 3, 3, 'F'); doc.setTextColor(90); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.text(k, x + 7, y + 12); doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); if (k === 'Máx. por retardo' && R.mic > lim) doc.setTextColor(200, 55, 30); doc.text(v, x + 7, y + 27); });
       y += 46;
@@ -3202,7 +3216,7 @@ function vPages(doc, b, first) {
     doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
     doc.text(['DISEÑO DE CARGUÍO', T, `DISPARO ${b.num}`].filter(Boolean).join(' - ') + (cont ? ' (continuación)' : ''), M, 38);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-    doc.text(`Secciones ${b.secs[0].name} a ${b.secs[b.secs.length - 1].name} (${b.secs.length})   ·   Taladros: ${b.n}, cada uno con su propio fanel   ·   Carga total: ${f1(b.kg)} kg   ·   Máx. por retardo: ${f1(b.mic)} kg   ·   Faneles: ${b.fan}   ·   Factor: ${c.factor} kg/m`, M, 54);
+    doc.text(`Secciones ${b.secs[0].name} a ${b.secs[b.secs.length - 1].name} (${b.secs.length})   ·   Taladros: ${b.n}, cada uno con su propio fanel   ·   Carga total: ${f1(b.kg)} kg   ·   Máx. por retardo: ${f1(b.mic)} kg   ·   Faneles: ${b.fan}   ·   Factor: ${c.factor} kg/m   ·   ${explName()}`, M, 54);
     const P = vP();
     doc.text(`${P.ord === 'piso' ? 'Cada sección: primero caja piso, al final caja techo · ' : P.ord === 'techo' ? 'Cada sección: primero caja techo · ' : ''}${vRecName()}: ${P.gh} ms entre taladros de la misma sección · ${P.g1} ms entre secciones hasta la ${P.nf}ª · luego ${P.g2} ms`, M, 67);
     doc.text(`Cara libre: ${b.num === 1 && V.hasSlot ? 'slot (no se carga)' : 'la que deja el disparo ' + (b.num - 1)}`, M, 80);
@@ -5414,10 +5428,10 @@ hook();
 
 
   /* -------------------- 7. VOD: VELOCIDAD DE DETONACIÓN (SONDA CONTINUA) -------------------- */
-  const VSPEC = [['SUPERFAM DOS (ANFO)', 0.8, 2700, 4300, null, null, 0], ['EMULNOR 3000', 1.14, 5400, 6000, 4100, 4700, 0.3048], ['EMULNOR 5000', 1.16, 5200, 5800, 3900, 4500, 0.2032], ['BOOSTER HDP-1/2 (225 g)', 1.6, 7000, 7000, null, null, 0.12], ['Otro', null, null, null, null, null, 0]];
+  const VSPEC = [['SUPERFAM DOS (ANFO)', 0.8, 2700, 4300, null, null, 0], ['SUPERFAM DOS AE (ANFO)', 0.82, 2900, 3500, null, null, 0], ['EMULNOR 3000', 1.14, 5400, 6000, 4100, 4700, 0.3048], ['EMULNOR 5000', 1.16, 5200, 5800, 3900, 4500, 0.2032], ['BOOSTER HDP-1/2 (225 g)', 1.6, 7000, 7000, null, null, 0.12], ['Otro', null, null, null, null, null, 0]];
   const VD = Object.assign({ raw: null, prof: null, mcr: {}, src: '' }, {}); let VH = ls('sv-vod-h') || [];
-  const VIDS = ['vdLab', 'vdNiv', 'vdFec', 'vdTal', 'vdCol', 'vdCeb', 'vdCebL', 'vdIPL', 'vdConf', 'vdWin', 'vdIn', 'vdFs', 'vdMax', 'vdRol', 'vdLt', 'vdAf', 'vdE1', 'vdE2'];
-  { const s = ls('sv-vod') || {}; const so = VSPEC.map(x => `<option>${x[0]}</option>`).join(''); $('#vdCol').innerHTML = so; $('#vdCeb').innerHTML = so; $('#vdCol').value = 'SUPERFAM DOS (ANFO)'; $('#vdCeb').value = 'EMULNOR 3000'; VIDS.forEach(k => { if (s[k] != null) $('#' + k).value = s[k]; }); }
+  const VIDS = ['vdLab', 'vdNiv', 'vdFec', 'vdTal', 'vdCol', 'vdCeb', 'vdCebL', 'vdIPL', 'vdConf', 'vdWin', 'vdIn', 'vdFs', 'vdMax', 'vdRol', 'vdLt', 'vdAf', 'vdE1', 'vdE2', 'vdDia'];
+  { const s = ls('sv-vod') || {}; const so = VSPEC.map(x => `<option>${x[0]}</option>`).join(''); $('#vdCol').innerHTML = so; $('#vdCeb').innerHTML = so; $('#vdCol').value = (window.SVEXPL && window.SVEXPL().name === 'SUPERFAM DOS AE') ? 'SUPERFAM DOS AE (ANFO)' : 'SUPERFAM DOS (ANFO)'; $('#vdCeb').value = 'EMULNOR 3000'; VIDS.forEach(k => { if (s[k] != null) $('#' + k).value = s[k]; }); }
   const vdSave = () => { const o = {}; VIDS.forEach(k => o[k] = $('#' + k).value); ls('sv-vod', o); };
   function vdCsv(txt) {
     const L = txt.split(/\r?\n/), T = [], D = []; let three = null;
@@ -5578,6 +5592,7 @@ hook();
     if (!has) { A.vod = null; $('#vdXl').disabled = true; $('#vdSt').innerHTML = VD.raw ? '<span class="warn">No encontré el tramo de la detonación en la señal.</span>' : ''; return; }
     const dj = E ? E.env[E.ks] : 0, d0 = dj > 0.5 ? dj : 0, est = E ? vdStable(E) : null;
     const Z = vdZones(pts, dmax, E, d0), reg = Z.reduce((a, z) => a + (isFinite(z.av) ? z.av : 0), 0) / Z.filter(z => isFinite(z.av)).length;
+    { const D = num($('#vdDia').value) || 64, c = 3000 + Math.max(0, Math.min(1, (D - 50.8) / 50.8)) * 1000; VSPEC[0][2] = Math.round(c - 300); VSPEC[0][3] = Math.round(c + 300); }
     const sp = VSPEC.find(x => x[0] === $('#vdCol').value) || VSPEC[0], conf = $('#vdConf').value !== 'no', lo = conf ? sp[2] : sp[4] ?? sp[2], hi = conf ? sp[3] : sp[5] ?? sp[3];
     const cb = VSPEC.find(x => x[0] === $('#vdCeb').value), cebL = num($('#vdCebL').value) || (cb ? cb[6] : 0) || 0.3, cp = pts.filter(q => q[0] <= cebL + 0.3).map(q => q[1]), cav = cp.length ? cp.reduce((a, b) => a + b, 0) / cp.length : NaN, csd = cp.length > 1 ? Math.sqrt(cp.reduce((a, b) => a + (b - cav) ** 2, 0) / (cp.length - 1)) : 0;
     const cebOk = !d0 && cp.length >= 3 && csd / cav <= 0.2, gl = E ? (() => { const k1 = E.env.findIndex((x, k) => k >= E.ks && x >= dmax - 1e-6); return (dmax - d0) / (((k1 > 0 ? k1 : E.ke) - E.ks) * E.bw) * 1000; })() : (Z.every(z => isFinite(z.gl)) ? dmax / Z.reduce((a, z) => a + (z.b - z.a) / z.gl, 0) : NaN), ipl = num($('#vdIPL').value);
@@ -5642,6 +5657,8 @@ hook();
   $('#vdMcrF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; VD.mcr = vdMcr(await f.text()); if (VD.mcr.IPL) $('#vdIPL').value = num(VD.mcr.IPL); if (VD.mcr.Labor && !$('#vdLab').value) $('#vdLab').value = VD.mcr.Labor; $('#vdMcrT').innerHTML = Object.entries(VD.mcr).map(([k, v]) => `<b>${esc(k)}</b> ${esc(v)}`).join(' · ') || '<span class="warn">No encontré parámetros conocidos en el .mcr.</span>'; vdRun(); };
   $('#vdXlsF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { $('#vdMsg').innerHTML = `<span class="ok">${esc(await vdPlantilla(f))}</span>`; VD.raw = null; vdRun(); vdHist(); } catch (er) { $('#vdMsg').innerHTML = `<span class="warn">No se pudo leer: ${esc(er.message)}</span>`; } };
   $('#vdPs').onchange = () => { const p = VD.plant && VD.plant[+$('#vdPs').value]; if (!p) return; $('#vdIn').value = p.p.map(q => q.join('\t')).join('\n'); const m = p.ttl.match(/Ensayo[^:]*:\s*([^,]+?)\s+Nv\s*(\d+),?\s*([\d/]+)?/i); if (m) { $('#vdLab').value = m[1]; $('#vdNiv').value = m[2]; if (m[3]) $('#vdFec').value = m[3]; } vdRun(); };
+  window.addEventListener('sv-expl', () => { const x = window.SVEXPL(); const v = x.name === 'SUPERFAM DOS AE' ? 'SUPERFAM DOS AE (ANFO)' : x.name === 'SUPERFAM DOS' ? 'SUPERFAM DOS (ANFO)' : null; if (v) { $('#vdCol').value = v; vdSave(); } });
+  { const d = num($('#diam') && $('#diam').value); if (d > 0 && !(ls('sv-vod') || {}).vdDia) $('#vdDia').value = d; }
   $('#vdCeb').onchange = () => { const c = VSPEC.find(x => x[0] === $('#vdCeb').value); if (c && c[6]) $('#vdCebL').value = c[6]; vdRun(); };
   VIDS.filter(k => k !== 'vdCeb').forEach(k => $('#' + k).addEventListener('change', () => { if ((k === 'vdIPL' || k === 'vdFs') && VD.file) { try { VD.raw = vdMtpr(VD.file); } catch (er) {} } vdRun(); }));
   $('#vdSaveH').onclick = () => { const R = A.vod; if (!R) return; VH.push({ fec: $('#vdFec').value, lab: $('#vdLab').value, niv: $('#vdNiv').value, col: $('#vdCol').value, ceb: $('#vdCeb').value, ipl: R.ipl || null, f: R.Z[0].av, c: R.Z[2].av, r: R.reg, g: R.gl, e: R.est ? R.est.v : null, cok: R.cebOk ? `Confiable (${fx(R.cav, 0)} m/s)` : 'No confiable' }); ls('sv-vod-h', VH); vdHist(); $('#vdHm').textContent = 'Ensayo guardado en el historial.'; };
@@ -5989,6 +6006,7 @@ hook();
   const bandOf = (B, v) => B.findIndex(b => v >= b[0] && v < b[1]);
   const tCol = (t, a, b, ev) => { let f; if (ev && ev.length > 1) { let i = ev.findIndex(x => x >= t); if (i < 0) i = ev.length - 1; f = i / (ev.length - 1); } else f = b > a ? Math.max(0, Math.min(1, (t - a) / (b - a))) : 0; return `hsl(${Math.round(230 - 230 * f)},72%,46%)`; };
   function smModel() {
+    if (!SM.Eset) { const x = window.SVEXPL && window.SVEXPL(); if (x && x.E) SM.E = x.E; }
     const R = (PT.R || []).filter(x => x.use); if (!R.length) return null;
     let z = 0; const rings = R.map((x, k) => { if (k) z += x.B; return { x, g: x.g, z, name: x.r.name }; });
     const holes = [], els = []; const dl = 0.25;
@@ -6173,7 +6191,7 @@ hook();
     $('#smRings').innerHTML = !M ? '' : `<thead><tr><th>Fila</th><th class="n">Posición (m)</th><th class="n">Burden (m)</th><th class="n">Taladros</th><th class="n">kg</th><th class="n">Con tiempo</th><th>Sección de la labor</th></tr></thead><tbody>` + M.rings.map((r, i) => { const hs = M.holes.filter(h => h.ri === i); return `<tr><td><b>${esc(r.name)}</b></td><td class="n">${fx(r.z, 2)}</td><td class="n">${fx(r.x.B, 2)}</td><td class="n">${hs.length}</td><td class="n">${fx(hs.reduce((a, h) => a + h.kg, 0), 1)}</td><td class="n">${hs.filter(h => h.ms != null).length}</td><td>${r.g.gal ? 'del diseño (PDF)' : 'galería de los datos'}</td></tr>`; }).join('') + '</tbody>';
     $('#smMsg').innerHTML = M ? (M.sinT ? `<span class="warn">${M.sinT} taladros cargados sin tiempo: en Secuenciamiento elige una opción para que la detonación y Heelan usen sus faneles.</span>` : '') : '<span class="warn">No hay secciones. Carga los diseños en Secuenciamiento (y ponlas en "Filas a disparar").</span>';
   }
-  [['smE', 'E'], ['smSig', 'sig'], ['smKh', 'kh'], ['smAh', 'ah'], ['smVr', 'vr']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { SM[k] = e.target.value === '' ? '' : +e.target.value; smSave(); smData(); }));
+  [['smE', 'E'], ['smSig', 'sig'], ['smKh', 'kh'], ['smAh', 'ah'], ['smVr', 'vr']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { SM[k] = e.target.value === '' ? '' : +e.target.value; if (k === 'E') SM.Eset = e.target.value !== ''; smSave(); smData(); }));
   [['smK', 'cbK'], ['smA', 'cbA'], ['smB', 'cbB'], ['smPc', 'cbPc']].forEach(([a, b]) => $('#' + a).addEventListener('change', e => { $('#' + b).value = e.target.value; ls('sv-cob', cbP()); smData(); }));
   function smCur() { const W = WZ['c-sim']; if (!W) return; const s = W.secs[W.cur], k = s && s.dataset.sm; smStop(); if (k) smShow(k); else smData(); wzRefresh(); }
   window.addEventListener('resize', () => { if (setMode.cur === 'c-sim' && S3.R && S3.R.cv.parentNode && S3.R.cv.offsetParent) { sm3Size(S3.R.cv.parentNode); sm3Cam(); } });
