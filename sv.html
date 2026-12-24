@@ -285,6 +285,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
 
           <p class="note">El ANFO por metro se calcula con la densidad y el diámetro de carguío (kg/m = densidad × π × diámetro² ÷ 4); con tubo de 51 mm pon 51. La carga límite solo sirve para marcar la opción recomendada. "No juntar 2 taladros de más de": dos taladros con más de esa carga nunca salen en el mismo retardo (0 = sin límite).</p>
           <div class="row" style="margin-top:10px">
+            <label class="f">Tipo de cebo<select id="ceboT"><option>EMULNOR 3000 1½" × 12"</option><option>EMULNOR 3000 1¼" × 12"</option><option>EMULNOR 5000 1½" × 8"</option><option>EMULNOR 5000 1½" × 12"</option><option>BOOSTER HDP-1/2 (225 g)</option></select></label>
             <label class="f">Cebos por taladro<select id="cebmode"><option value="Regla">Regla por longitud</option><option value="Manual">Manual (columna editable)</option></select></label>
             <label class="f">Longitud de referencia<select id="cebbase"><option>Perforada</option><option>Cargada</option></select></label>
           </div>
@@ -433,6 +434,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <div class="row" style="margin-top:10px">
       <label class="f">Labor<input id="vlabor" type="text" style="min-width:200px"></label>
       <label class="f">Nivel / veta<input id="vnivel" type="text" style="min-width:200px"></label>
+      <label class="f">Tipo de cebo<select id="vceboT"><option>EMULNOR 3000 1½" × 12"</option><option>EMULNOR 3000 1¼" × 12"</option><option>EMULNOR 5000 1½" × 8"</option><option>EMULNOR 5000 1½" × 12"</option><option>BOOSTER HDP-1/2 (225 g)</option></select></label>
       <label class="f">Explosivo de columna<select id="vexpl"><option>SUPERFAM DOS</option><option>SUPERFAM DOS AE</option><option value="Otro">Otro (ANFO)</option></select></label>
       <span class="note" style="align-self:flex-end">Van en el título del PDF.</span>
     </div>
@@ -2161,6 +2163,14 @@ function explSet(v, fromUser) { ['#expl', '#vexpl'].forEach(id => { const el = $
   const e = EXPL[v]; if (fromUser && e) { $('#dens').value = e.d.toFixed(2); calcFactor(); recompute(); const fr = document.getElementById('fRws'); if (fr) { fr.value = e.rws; fr.dispatchEvent(new Event('input', { bubbles: true })); } const fd = document.getElementById('fRho'); if (fd) { fd.value = e.d.toFixed(2); fd.dispatchEvent(new Event('input', { bubbles: true })); } }
   explNote(); window.dispatchEvent(new Event('sv-expl')); }
 { let v0 = 'SUPERFAM DOS'; try { v0 = localStorage.getItem('sv-expl') || v0; } catch (e) {} explSet(v0, false); }
+// cebos (ficha EMULNOR FT-040, cajas de 25 kg) y booster
+const CEBOS = { 'EMULNOR 3000 1½" × 12"': { pz: 64, L: 0.305 }, 'EMULNOR 3000 1¼" × 12"': { pz: 94, L: 0.305 }, 'EMULNOR 5000 1½" × 8"': { pz: 94, L: 0.203 }, 'EMULNOR 5000 1½" × 12"': { pz: 62, L: 0.305 }, 'BOOSTER HDP-1/2 (225 g)': { kg: 0.225, L: 0.12 } };
+const ceboName = () => ($('#ceboT') || {}).value || 'EMULNOR 3000 1½" × 12"';
+const ceboKg = n => { const c = CEBOS[n || ceboName()]; return c ? (c.kg || 25 / c.pz) : 0; };
+window.SVCEBO = () => ({ name: ceboName(), kg: ceboKg(), ...(CEBOS[ceboName()] || {}) });
+function ceboSet(v) { if (!CEBOS[v]) v = 'EMULNOR 3000 1½" × 12"'; ['#ceboT', '#vceboT'].forEach(id => { const el = $(id); if (el) el.value = v; }); try { localStorage.setItem('sv-cebo', v); } catch (e) {} window.dispatchEvent(new Event('sv-cebo')); }
+{ let v0 = ''; try { v0 = localStorage.getItem('sv-cebo') || ''; } catch (e) {} ceboSet(v0); }
+['#ceboT', '#vceboT'].forEach(id => $(id).addEventListener('change', e => ceboSet(e.target.value)));
 ['#expl', '#vexpl'].forEach(id => $(id).addEventListener('change', e => explSet(e.target.value, true)));
 $('#diam').addEventListener('input', explNote);
 const VER_TXT = { 1: 'Abanicos (radiales)', 4: 'Zanja y luego abanicos', 2: 'Filas con cara libre al costado', 3: 'Varias filas como el croquis TJ 135' };
@@ -2565,12 +2575,13 @@ function cargaPages(doc, R, PH) {
           x = b + 5;
         }
       });
-      put('   (orden de salida)   ·   Explosivo: ' + explName() + ' (' + (+$('#dens').value || 0.88).toFixed(2) + ' g/cm³)');
+      put('   (orden de salida)   ·   Explosivo: ' + explName() + ' (' + (+$('#dens').value || 0.88).toFixed(2) + ' g/cc)   ·   Cebo: ' + ceboName());
     }
     let y = 68;
     if (first) { // resumen en recuadros
       const K = [['Taladros', String(R.n)], ['Carga total', f1(R.kg) + ' kg'], ['Máx. por retardo', f1(R.mic) + ' kg'], ['Retardos', String(R.used)], ['Faneles', String(R.fan)], ['Factor', R.rings.some(q => ringById(q.id).holes.some(x => x.kgPlan != null)) ? 'del diseño' : c.factor + ' kg/m'], [explName() === 'ANFO' ? 'ANFO (sacos de 25 kg)' : 'Sacos de 25 kg', Math.ceil(R.kg / 25 - 1e-9) + ' sacos']];
-      const bw = (W - 2 * M - 6 * 6) / 7;
+      { const nc = R.rings.reduce((a, r) => a + (r.holes || []).filter(h => h.on).reduce((b, h) => b + (+h.ceb || 0), 0), 0), cb = CEBOS[ceboName()]; if (nc) { const cj = cb && cb.pz ? Math.ceil(nc / cb.pz - 1e-9) : 0; K.push([`Cebos${cj ? ` (${cj} caja${cj > 1 ? 's' : ''})` : ''}`, `${nc} · ${f1(nc * ceboKg())} kg`]); } }
+      const bw = (W - 2 * M - 6 * (K.length - 1)) / K.length;
       K.forEach(([k, v], i) => { const x = M + i * (bw + 6); doc.setFillColor(242, 244, 247); doc.roundedRect(x, y, bw, 34, 3, 3, 'F'); doc.setTextColor(90); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.text(k, x + 7, y + 12); doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); if (k === 'Máx. por retardo' && R.mic > lim) doc.setTextColor(200, 55, 30); doc.text(v, x + 7, y + 27); });
       y += 46;
     } else y += 6;
@@ -3232,7 +3243,7 @@ function vPages(doc, b, first) {
     doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
     doc.text(['DISEÑO DE CARGUÍO', T, `DISPARO ${b.num}`].filter(Boolean).join(' - ') + (cont ? ' (continuación)' : ''), M, 38);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-    doc.text(`Secciones ${b.secs[0].name} a ${b.secs[b.secs.length - 1].name} (${b.secs.length})   ·   Taladros: ${b.n}, cada uno con su propio fanel   ·   Carga total: ${f1(b.kg)} kg   ·   Máx. por retardo: ${f1(b.mic)} kg   ·   Faneles: ${b.fan}   ·   Factor: ${c.factor} kg/m   ·   ${explName()}`, M, 54);
+    doc.text(`Secciones ${b.secs[0].name} a ${b.secs[b.secs.length - 1].name} (${b.secs.length})   ·   Taladros: ${b.n}, cada uno con su propio fanel   ·   Carga total: ${f1(b.kg)} kg   ·   Máx. por retardo: ${f1(b.mic)} kg   ·   Faneles: ${b.fan}   ·   Factor: ${c.factor} kg/m   ·   ${explName()}   ·   Cebo: ${ceboName()}`, M, 54);
     const P = vP();
     doc.text(`${P.ord === 'piso' ? 'Cada sección: primero caja piso, al final caja techo · ' : P.ord === 'techo' ? 'Cada sección: primero caja techo · ' : ''}${vRecName()}: ${P.gh} ms entre taladros de la misma sección · ${P.g1} ms entre secciones hasta la ${P.nf}ª · luego ${P.g2} ms`, M, 67);
     doc.text(`Cara libre: ${b.num === 1 && V.hasSlot ? 'slot (no se carga)' : 'la que deja el disparo ' + (b.num - 1)}`, M, 80);
@@ -5765,6 +5776,7 @@ hook();
   $('#vdMcrF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; VD.mcr = vdMcr(await f.text()); if (VD.mcr.IPL) $('#vdIPL').value = num(VD.mcr.IPL); if (VD.mcr.Labor && !$('#vdLab').value) $('#vdLab').value = VD.mcr.Labor; $('#vdMcrT').innerHTML = Object.entries(VD.mcr).map(([k, v]) => `<b>${esc(k)}</b> ${esc(v)}`).join(' · ') || '<span class="warn">No encontré parámetros conocidos en el .mcr.</span>'; vdRun(); };
   $('#vdXlsF').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { $('#vdMsg').innerHTML = `<span class="ok">${esc(await vdPlantilla(f))}</span>`; VD.raw = null; vdRun(); vdHist(); } catch (er) { $('#vdMsg').innerHTML = `<span class="warn">No se pudo leer: ${esc(er.message)}</span>`; } };
   $('#vdPs').onchange = () => { const p = VD.plant && VD.plant[+$('#vdPs').value]; if (!p) return; $('#vdIn').value = p.p.map(q => q.join('\t')).join('\n'); const m = p.ttl.match(/Ensayo[^:]*:\s*([^,]+?)\s+Nv\s*(\d+),?\s*([\d/]+)?/i); if (m) { $('#vdLab').value = m[1]; $('#vdNiv').value = m[2]; if (m[3]) $('#vdFec').value = m[3]; } vdRun(); };
+  window.addEventListener('sv-cebo', () => { const v = window.SVCEBO().name; if (VSPEC.some(x => x[0] === v)) { $('#vdCeb').value = v; const c = VSPEC.find(x => x[0] === v); if (c && c[6]) $('#vdCebL').value = c[6]; vdSave(); } });
   window.addEventListener('sv-expl', () => { const x = window.SVEXPL(); const v = x.name === 'SUPERFAM DOS AE' ? 'SUPERFAM DOS AE (ANFO)' : x.name === 'SUPERFAM DOS' ? 'SUPERFAM DOS (ANFO)' : null; if (v) { $('#vdCol').value = v; vdSave(); } });
   { const d = num($('#diam') && $('#diam').value); if (d > 0 && !(ls('sv-vod') || {}).vdDia) $('#vdDia').value = d; }
   $('#vdCeb').onchange = () => { const c = VSPEC.find(x => x[0] === $('#vdCeb').value); if (c && c[6]) $('#vdCebL').value = c[6]; vdRun(); };
