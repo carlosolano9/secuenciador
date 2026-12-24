@@ -104,6 +104,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .hitem .ht{display:flex;gap:8px;align-items:center}.hitem .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;color:#fff}.tag.cuerpos{background:#1f4e78}.tag.vetas{background:#8c564b}.tag.campo{background:#2e7d4f}
 .hitem b{font-size:16px}.hitem .row{gap:6px}.hitem button{min-height:34px;padding:4px 12px;font-size:13.5px}
 .pvbox{margin-top:10px;max-height:80vh;overflow:auto;background:#6f757a;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:16px;align-items:center}.pvbox:empty{display:none}.pvbox>.note,.pvbox>.warn{color:#fff;margin:0}.pvpage{margin:0;width:100%;max-width:1100px}.pvpage canvas{background:#fff;box-shadow:0 2px 10px #0006;display:block}.pvpage figcaption{color:#eef;font-size:12px;text-align:center;margin-top:4px}
+.vdtm{display:grid;grid-template-columns:1fr;gap:14px}.vdtmR{order:-1}.vdtmL{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:700px){.vdtmL{grid-template-columns:1fr}}.vdtm [hidden]{display:none!important}.vdtm .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.vdtm .seg button{border:0;border-radius:0;background:transparent;color:inherit;padding:7px 12px}.vdtm .seg button.on{background:#c8371e;color:#fff}.vdtmC{border:2px solid var(--line);border-radius:10px;padding:12px 14px}.vdtmT{display:flex;align-items:center;gap:8px}.vdtmT i,.vdtmI i{width:11px;height:11px;border-radius:2px;flex:none}.vdtmT input{border:0;background:transparent;font-weight:600;color:inherit;padding:2px;width:100%}.vdtmV b{font-size:38px;line-height:1.1}.vdtmC .seg button{padding:6px 9px;font-size:13px}.vdtmH{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:var(--soft)}.vdtmI{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer}.vdtmI.on{background:light-dark(#eef2f6,#2a2f35)}.vdtmI span{flex:1}.vdtmI small{color:var(--soft)}.vdtmI b{min-width:52px;text-align:right}.vdtmI button{padding:2px 7px}.vdtg.on{background:#1f1f1f;color:#fff}
 .vdgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:12px;margin-top:10px}.vdgr canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px}@media(max-width:600px){.vdgr{grid-template-columns:1fr}}
 .smbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-bottom:8px}.smbar .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.smbar .seg button{border:0;border-radius:0;background:transparent;color:inherit;padding:7px 14px}.smbar .seg button.on{background:#c8371e;color:#fff}
 .smbar .sm3o{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}.smbar [hidden]{display:none!important}.smtl{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.smtl input{flex:1;min-width:120px}.smtl span{font-size:14px;flex:0 1 auto}
@@ -813,6 +814,21 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <h2><b></b> Señal de la sonda</h2>
     <p class="note" id="vdN1">Disponible cuando cargas el CSV crudo de la sonda.</p>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="vdC1" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
+  </section>
+  <section class="panel" data-step="Curva y tramos" data-grp="Análisis" data-done="#vdTmB:not([hidden])">
+    <h2><b></b> Curva y tramos</h2><p class="note" id="vdTmN">Carga el archivo del equipo (.mtpr) o el CSV de DAS en "Datos del ensayo".</p>
+    <div id="vdTmB" class="vdtm" hidden>
+      <div class="vdtmL"><div class="vdtmC" id="vdTmC"></div>
+        <div><div class="vdtmH"><span>TRAMOS</span><button type="button" class="ghost" id="vdTmNew">+ Nuevo</button></div>
+        <div id="vdTmList"></div><p class="note" id="vdTmHint"></p><p class="note" id="vdTmCo"></p></div></div>
+      <div class="vdtmR"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+          <div class="seg" id="vdTmVw"><button type="button" data-v="cv">Curva y VOD</button><button type="button" data-v="lc">VOD local (régimen)</button></div>
+          <button type="button" class="ghost vdtg" id="vdTmCar">Carga en el gráfico</button>
+          <div class="seg" id="vdTmAx" hidden><button type="button" data-v="t">Tiempo</button><button type="button" data-v="d">Distancia</button></div>
+          <button type="button" class="ghost vdtg" id="vdTmRg" hidden>Velocidad de régimen</button>
+          <span style="flex:1"></span><button type="button" class="ghost" id="vdTmU" title="Deshacer" aria-label="Deshacer">↶</button><button type="button" class="ghost" id="vdTmR" title="Rehacer" aria-label="Rehacer">↷</button></div>
+        <canvas id="vdTmCv" style="display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px;touch-action:none"></canvas></div>
+    </div>
   </section>
   <section class="panel" data-step="Perfil de VOD" data-grp="Análisis" data-done="#vdB2:not([hidden])">
     <h2><b></b> Perfil de VOD</h2><p class="note" id="vdN2">Carga el CSV, la plantilla o pega el perfil en "Datos del ensayo".</p>
@@ -5619,7 +5635,7 @@ hook();
     if (E) { let kE = E.ke; const j = E.env.findIndex((x, k) => k >= E.ks && x >= R.dmax - 1e-6); if (j > 0 && j < kE) kE = j; tr = []; for (let i = E.ks; i <= kE; i++) tr.push([+((i - E.ks + 0.5) * E.bw).toFixed(4), +E.env[i].toFixed(4)]); }
     const fl = {}; VIDS.filter(k => k !== 'vdIn').forEach(k => fl[k] = $('#' + k).value);
     return { fec: $('#vdFec').value, lab: $('#vdLab').value, niv: $('#vdNiv').value, col: $('#vdCol').value, ceb: $('#vdCeb').value, ipl: R.ipl || null, f: R.Z[0].av, c: R.Z[2].av, r: R.reg, g: R.gl, e: R.est ? R.est.v : (R.x ? R.x.Vs : null), ru: R.x ? R.x.ru : null, pd: R.x ? R.x.pd : null, idl: R.x ? R.x.id : null, dia: num($('#vdDia').value) || null, rho: vdRho(), cond: $('#vdCond').value, sleep: $('#vdSleep').value === '' ? null : num($('#vdSleep').value), ppv: num($('#vdPPV').value) || null, dg: num($('#vdDg').value) || null, kg: num($('#vdKg').value) || null, cok: R.cebOk ? `Confiable (${fx(R.cav, 0)} m/s)` : 'No confiable',
-      lt: num($('#vdMax').value) || null, lo: R.lo || null, hi: R.hi || null, dmax: +R.dmax.toFixed(3), src: VD.src || '', tr, pf: R.pts.map(p => [+p[0].toFixed(3), Math.round(p[1])]), fl, ts: Date.now() };
+      lt: num($('#vdMax').value) || null, lo: R.lo || null, hi: R.hi || null, dmax: +R.dmax.toFixed(3), src: VD.src || '', tm: vdTramos(), tr, pf: R.pts.map(p => [+p[0].toFixed(3), Math.round(p[1])]), fl, ts: Date.now() };
   }
   const vbKey = h => nk(h.lab) + '|' + nk(h.niv) + '|' + nk(h.fec);
   function vdBook(H) {
@@ -5677,6 +5693,7 @@ hook();
       z.s(0, 1, `ENSAYO ${i + 1}: ${h.lab || ''}${h.niv ? ' Nv ' + h.niv : ''} · ${h.fec || ''}`, 1);
       [['Explosivo columna', h.col], ['Cebo', h.ceb], ['IPL (m)', nv(h.ipl)], ['Longitud cargada (m)', nv(h.lt)], ['Recorrido usado (m)', nv(h.dmax)], ['Diámetro (mm)', nv(h.dia)], ['Densidad (g/cc)', nv(h.rho)], ['Archivo fuente', h.src]].forEach(([k, v], j) => { z.s(0, 3 + j, k, 8); z.s(1, 3 + j, v ?? '', typeof v === 'number' ? 6 : 4); });
       [['VOD columna estable (m/s)', h.e], ['VOD global (m/s)', h.g], ['VOD régimen (m/s)', h.r], ['VOD fondo (m/s)', h.f], ['VOD collar (m/s)', h.c], ['Ficha mín (m/s)', h.lo], ['Ficha máx (m/s)', h.hi], ['VOD del cebo', h.cok]].forEach(([k, v], j) => { z.s(3, 3 + j, k, 8); z.s(4, 3 + j, isF(v) ? Math.round(v) : v || '', isF(v) ? 5 : 4); });
+      if ((h.tm || []).length) { z.s(5, 2, 'Tramo (desde–hasta ms)', 3); z.s(6, 2, 'VOD (m/s)', 3); h.tm.slice(0, 11).forEach((t, j) => { z.s(5, 3 + j, `${t.n} (${t.a}–${t.b})`, 4); z.s(6, 3 + j, isF(t.v) ? t.v : '', 5); }); }
       ['Tiempo (ms)', 'Distancia (m)', '', 'Distancia (m)', 'VOD local (m/s)', 'Ficha mín', 'Ficha máx'].forEach((t, j) => t && z.s(j, t0 - 1, t, 3));
       tr.forEach((p, k) => { z.s(0, t0 + k, p[0], 7); z.s(1, t0 + k, p[1], 7); });
       pf.forEach((p, k) => { z.s(3, t0 + k, p[0], 7); z.s(4, t0 + k, p[1], 5); if (isF(h.lo)) { z.s(5, t0 + k, +h.lo, 5); z.s(6, t0 + k, +h.hi, 5); } });
@@ -5684,7 +5701,7 @@ hook();
       const ch = []; const tE = t0 + Math.max(tr.length, 1) - 1, pE = t0 + Math.max(pf.length, 1) - 1, col = PAL[i % PAL.length];
       if (tr.length) ch.push(scatter(`Distancia vs. tiempo - ${h.lab || ''} ${h.fec || ''}`, 'Tiempo (ms)', 'Distancia (m)', [{ n: 'Distancia', x: [`${q}$A$${t0}:$A$${tE}`, tr.map(p => p[0])], y: [`${q}$B$${t0}:$B$${tE}`, tr.map(p => p[1])], c: col }], { leg: false, x: { nf: '0.0' }, y: { nf: '0.0' } }));
       if (pf.length) ch.push(scatter(`VOD vs. distancia - ${h.lab || ''} ${h.fec || ''}`, 'Distancia desde el fondo (m)', 'VOD (m/s)', [{ n: 'VOD local', x: [`${q}$D$${t0}:$D$${pE}`, pf.map(p => p[0])], y: [`${q}$E$${t0}:$E$${pE}`, pf.map(p => p[1])], c: col, m: 4 }].concat(isF(h.lo) ? [['F', 'Ficha mín', +h.lo, '7F8C8D'], ['G', 'Ficha máx', +h.hi, '1F1F1F']].map(([c, n, v, co]) => ({ n, x: [`${q}$D$${t0}:$D$${pE}`, pf.map(p => p[0])], y: [`${q}$${c}$${t0}:$${c}$${pE}`, pf.map(() => v)], c: co, d: 1, w: 12700 })) : []), { x: { nf: '0.0' } }));
-      return { nm, x: z.xml([24, 22, 3, 26, 16, 10, 10], { fr: t0 - 1, hr: {} }), ch, pos: ch.map((_, k) => [8 + 0, t0 - 2 + k * 22]) }; });
+      return { nm, x: z.xml([24, 22, 3, 26, 16, 26, 12], { fr: t0 - 1, hr: {} }), ch, pos: ch.map((_, k) => [8 + 0, t0 - 2 + k * 22]) }; });
     // curvas de todos los ensayos y correlaciones
     const wT = ES.filter(e => (e.h.tr || []).length), wP = ES.filter(e => (e.h.pf || []).length);
     if (wT.length) gch.push(scatter('Distancia vs. tiempo de todos los ensayos', 'Tiempo desde el inicio (ms)', 'Distancia (m)', wT.map(({ q, h }) => { const k = ES.findIndex(e => e.h === h), n = h.tr.length, e = 16 + n - 1; return { n: `${h.lab || ''} ${h.fec || ''}`.trim(), x: [`${q}$A$16:$A$${e}`, h.tr.map(p => p[0])], y: [`${q}$B$16:$B$${e}`, h.tr.map(p => p[1])], c: PAL[k % PAL.length], w: 19050 }; }), { x: { nf: '0.0' }, y: { nf: '0.0' } }));
@@ -5731,6 +5748,128 @@ hook();
   vbGet('book').then(h => { if (h) { VB.h = h; vbBtn(); } });
   async function vdSaveEnsayo() { const R = A.vod; if (!R) return; const e = vdEntry(), j = VH.findIndex(x => vbKey(x) === vbKey(e)); if (j >= 0) VH[j] = e; else VH.push(e); ls('sv-vod-h', VH); vdHist();
     $('#vdHm').textContent = j >= 0 ? `Ensayo ${e.lab} ${e.fec} actualizado en el historial.` : 'Ensayo guardado en el historial.'; if (VB.h) await vbWrite(); else vbMsg('Para que el Excel se rellene solo, pulsa <b>Vincular libro Excel</b> una vez (Chrome/Edge en la PC). Si no, usa <b>Descargar libro</b>.'); }
+  /* ---- Curva y tramos: VOD por tramos elegidos sobre la curva distancia–tiempo (regresión, 2 puntos o a mano) y VOD local ---- */
+  const TM = { src: null, L: [], sel: 0, und: [], red: [], vw: 'cv', ax: 'd', car: true, reg: true, hv: null, dr: null, S: ls('sv-vod-tm') || {} };
+  const TMC = ['#1f6fb2', '#c2185b', '#00897b', '#e67e22', '#6a1b9a', '#795548', '#455a64', '#c0a000'];
+  const tmSnap = () => JSON.stringify(TM.L.map(({ n, a, b, m, p, c }) => ({ n, a, b, m, p, c })));
+  const tmSave = () => { if (!TM.src) return; TM.S[TM.src] = JSON.parse(tmSnap()); const k = Object.keys(TM.S); if (k.length > 40) delete TM.S[k[0]]; ls('sv-vod-tm', TM.S); };
+  const tmPush = s => { TM.und.push(s); if (TM.und.length > 60) TM.und.shift(); TM.red = []; };
+  function tmFit(t) { // t: {a, b (ms desde el inicio), m: 'lr'|'2p'|'man', p}
+    const E = A.vod.E, bw = E.bw, N = E.env.length - E.ks, x = i => (i + 0.5) * bw, y = i => E.env[E.ks + i], cl = v => Math.max(0, Math.min(N - 1, v));
+    const i0 = cl(Math.round(t.a / bw - 0.5)), i1 = cl(Math.round(t.b / bw - 0.5)); if (i1 - i0 < 2) return { v: NaN, r2: NaN, L: NaN, dt: (i1 - i0) * bw };
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0; const n = i1 - i0 + 1; for (let i = i0; i <= i1; i++) { const a = x(i), b = y(i); sx += a; sy += b; sxx += a * a; sxy += a * b; syy += b * b; }
+    const vx = sxx - sx * sx / n, vxy = sxy - sx * sy / n, vy = syy - sy * sy / n; let s, c;
+    if (t.m === 'man' && t.p) { s = (t.p[3] - t.p[1]) / (t.p[2] - t.p[0] || 1e-9); c = t.p[1] - s * t.p[0]; }
+    else if (t.m === '2p') { s = (y(i1) - y(i0)) / (x(i1) - x(i0)); c = y(i0) - s * x(i0); }
+    else { s = vxy / vx; c = (sy - s * sx) / n; }
+    let ss = 0; for (let i = i0; i <= i1; i++) ss += (y(i) - (s * x(i) + c)) ** 2;
+    const dt = x(i1) - x(i0); return { v: s * 1000, s, c, r2: vy > 0 ? 1 - ss / vy : NaN, L: s * dt, dt, i0, i1, d0: y(i0), d1: y(i1) };
+  }
+  const tmT = d => { const E = A.vod.E; const k = E.env.findIndex((v, i) => i >= E.ks && v >= d); return k < 0 ? (E.ke - E.ks + 1) * E.bw : (k - E.ks + 0.5) * E.bw; };
+  function tmInit() { const R = A.vod, E = R.E, Tm = (E.ke - E.ks + 1) * E.bw, L = [];
+    if (R.cebL > (R.d0 || 0) + 0.25 && R.dmax > R.cebL + 0.5) L.push({ n: 'Cebo', a: +tmT((R.d0 || 0) + 0.02).toFixed(3), b: +tmT(R.cebL).toFixed(3), m: 'lr' });
+    if (R.est) L.push({ n: 'Columna estable', a: +((R.est.a + 0.5) * E.bw).toFixed(3), b: +((R.est.b + 0.5) * E.bw).toFixed(3), m: 'lr' });
+    else L.push({ n: 'Columna', a: +tmT(Math.max(R.cebL || 0, R.dmax * 0.25)).toFixed(3), b: +(Tm * 0.97).toFixed(3), m: 'lr' });
+    return L; }
+  const tmCol = (t, i) => t.c || TMC[i % TMC.length];
+  const tmPct = v => { const R = A.vod; return R.lo && R.hi && isFinite(v) ? (v / ((R.lo + R.hi) / 2) - 1) * 100 : NaN; };
+  // dibujo (también se usa para el PDF con un canvas aparte)
+  function tmDraw(cv, o = {}) {
+    const R = A.vod, E = R.E, vw = o.vw || TM.vw, car = o.car ?? TM.car, W = 900, H = 520, ctx = canvasBox(cv, W, H), bw = E.bw, N = E.env.length - E.ks;
+    const lc = num($('#vdMax').value) || R.dmax, lt = num($('#vdLt').value), top = Math.max(R.dmax, car ? Math.max(lc, lt || 0) : 0) + 0.25;
+    const L = car ? 150 : 70, Rr = W - 18, T = 30, B = H - 56; const gm = { L, Rr, T, B };
+    const bar = (Y, d0, d1) => { if (!car) return; const x0 = 52, w = 34, seg = [[0, R.cebL, '#c8371e', $('#vdCeb').value], [R.cebL, lc, '#1f6fb2', $('#vdCol').value]].concat(lt > lc ? [[lc, lt, '#5d5d5d', 'Taco']] : []);
+      seg.forEach(([a, b, c, nm]) => { a = Math.max(a, d0); b = Math.min(b, d1); if (b <= a) return; const ya = Y(a), yb = Y(b); ctx.fillStyle = c; ctx.fillRect(x0, yb, w, ya - yb); ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 + .5, yb + .5, w - 1, ya - yb - 1);
+        if (ya - yb > 40) { ctx.save(); ctx.beginPath(); ctx.rect(x0, yb, w, ya - yb); ctx.clip(); ctx.translate(x0 + w / 2 + 4, (ya + yb) / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(String(nm || '').slice(0, 34), 0, 0); ctx.restore(); } });
+      ctx.fillStyle = '#555'; ctx.font = '10px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText('Fondo', x0 + w / 2, Y(d0) + 12); };
+    if (vw === 'cv') {
+      let kEnd = Math.min(N - 1, Math.round((E.ke - E.ks) * 1.12) + 2); const Tx = (kEnd + 1) * bw, d0 = 0, d1 = top;
+      const X = t => L + t / Tx * (Rr - L), Y = d => B - (d - d0) / (d1 - d0) * (B - T); Object.assign(gm, { X, Y, Tx, d0, d1 });
+      linAxes(ctx, L, T, Rr, B, ticks(0, Tx), ticks(d0, d1), 'Tiempo desde el inicio (ms)', 'Distancia desde el fondo (m)', X, Y);
+      bar(Y, d0, d1);
+      TM.L.forEach((t, i) => { const f = t.f || tmFit(t), c = tmCol(t, i), on = i === TM.sel && !o.pdf; if (!isFinite(f.v)) return; const xa = X(t.a), xb = X(t.b);
+        ctx.fillStyle = c + (on ? '22' : '10'); ctx.fillRect(xa, Y(f.d1), xb - xa, Y(f.d0) - Y(f.d1)); ctx.setLineDash([4, 4]); ctx.strokeStyle = c; ctx.lineWidth = on ? 1.6 : 1;
+        [xa, xb].forEach(x => { ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, B); ctx.stroke(); }); [f.d0, f.d1].forEach(d => { ctx.beginPath(); ctx.moveTo(L, Y(d)); ctx.lineTo(Rr, Y(d)); ctx.globalAlpha = .45; ctx.stroke(); ctx.globalAlpha = 1; }); ctx.setLineDash([]); });
+      ctx.strokeStyle = '#37474f'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= kEnd; i++) { const px = X((i + 0.5) * bw), py = Y(E.env[E.ks + i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
+      TM.L.forEach((t, i) => { const f = t.f || tmFit(t), c = tmCol(t, i); if (!isFinite(f.v)) return; const ta = t.m === 'man' && t.p ? Math.min(t.p[0], t.p[2]) : (f.i0 + 0.5) * bw, tb = t.m === 'man' && t.p ? Math.max(t.p[0], t.p[2]) : (f.i1 + 0.5) * bw;
+        ctx.strokeStyle = c; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(X(ta), Y(f.s * ta + f.c)); ctx.lineTo(X(tb), Y(f.s * tb + f.c)); ctx.stroke();
+        const xm = (X(ta) + X(tb)) / 2, ym = Y(f.s * (ta + tb) / 2 + f.c), ang = Math.atan2(Y(f.s * tb + f.c) - Y(f.s * ta + f.c), X(tb) - X(ta)); ctx.save(); ctx.translate(xm, ym - 10); ctx.rotate(ang); ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.font = 'bold 12px Helvetica, Arial'; ctx.fillText(t.n, 0, -14); ctx.fillText(`${fx(f.v, 0)} m/s`, 0, 0); ctx.restore(); });
+      if (TM.dr && TM.dr.k === 'man' && TM.dr.p) { const p = TM.dr.p; ctx.strokeStyle = '#111'; ctx.setLineDash([6, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(p[2]), Y(p[3])); ctx.stroke(); ctx.setLineDash([]); }
+      title(ctx, `Curva distancia–tiempo y VOD por tramos${$('#vdLab').value ? ' · ' + $('#vdLab').value : ''}`, L, 20);
+    } else {
+      const P = R.pts.map(p => { const w = Math.max(3, Math.round(R.win / bw)); return { d: p[0], v: p[1], t: (p[2] + (w >> 1) - E.ks + 0.5) * bw }; }).sort((a, b) => a.d - b.d); if (!P.length) return gm;
+      const byT = (o.ax || TM.ax) === 't', key = byT ? 't' : 'd', y0 = 0, y1 = byT ? Math.max(...P.map(p => p.t)) * 1.05 : top;
+      const vmin = Math.min(...P.map(p => p.v)), vmax = Math.max(...P.map(p => p.v)), v0 = Math.max(0, Math.floor(Math.min(vmin, R.lo || vmin) / 1000) * 1000), v1 = Math.min(14000, Math.ceil(Math.max(vmax, R.hi || 0) / 1000) * 1000 + 500);
+      const X = v => L + (v - v0) / (v1 - v0) * (Rr - L), Y = d => B - (d - y0) / (y1 - y0) * (B - T); Object.assign(gm, { X, Y, P, key, y0, y1 });
+      linAxes(ctx, L, T, Rr, B, ticks(v0, v1), ticks(y0, y1), 'VOD local (m/s)', byT ? 'Tiempo desde el inicio (ms)' : 'Distancia desde el fondo (m)', X, Y, v => fx(v, 0));
+      if (!byT) bar(Y, y0, y1);
+      const col = v => { const u = Math.max(0, Math.min(1, (v - vmin) / ((vmax - vmin) || 1))), h = 120 * (1 - u); return `hsl(${h},70%,42%)`; };
+      const sx = car && !byT ? 92 : L - 14; for (let k = 0; k < P.length; k++) { const a = k ? (P[k - 1][key] + P[k][key]) / 2 : P[k][key], b = k < P.length - 1 ? (P[k][key] + P[k + 1][key]) / 2 : P[k][key]; ctx.fillStyle = col(P[k].v); ctx.fillRect(sx, Y(b), 9, Math.max(1, Y(a) - Y(b))); }
+      if (R.lo && R.hi) { ctx.fillStyle = 'rgba(0,0,0,.05)'; ctx.fillRect(X(R.lo), T, X(R.hi) - X(R.lo), B - T); ctx.fillStyle = '#777'; ctx.font = '10px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText('ficha', (X(R.lo) + X(R.hi)) / 2, B - 6); }
+      if (o.reg ?? TM.reg) { const q = P.filter(p => p.d >= (R.cebL || 0)).map(p => p.v); if (q.length > 2) { const m = q.reduce((a, b) => a + b, 0) / q.length, sd = Math.sqrt(q.reduce((a, b) => a + (b - m) ** 2, 0) / (q.length - 1)); gm.rg = m;
+        ctx.fillStyle = 'rgba(43,123,185,.16)'; ctx.fillRect(X(m - sd), T, X(m + sd) - X(m - sd), B - T); ctx.strokeStyle = '#1f6fb2'; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(X(m), T); ctx.lineTo(X(m), B); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#1f6fb2'; ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(`Régimen ${fx(m, 0)} m/s (±${fx(sd, 0)})`, X(m) + 5, T + 14); } }
+      TM.L.forEach((t, i) => { const f = t.f || tmFit(t); if (!isFinite(f.v) || f.v < v0 || f.v > v1) return; const a = byT ? t.a : f.d0, b = byT ? t.b : f.d1; ctx.strokeStyle = tmCol(t, i); ctx.lineWidth = 5; ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(X(f.v), Y(a)); ctx.lineTo(X(f.v), Y(b)); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1; ctx.fillStyle = tmCol(t, i); ctx.font = 'bold 11px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(t.n, X(f.v) + 5, Y((a + b) / 2)); });
+      ctx.strokeStyle = '#2b7bb9'; ctx.lineWidth = 1.6; ctx.beginPath(); P.forEach((p, k) => k ? ctx.lineTo(X(p.v), Y(p[key])) : ctx.moveTo(X(p.v), Y(p[key]))); ctx.stroke();
+      // leyenda de color
+      const gx = Rr - 170; const g = ctx.createLinearGradient(gx, 0, gx + 150, 0); g.addColorStop(0, col(vmin)); g.addColorStop(.5, col((vmin + vmax) / 2)); g.addColorStop(1, col(vmax)); ctx.fillStyle = '#fff'; ctx.fillRect(gx - 8, T + 4, 166, 40); ctx.fillStyle = '#333'; ctx.font = '10px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText('VOD local (m/s)', gx, T + 16); ctx.fillStyle = g; ctx.fillRect(gx, T + 20, 150, 7); ctx.fillStyle = '#333'; ctx.fillText(fx(vmin, 0), gx, T + 38); ctx.textAlign = 'center'; ctx.fillText(fx((vmin + vmax) / 2, 0), gx + 75, T + 38); ctx.textAlign = 'right'; ctx.fillText(fx(vmax, 0), gx + 150, T + 38);
+      if (TM.hv && !o.pdf) { const h = TM.hv; ctx.strokeStyle = '#333'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(L, Y(h[key])); ctx.lineTo(Rr, Y(h[key])); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(X(h.v), Y(h[key]), 4, 0, 7); ctx.fill();
+        const tx1 = `${fx(h.d, 2)} m del fondo · ${fx(h.t, 3)} ms`, tx2 = `VOD local ${fx(h.v, 0)} m/s`; ctx.font = 'bold 12px Helvetica, Arial'; const bwid = Math.max(ctx.measureText(tx1).width, ctx.measureText(tx2).width) + 16, bx = Math.min(X(h.v) + 10, Rr - bwid - 4), by = Math.max(T + 4, Y(h[key]) - 44);
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#bbb'; ctx.fillRect(bx, by, bwid, 38); ctx.strokeRect(bx, by, bwid, 38); ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.fillText(tx1, bx + 8, by + 15); ctx.font = '12px Helvetica, Arial'; ctx.fillText(tx2, bx + 8, by + 31); }
+      title(ctx, `VOD local (régimen) vs. ${byT ? 'tiempo' : 'distancia'}${$('#vdLab').value ? ' · ' + $('#vdLab').value : ''}`, L, 20);
+    }
+    return gm;
+  }
+  function tmCard() { const t = TM.L[TM.sel]; if (!t) { $('#vdTmC').innerHTML = '<p class="note">Sin tramos: pulsa "+ Nuevo".</p>'; return; } const f = t.f, c = tmCol(t, TM.sel), pc = tmPct(f.v);
+    $('#vdTmC').style.borderColor = c;
+    $('#vdTmC').innerHTML = `<div class="vdtmT"><i style="background:${c}"></i><input id="vdTmNm" value="${esc(t.n)}" aria-label="Nombre del tramo"></div><div class="vdtmV"><b id="vdTmV">${isFinite(f.v) ? fx(f.v, 0) : '—'}</b> m/s</div><div class="note" id="vdTmD"></div>
+      <div class="seg" id="vdTmM" style="margin:8px 0">${[['lr', 'Regresión lineal'], ['2p', '2 puntos'], ['man', 'A mano']].map(([k, n]) => `<button type="button" data-m="${k}" class="${t.m === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="row" style="gap:8px"><label class="f">Desde (ms)<input id="vdTmA" type="number" step="0.001" value="${t.a}"></label><label class="f">Hasta (ms)<input id="vdTmBb" type="number" step="0.001" value="${t.b}"></label></div>
+      <button type="button" class="ghost" id="vdTmEst" style="margin-top:6px">Usar como columna estable</button>`;
+    tmDet(); $('#vdTmNm').onchange = e => { tmPush(tmSnap()); t.n = e.target.value.trim() || t.n; tmUpd(); };
+    $('#vdTmM').onclick = e => { const m = e.target.dataset.m; if (!m || m === t.m) return; tmPush(tmSnap()); t.m = m; if (m === 'man' && !t.p) { const f2 = tmFit({ ...t, m: 'lr' }); t.p = [t.a, f2.s * t.a + f2.c, t.b, f2.s * t.b + f2.c]; } tmUpd(true); };
+    ['#vdTmA', '#vdTmBb'].forEach((id, k) => $(id).onchange = e => { const v = num(e.target.value); if (!(v >= 0)) return; tmPush(tmSnap()); if (k) t.b = v; else t.a = v; if (t.b < t.a) [t.a, t.b] = [t.b, t.a]; if (t.m === 'man') t.m = 'lr'; tmUpd(true); });
+    $('#vdTmEst').onclick = () => { const h = A.vod.E.bw / 2; $('#vdE1').value = +(t.a - h).toFixed(4); $('#vdE2').value = +(t.b - h).toFixed(4); $('#vdE1').dispatchEvent(new Event('change')); }; }
+  const tmDet = () => { const t = TM.L[TM.sel]; if (!t || !$('#vdTmD')) return; const f = t.f, pc = tmPct(f.v); $('#vdTmV').textContent = isFinite(f.v) ? fx(f.v, 0) : '—';
+    $('#vdTmD').textContent = isFinite(f.v) ? `${fx(f.L, 2)} m en ${fx(f.dt, 3)} ms · R² ${isFinite(f.r2) ? fx(f.r2, 4) : '—'}${isFinite(pc) ? ` · ${pc >= 0 ? '+' : ''}${fx(pc, 1)} % de la ficha` : ''}` : 'Tramo muy corto: amplía el rango.';
+    if ($('#vdTmA') && document.activeElement !== $('#vdTmA')) $('#vdTmA').value = t.a; if ($('#vdTmBb') && document.activeElement !== $('#vdTmBb')) $('#vdTmBb').value = t.b; };
+  function tmList() { $('#vdTmList').innerHTML = TM.L.map((t, i) => `<div class="vdtmI${i === TM.sel ? ' on' : ''}" data-i="${i}"><i style="background:${tmCol(t, i)}"></i><span>${esc(t.n)}</span><small>${fx(t.a, 2)}–${fx(t.b, 2)} ms</small><b>${isFinite(t.f.v) ? fx(t.f.v, 0) : '—'}</b><button type="button" class="ghost" data-del="${i}" title="Borrar tramo" aria-label="Borrar tramo">✕</button></div>`).join('');
+    const R = A.vod, ok = TM.L.filter(t => isFinite(t.f.v)); $('#vdTmCo').innerHTML = !ok.length ? '' : `<b>Conclusión.</b> ` + ok.map(t => { const pc = tmPct(t.f.v); return `${esc(t.n)}: ${fx(t.f.v, 0)} m/s${isFinite(pc) ? ` (${t.f.v < R.lo ? 'bajo la ficha' : t.f.v > R.hi ? 'sobre la ficha' : 'dentro de la ficha'}, ${pc >= 0 ? '+' : ''}${fx(pc, 1)} %)` : ''}${isFinite(t.f.r2) && t.f.r2 < 0.98 ? ', recta poco limpia (R² ' + fx(t.f.r2, 3) + ')' : ''}`; }).join(' · ') + '.'; }
+  function tmUpd(full) { TM.L.forEach(t => { t.f = tmFit(t); }); tmSave(); tmPaint(); if (full) tmCard(); else tmDet(); tmList(); $('#vdTmU').disabled = !TM.und.length; $('#vdTmR').disabled = !TM.red.length; }
+  const tmPaint = () => { TM.gm = tmDraw($('#vdTmCv')); };
+  function vdTm() {
+    const R = A.vod, ok = R && R.E && R.pts.length; $('#vdTmB').hidden = !ok; $('#vdTmN').hidden = !!ok; if (!ok) return;
+    if (TM.src !== (VD.src || '')) { TM.src = VD.src || ''; TM.und = []; TM.red = []; TM.sel = 0; const s = TM.S[TM.src]; TM.L = s && s.length ? s.map(x => ({ ...x })) : tmInit(); }
+    TM.sel = Math.min(TM.sel, TM.L.length - 1); document.querySelectorAll('#vdTmVw button').forEach(b => b.classList.toggle('on', b.dataset.v === TM.vw)); document.querySelectorAll('#vdTmAx button').forEach(b => b.classList.toggle('on', b.dataset.v === TM.ax));
+    $('#vdTmAx').hidden = TM.vw !== 'lc'; $('#vdTmRg').hidden = TM.vw !== 'lc'; $('#vdTmCar').classList.toggle('on', TM.car); $('#vdTmRg').classList.toggle('on', TM.reg);
+    $('#vdTmHint').textContent = TM.vw === 'cv' ? (TM.L[TM.sel] && TM.L[TM.sel].m === 'man' ? 'A mano: arrastra sobre la gráfica para dibujar la recta del tramo.' : 'Arrastra dentro del tramo elegido para moverlo; cerca de una de sus líneas mueves solo ese borde; fuera de él, arrastra para marcar un rango nuevo.') : 'Pasa el cursor (o el dedo) por la curva para leer el VOD local en cada punto.';
+    tmUpd(true); }
+  // interacción con el puntero
+  { const cv = $('#vdTmCv'), pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 900 / r.width, (e.clientY - r.top) * 520 / r.height]; };
+    const inv = (px, py) => { const g = TM.gm; return [(px - g.L) / (g.Rr - g.L) * g.Tx, g.d0 + (g.B - py) / (g.B - g.T) * (g.d1 - g.d0)]; };
+    cv.addEventListener('pointerdown', e => { if (TM.vw !== 'cv' || !TM.gm || !A.vod) return; const [px, py] = pt(e), g = TM.gm; if (px < g.L || px > g.Rr || py < g.T || py > g.B) return; const [t, d] = inv(px, py); let s = TM.L[TM.sel];
+      const snap = tmSnap(); if (s && s.m === 'man') TM.dr = { k: 'man', t, d, snap }; else if (s && Math.abs(px - g.X(s.a)) < 8) TM.dr = { k: 'a', snap }; else if (s && Math.abs(px - g.X(s.b)) < 8) TM.dr = { k: 'b', snap };
+      else { const j = TM.L.findIndex(q => t >= q.a && t <= q.b); if (j >= 0) { if (j !== TM.sel) { TM.sel = j; tmCard(); tmList(); } s = TM.L[j]; TM.dr = { k: 'mv', t, a: s.a, b: s.b, snap }; if (s.m === 'man') TM.dr = { k: 'man', t, d, snap }; } else if (s) TM.dr = { k: 'sw', t, snap }; }
+      if (TM.dr) { cv.setPointerCapture(e.pointerId); e.preventDefault(); } });
+    cv.addEventListener('pointermove', e => { if (!A.vod || !TM.gm) return; const [px, py] = pt(e), g = TM.gm;
+      if (TM.vw === 'lc') { if (!g.P) return; const v = g.y0 + (g.B - py) / (g.B - g.T) * (g.y1 - g.y0); let b = null, bd = 1e9; g.P.forEach(p => { const dd = Math.abs(p[g.key] - v); if (dd < bd) { bd = dd; b = p; } }); TM.hv = py >= g.T && py <= g.B ? b : null; tmPaint(); return; }
+      const s = TM.L[TM.sel]; if (!TM.dr) { cv.style.cursor = s && s.m !== 'man' && (Math.abs(px - g.X(s.a)) < 8 || Math.abs(px - g.X(s.b)) < 8) ? 'ew-resize' : s && s.m === 'man' ? 'crosshair' : 'grab'; return; }
+      const [t, d] = inv(Math.max(g.L, Math.min(g.Rr, px)), py), D = TM.dr, r3 = v => +Math.max(0, v).toFixed(3);
+      if (D.k === 'man') { D.p = [D.t, D.d, t, d]; tmPaint(); return; }
+      if (D.k === 'a') s.a = r3(Math.min(t, s.b - 0.02)); else if (D.k === 'b') s.b = r3(Math.max(t, s.a + 0.02)); else if (D.k === 'mv') { const dt = t - D.t; s.a = r3(D.a + dt); s.b = r3(D.b + dt); } else if (D.k === 'sw') { s.a = r3(Math.min(D.t, t)); s.b = r3(Math.max(D.t, t)); }
+      s.f = tmFit(s); tmPaint(); tmDet(); });
+    const up = () => { const D = TM.dr; if (!D) return; TM.dr = null; const s = TM.L[TM.sel];
+      if (D.k === 'man') { if (D.p && Math.abs(D.p[2] - D.p[0]) > 0.02) { const p = D.p[0] < D.p[2] ? D.p : [D.p[2], D.p[3], D.p[0], D.p[1]]; s.p = p.map(v => +v.toFixed(4)); s.a = +Math.max(0, p[0]).toFixed(3); s.b = +p[2].toFixed(3); } }
+      if (tmSnap() !== D.snap) tmPush(D.snap); tmUpd(); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { if (TM.vw === 'lc' && TM.hv) { TM.hv = null; tmPaint(); } });
+    $('#vdTmList').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { tmPush(tmSnap()); TM.L.splice(+d.dataset.del, 1); TM.sel = Math.max(0, Math.min(TM.sel, TM.L.length - 1)); tmUpd(true); return; } const it = e.target.closest('[data-i]'); if (it) { TM.sel = +it.dataset.i; vdTm(); } });
+    $('#vdTmNew').onclick = () => { if (!A.vod || !A.vod.E) return; tmPush(tmSnap()); const E = A.vod.E, Tm = (E.ke - E.ks + 1) * E.bw, last = TM.L.reduce((m, t) => Math.max(m, t.b), 0), a = last < Tm * 0.8 ? last : Tm * 0.35;
+      TM.L.push({ n: `Tramo ${TM.L.length + 1}`, a: +a.toFixed(3), b: +Math.min(Tm, a + Tm * 0.25).toFixed(3), m: 'lr' }); TM.sel = TM.L.length - 1; vdTm(); };
+    $('#vdTmU').onclick = () => { if (!TM.und.length) return; TM.red.push(tmSnap()); TM.L = JSON.parse(TM.und.pop()); TM.sel = Math.min(TM.sel, TM.L.length - 1); vdTm(); };
+    $('#vdTmR').onclick = () => { if (!TM.red.length) return; TM.und.push(tmSnap()); TM.L = JSON.parse(TM.red.pop()); TM.sel = Math.min(TM.sel, TM.L.length - 1); vdTm(); };
+    $('#vdTmVw').onclick = e => { const v = e.target.dataset.v; if (v) { TM.vw = v; TM.hv = null; cv.style.touchAction = v === 'cv' ? 'none' : 'pan-y'; vdTm(); } };
+    $('#vdTmAx').onclick = e => { const v = e.target.dataset.v; if (v) { TM.ax = v; vdTm(); } };
+    $('#vdTmCar').onclick = () => { TM.car = !TM.car; vdTm(); }; $('#vdTmRg').onclick = () => { TM.reg = !TM.reg; vdTm(); }; }
+  const vdTramos = () => TM.L.map(t => ({ n: t.n, a: t.a, b: t.b, m: t.m, v: isFinite(t.f && t.f.v) ? Math.round(t.f.v) : null, r2: isFinite(t.f && t.f.r2) ? +t.f.r2.toFixed(4) : null, L: isFinite(t.f && t.f.L) ? +t.f.L.toFixed(3) : null }));
   function vdRun() {
     vdSave(); const win = Math.max(0.05, num($('#vdWin').value) || 0.2); let E = null, pts = null, dmax = 0;
     if ($('#vdIn').value.trim()) { pts = []; $('#vdIn').value.split(/\r?\n/).forEach(l => { const c = l.trim().split(/\t|;|\s+/).map(x => num(x)); if (c.length >= 2 && isFinite(c[0]) && isFinite(c[1])) pts.push([c[0], c[1]]); }); pts.sort((a, b) => a[0] - b[0]); dmax = pts.length ? pts[pts.length - 1][0] : 0; VD.src = 'perfil pegado'; }
@@ -5743,7 +5882,7 @@ hook();
     if (E) dmax = Math.min(dmax, E.env[E.ke]);
     const um = num($('#vdMax').value), full = dmax; if (pts && um > 0 && um < dmax) { pts = pts.filter(q => q[0] <= um); dmax = um; }
     const has = pts && pts.length >= 3; ['#vdB2', '#vdB3', '#vdB4'].forEach(id => $(id).hidden = !has); ['#vdN2', '#vdN3', '#vdN4'].forEach(id => $(id).hidden = has);
-    if (!has) { A.vod = null; $('#vdG1').hidden = true; $('#vdGn1').hidden = false; $('#vdXl').disabled = true; $('#vdSt').innerHTML = VD.raw ? '<span class="warn">No encontré el tramo de la detonación en la señal.</span>' : ''; return; }
+    if (!has) { A.vod = null; $('#vdTmB').hidden = true; $('#vdTmN').hidden = false; $('#vdG1').hidden = true; $('#vdGn1').hidden = false; $('#vdXl').disabled = true; $('#vdSt').innerHTML = VD.raw ? '<span class="warn">No encontré el tramo de la detonación en la señal.</span>' : ''; return; }
     const dj = E ? E.env[E.ks] : 0, d0 = dj > 0.5 ? dj : 0, est = E ? vdStable(E) : null;
     const Z = vdZones(pts, dmax, E, d0), reg = Z.reduce((a, z) => a + (isFinite(z.av) ? z.av : 0), 0) / Z.filter(z => isFinite(z.av)).length;
     { const D = num($('#vdDia').value) || 64, c = 3000 + Math.max(0, Math.min(1, (D - 50.8) / 50.8)) * 1000; VSPEC[0][2] = Math.round(c - 300); VSPEC[0][3] = Math.round(c + 300); }
@@ -5753,7 +5892,7 @@ hook();
     const R = A.vod = { d0, est, E, E0, rol, pts, dmax, Z, reg, gl, sp, lo, hi, cebL, cp, cav, csd, cebOk, ipl, win, plFr: E ? E.pl.filter(p => E.env[Math.round((p[0] - E.t0) / E.bw)] < dmax - 0.05).reduce((a, p) => a + p[1] - p[0], 0) / E.dur : 0 };
     { const tot = E0 ? E0.dmax : dmax, okc = ipl && Math.abs(tot - ipl) / ipl <= 0.05;
       $('#vdSt').innerHTML = E0 ? `Señal: ${VD.raw.n.toLocaleString('es-PE')} muestras · detonación de ${fx(E0.dur, 2)} ms · sonda consumida ${fx(tot, 2)} m${ipl ? ` de ${fx(ipl, 2)} (${fx(tot / ipl * 100, 0)} %)` : ''}${rol ? ` = rollo ${fx(Math.min(rol, tot), 1)} m + ${fx(Math.max(0, tot - rol), 2)} m del taladro` : ''}. ${okc ? '<b style="color:#17803a">Se midió toda la sonda: calibración correcta.</b>' : ipl && tot < ipl ? '<b style="color:#b07800">La señal se cortó antes del final de la sonda; el resto no se midió.</b>' : ipl ? '<b style="color:#c8371e">Pasa del IPL: revisa el IPL o la calibración.</b>' : ''} Para el VOD se usan ${fx(dmax, 2)} m del taladro.` : `Perfil pegado: ${pts.length} puntos, hasta ${fx(dmax, 2)} m.`; }
-    vdDraw1(); vdDraw2(); try { vdGraf1(); } catch (e) { console.warn(e); }
+    vdDraw1(); vdDraw2(); try { vdGraf1(); } catch (e) { console.warn(e); } try { vdTm(); } catch (e) { console.warn(e); }
     const st = v => !isFinite(v) || !lo ? '' : v < lo ? '<b style="color:#c8371e">bajo</b>' : v > hi ? '<b style="color:#b07800">sobre</b>' : '<b style="color:#17803a">dentro</b>';
     $('#vdXl').disabled = !E; $('#vdXlN').textContent = E ? '' : 'El Excel del ensayo necesita el archivo de la sonda (.mtpr o CSV), no un perfil pegado.';
     $('#vdK').innerHTML = (est ? kp(fx(est.v, 0) + ' m/s', `VOD columna estable (${fx((est.a + 0.5) * E.bw, 2)}–${fx((est.b + 0.5) * E.bw, 2)} ms) · usar para calibrar`) : '') + kp(fx(Z[2].av, 0) + ' m/s', 'VOD collar') + kp(fx(reg, 0) + ' m/s', 'VOD régimen (promedio de las 3 zonas)') + kp(fx(gl, 0) + ' m/s', 'VOD global (distancia ÷ tiempo, como la recta del DAS)') + kp(lo ? `${fx(lo, 0)}–${fx(hi, 0)}` : '—', `ficha ${sp[0]} ${conf ? 'confinado' : 'sin confinar'}`);
@@ -5922,9 +6061,10 @@ hook();
   $('#vdBkL').onclick = () => vbLink(); $('#vdBkU').onclick = () => vbWrite(); $('#vdBkD').onclick = async () => { try { await saveFile(vbName, vdBook()); vbMsg(`Libro descargado con ${VH.length} ensayos.`); } catch (er) { vbMsg('No se pudo generar: ' + esc(er.message)); } };
   $('#vdHx').onclick = () => xlsxOf('Historial_VOD.xlsx', [['Historial', [['N°', 'Fecha', 'Labor', 'Nivel', 'Explosivo columna', 'Explosivo cebo', 'IPL (m)', 'VOD fondo (m/s)', 'VOD collar (m/s)', 'VOD régimen (m/s)', 'VOD global (m/s)', 'VOD cebo', 'VOD estable (m/s)', 'Arranque (m)', 'Presión det. (kbar)', 'Idealidad (%)', 'Diámetro (mm)', 'Densidad (g/cm³)', 'Condición', 'Dormido (h)', 'PPV (mm/s)', 'Dist. geófono (m)', 'Carga (kg)']].concat(VH.map((h, i) => [i + 1, h.fec, h.lab, h.niv, h.col, h.ceb, h.ipl, Math.round(h.f) || '', Math.round(h.c) || '', Math.round(h.r) || '', Math.round(h.g) || '', h.cok, Math.round(h.e) || '', h.ru != null ? +(+h.ru).toFixed(2) : '', h.pd != null ? +(+h.pd).toFixed(1) : '', h.idl ? Math.round(h.idl * 100) : '', h.dia || '', h.rho ? +(+h.rho).toFixed(2) : '', h.cond || '', h.sleep ?? '', h.ppv || '', h.dg || '', h.kg || '']))]]);
   $('#vdXl').onclick = async () => { const R = A.vod; if (!R || !R.E) return; try { await saveFile(`Analisis_VOD_${[$('#vdLab').value, $('#vdFec').value].filter(Boolean).join('_').replace(/[^\w-]+/g, '-') || 'ensayo'}.xlsx`, vdXlsx()); $('#vdXlN').textContent = 'Excel generado.'; } catch (er) { $('#vdXlN').textContent = 'No se pudo generar: ' + er.message; } };
-  $('#vdPdf').onclick = () => { const R = A.vod; if (!R) return; const cvs = []; if (R.E) cvs.push($('#vdC1')); cvs.push($('#vdC2')); if (!$('#vdG1').hidden) ['#vdG1a', '#vdG1b', '#vdG1c', '#vdG1d'].forEach(id => cvs.push($(id))); if (!$('#vdG2').hidden) ['#vdH1', '#vdH4', '#vdH2', '#vdH3', '#vdH5', '#vdH6', '#vdH7'].forEach(id => { if ($(id).height > 130) cvs.push($(id)); });
+  $('#vdPdf').onclick = () => { const R = A.vod; if (!R) return; const cvs = []; if (R.E) cvs.push($('#vdC1')); if (R.E && TM.L.length) { const c1 = document.createElement('canvas'), c2 = document.createElement('canvas'); tmDraw(c1, { vw: 'cv', car: true, pdf: 1 }); tmDraw(c2, { vw: 'lc', ax: 'd', car: true, reg: true, pdf: 1 }); cvs.push(c1, c2); } cvs.push($('#vdC2')); if (!$('#vdG1').hidden) ['#vdG1a', '#vdG1b', '#vdG1c', '#vdG1d'].forEach(id => cvs.push($(id))); if (!$('#vdG2').hidden) ['#vdH1', '#vdH4', '#vdH2', '#vdH3', '#vdH5', '#vdH6', '#vdH7'].forEach(id => { if ($(id).height > 130) cvs.push($(id)); });
     pdfOf(`VOD_${($('#vdLab').value || 'ensayo').replace(/[^\w-]+/g, '')}.pdf`, `ANÁLISIS DE VOD${$('#vdLab').value ? ' - ' + $('#vdLab').value : ''}${$('#vdNiv').value ? ' NV ' + $('#vdNiv').value : ''}`, cvs, [
       { title: 'Ensayo', head: ['Dato', 'Valor'], rows: [['Labor / nivel / fecha', `${$('#vdLab').value} / ${$('#vdNiv').value} / ${$('#vdFec').value}`], ['Taladro', $('#vdTal').value], ['Explosivo columna', `${$('#vdCol').value} (${$('#vdConf').value === 'no' ? 'sin confinar' : 'confinado'})`], ['Cebo', `${$('#vdCeb').value} · ${fx(R.cebL, 2)} m`], ['IPL / recorrido medido', `${R.ipl ? fx(R.ipl, 2) : '—'} / ${fx(R.dmax, 2)} m`], ['Fuente', VD.src || '—'], ...(R.est ? [['VOD columna estable', fx(R.est.v, 0) + ' m/s']] : []), ['VOD collar', fx(R.Z[2].av, 0) + ' m/s'], ['VOD régimen (3 zonas)', fx(R.reg, 0) + ' m/s'], ['VOD global', fx(R.gl, 0) + ' m/s'], ['Ficha técnica', R.lo ? `${fx(R.lo, 0)} – ${fx(R.hi, 0)} m/s` : '—']] },
+      ...(R.E && TM.L.length ? [{ title: 'Tramos', head: ['Tramo', 'Desde – hasta (ms)', 'Método', 'Longitud (m)', 'VOD (m/s)', 'R²', 'vs. ficha'], rows: TM.L.map(t => { const f = t.f || tmFit(t), pc = tmPct(f.v); return [t.n, `${fx(t.a, 3)} – ${fx(t.b, 3)}`, { lr: 'Regresión lineal', '2p': '2 puntos', man: 'A mano' }[t.m], fx(f.L, 2), fx(f.v, 0), isFinite(f.r2) ? fx(f.r2, 4) : '—', isFinite(pc) ? `${pc >= 0 ? '+' : ''}${fx(pc, 1)} %` : '—']; }) }] : []),
       { title: 'Zonas', note: $('#vdNote').textContent + ' ' + $('#vdCebT').textContent, head: ['Zona', 'Distancia (m)', 'VOD promedio (m/s)', 'VOD global de zona (m/s)', 'Puntos', 'CV', 'Confiabilidad'], rows: R.Z.map(z => [z.n, `${fx(z.a, 1)} – ${fx(z.b, 1)}`, fx(z.av, 0), fx(z.gl, 0), String(z.cnt), fx(z.cv * 100, 0) + ' %', z.conf]) },
       { title: 'Historial de ensayos', head: ['Fecha', 'Labor', 'Nivel', 'Columna', 'Cebo', 'VOD fondo', 'VOD collar', 'VOD régimen', 'VOD global'], rows: VH.map(h => [h.fec, h.lab, h.niv, h.col, h.ceb, fx(h.f, 0), fx(h.c, 0), fx(h.r, 0), fx(h.g, 0)]) }]); };
   vdHist();
