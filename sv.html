@@ -104,6 +104,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .hitem .ht{display:flex;gap:8px;align-items:center}.hitem .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;color:#fff}.tag.cuerpos{background:#1f4e78}.tag.vetas{background:#8c564b}.tag.campo{background:#2e7d4f}
 .hitem b{font-size:16px}.hitem .row{gap:6px}.hitem button{min-height:34px;padding:4px 12px;font-size:13.5px}
 .pvbox{margin-top:10px;max-height:80vh;overflow:auto;background:#6f757a;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:16px;align-items:center}.pvbox:empty{display:none}.pvbox>.note,.pvbox>.warn{color:#fff;margin:0}.pvpage{margin:0;width:100%;max-width:1100px}.pvpage canvas{background:#fff;box-shadow:0 2px 10px #0006;display:block}.pvpage figcaption{color:#eef;font-size:12px;text-align:center;margin-top:4px}
+.vdgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:12px;margin-top:10px}.vdgr canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px}@media(max-width:600px){.vdgr{grid-template-columns:1fr}}
 .smbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-bottom:8px}.smbar .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.smbar .seg button{border:0;border-radius:0;background:transparent;color:inherit;padding:7px 14px}.smbar .seg button.on{background:#c8371e;color:#fff}
 .smbar .sm3o{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}.smbar [hidden]{display:none!important}.smtl{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.smtl input{flex:1;min-width:120px}.smtl span{font-size:14px;flex:0 1 auto}
 .smstage{background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}.smstage [hidden],.smstage[hidden]{display:none}.sm3 canvas{display:block;cursor:grab;touch-action:none}
@@ -799,7 +800,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <p class="note" id="vdMsg"></p><p class="note" id="vdMcrT"></p>
     <div class="grid2" style="margin-top:6px">
       <label class="f">Labor<input id="vdLab" type="text"></label><label class="f">Nivel<input id="vdNiv" type="text"></label><label class="f">Fecha<input id="vdFec" type="text"></label><label class="f">Taladro<input id="vdTal" type="text"></label>
-      <label class="f">Explosivo de columna<select id="vdCol"></select></label><label class="f">Diámetro del taladro (mm)<input id="vdDia" type="number" step="1" value="64" title="El VOD de ficha del SUPERFAM DOS depende del diámetro"></label><label class="f">Condición<select id="vdConf"><option value="si">Confinado (en taladro)</option><option value="no">Sin confinar</option></select></label>
+      <label class="f">Explosivo de columna<select id="vdCol"></select></label><label class="f">Diámetro del taladro (mm)<input id="vdDia" type="number" step="1" value="64" title="El VOD de ficha del SUPERFAM DOS depende del diámetro"></label><label class="f">Densidad cargada (g/cm³)<input id="vdRho" type="number" step="0.01"></label><label class="f">Taladro<select id="vdCond"><option>Seco</option><option>Húmedo</option><option>Con agua</option></select></label><label class="f">Tiempo de dormido (h)<input id="vdSleep" type="number" step="0.5" min="0"></label><label class="f">PPV medido (mm/s)<input id="vdPPV" type="number" step="0.1"></label><label class="f">Distancia al geófono (m)<input id="vdDg" type="number" step="1"></label><label class="f">Carga del taladro (kg)<input id="vdKg" type="number" step="0.1"></label><label class="f">Condición<select id="vdConf"><option value="si">Confinado (en taladro)</option><option value="no">Sin confinar</option></select></label>
       <label class="f">Cebo<select id="vdCeb"></select></label><label class="f">Longitud del cebo (m)<input id="vdCebL" type="number" step="0.01"></label>
       <label class="f">IPL de la sonda (m) <span class="note" id="vdIplS"></span><input id="vdIPL" type="number" step="0.01"></label><label class="f">Muestreo del equipo (Hz)<input id="vdFs" type="number" step="1000" value="2000000"></label><label class="f">Ventana para el VOD local (ms)<input id="vdWin" type="number" step="0.05" value="0.2"></label><label class="f">Longitud cargada (m) · hasta dónde se usa la traza<input id="vdMax" type="number" step="0.1"></label><label class="f">Sonda enrollada en el fondo (m)<input id="vdRol" type="number" step="0.1" value="1"></label><label class="f">Largo del taladro (m)<input id="vdLt" type="number" step="0.1"></label><label class="f">Sonda afuera hasta el empalme (m)<input id="vdAf" type="number" step="0.1" value="6"></label><label class="f">Tramo estable desde (ms) · vacío = automático<input id="vdE1" type="number" step="0.05" min="0"></label><label class="f">Tramo estable hasta (ms)<input id="vdE2" type="number" step="0.05" min="0"></label>
     </div>
@@ -819,12 +820,27 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <h2><b></b> Zonas y VOD de régimen</h2><p class="note" id="vdN3">Carga el CSV, la plantilla o pega el perfil en "Datos del ensayo".</p>
     <div id="vdB3" hidden><div class="scroll"><table id="vdZ"></table></div><p class="note" id="vdCebT" style="margin-top:10px"></p><p class="note" id="vdNote"></p></div>
   </section>
+  <section class="panel" data-step="Gráficos del ensayo" data-grp="Análisis" data-done="#vdG1:not([hidden])">
+    <h2><b></b> Gráficos del ensayo</h2><p class="note" id="vdGn1">Carga el archivo del equipo, la plantilla o pega el perfil en "Datos del ensayo".</p>
+    <div id="vdG1" hidden><div class="kpis" id="vdGK"></div>
+      <div class="vdgr"><canvas id="vdG1a"></canvas><canvas id="vdG1b"></canvas><canvas id="vdG1c"></canvas><canvas id="vdG1d"></canvas></div>
+      <p class="note">Distancia de arranque: desde el fondo hasta que la mediana móvil del VOD queda dentro de ±12 % del VOD estable. Idealidad: VOD estable ÷ centro de la ficha. Presión de detonación PD = ρ·VOD²/4 (López Jimeno); la de ficha es teórica (detonación ideal), por eso la medida sale menor.</p></div>
+  </section>
   <section class="panel" data-step="Historial de ensayos" data-grp="Análisis" data-done="#vdH tbody tr td.n">
     <h2><b></b> Historial de ensayos</h2>
     <p class="note" style="margin-top:0">Un registro por ensayo para comparar labores y explosivos, y calibrar Holmberg–Persson con datos reales. Se guarda en este equipo.</p>
     <div id="vdB4" hidden></div><p class="note" id="vdN4" hidden></p>
     <div class="row" style="gap:8px"><button type="button" id="vdSaveH">Guardar este ensayo</button><button type="button" class="ghost" id="vdHx">Descargar Excel</button><span class="note" id="vdHm"></span></div>
     <div class="scroll" style="margin-top:10px"><table id="vdH"></table></div>
+  </section>
+  <section class="panel" data-step="Gráficos del historial" data-grp="Análisis" data-done="#vdG2:not([hidden])">
+    <h2><b></b> Gráficos del historial</h2><p class="note" id="vdGn2">Guarda ensayos en el historial para ver las tendencias.</p>
+    <div id="vdG2" hidden>
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="f">VOD a comparar<select id="vdHv"><option value="e">VOD estable</option><option value="r">VOD régimen</option><option value="c">VOD collar</option><option value="g">VOD global</option></select></label><label class="f">Agrupar las cajas por<select id="vdHg"><option value="col">Explosivo de columna</option><option value="lab">Labor</option><option value="ceb">Cebo</option><option value="cond">Condición del taladro</option></select></label></div>
+      <div class="kpis" id="vdHK" style="margin-top:10px"></div>
+      <div class="vdgr"><canvas id="vdH1"></canvas><canvas id="vdH4"></canvas><canvas id="vdH2"></canvas><canvas id="vdH3"></canvas><canvas id="vdH5"></canvas><canvas id="vdH6"></canvas><canvas id="vdH7"></canvas></div>
+      <p class="note">Gráfico de control: puntos rojos = fuera de ±2σ (revisar ese ensayo o ese lote), ámbar = bajo la ficha. Las rectas son ajustes por mínimos cuadrados; con pocos ensayos son solo una tendencia. PPV vs distancia escalada usa la ley PPV = K·DE^−β con los ensayos que tengan PPV, distancia y kg.</p>
+    </div>
   </section>
   <section class="panel" data-step="Reporte" data-grp="Cierre">
     <h2><b></b> Reporte de VOD</h2>
@@ -5430,7 +5446,7 @@ hook();
   /* -------------------- 7. VOD: VELOCIDAD DE DETONACIÓN (SONDA CONTINUA) -------------------- */
   const VSPEC = [['SUPERFAM DOS (ANFO)', 0.8, 2700, 4300, null, null, 0], ['SUPERFAM DOS AE (ANFO)', 0.82, 2900, 3500, null, null, 0], ['EMULNOR 3000', 1.14, 5400, 6000, 4100, 4700, 0.3048], ['EMULNOR 5000', 1.16, 5200, 5800, 3900, 4500, 0.2032], ['BOOSTER HDP-1/2 (225 g)', 1.6, 7000, 7000, null, null, 0.12], ['Otro', null, null, null, null, null, 0]];
   const VD = Object.assign({ raw: null, prof: null, mcr: {}, src: '' }, {}); let VH = ls('sv-vod-h') || [];
-  const VIDS = ['vdLab', 'vdNiv', 'vdFec', 'vdTal', 'vdCol', 'vdCeb', 'vdCebL', 'vdIPL', 'vdConf', 'vdWin', 'vdIn', 'vdFs', 'vdMax', 'vdRol', 'vdLt', 'vdAf', 'vdE1', 'vdE2', 'vdDia'];
+  const VIDS = ['vdLab', 'vdNiv', 'vdFec', 'vdTal', 'vdCol', 'vdCeb', 'vdCebL', 'vdIPL', 'vdConf', 'vdWin', 'vdIn', 'vdFs', 'vdMax', 'vdRol', 'vdLt', 'vdAf', 'vdE1', 'vdE2', 'vdDia', 'vdRho', 'vdCond', 'vdSleep', 'vdPPV', 'vdDg', 'vdKg'];
   { const s = ls('sv-vod') || {}; const so = VSPEC.map(x => `<option>${x[0]}</option>`).join(''); $('#vdCol').innerHTML = so; $('#vdCeb').innerHTML = so; $('#vdCol').value = (window.SVEXPL && window.SVEXPL().name === 'SUPERFAM DOS AE') ? 'SUPERFAM DOS AE (ANFO)' : 'SUPERFAM DOS (ANFO)'; $('#vdCeb').value = 'EMULNOR 3000'; VIDS.forEach(k => { if (s[k] != null) $('#' + k).value = s[k]; }); }
   const vdSave = () => { const o = {}; VIDS.forEach(k => o[k] = $('#' + k).value); ls('sv-vod', o); };
   function vdCsv(txt) {
@@ -5589,7 +5605,7 @@ hook();
     if (E) dmax = Math.min(dmax, E.env[E.ke]);
     const um = num($('#vdMax').value), full = dmax; if (pts && um > 0 && um < dmax) { pts = pts.filter(q => q[0] <= um); dmax = um; }
     const has = pts && pts.length >= 3; ['#vdB2', '#vdB3', '#vdB4'].forEach(id => $(id).hidden = !has); ['#vdN2', '#vdN3', '#vdN4'].forEach(id => $(id).hidden = has);
-    if (!has) { A.vod = null; $('#vdXl').disabled = true; $('#vdSt').innerHTML = VD.raw ? '<span class="warn">No encontré el tramo de la detonación en la señal.</span>' : ''; return; }
+    if (!has) { A.vod = null; $('#vdG1').hidden = true; $('#vdGn1').hidden = false; $('#vdXl').disabled = true; $('#vdSt').innerHTML = VD.raw ? '<span class="warn">No encontré el tramo de la detonación en la señal.</span>' : ''; return; }
     const dj = E ? E.env[E.ks] : 0, d0 = dj > 0.5 ? dj : 0, est = E ? vdStable(E) : null;
     const Z = vdZones(pts, dmax, E, d0), reg = Z.reduce((a, z) => a + (isFinite(z.av) ? z.av : 0), 0) / Z.filter(z => isFinite(z.av)).length;
     { const D = num($('#vdDia').value) || 64, c = 3000 + Math.max(0, Math.min(1, (D - 50.8) / 50.8)) * 1000; VSPEC[0][2] = Math.round(c - 300); VSPEC[0][3] = Math.round(c + 300); }
@@ -5599,7 +5615,7 @@ hook();
     const R = A.vod = { d0, est, E, E0, rol, pts, dmax, Z, reg, gl, sp, lo, hi, cebL, cp, cav, csd, cebOk, ipl, win, plFr: E ? E.pl.filter(p => E.env[Math.round((p[0] - E.t0) / E.bw)] < dmax - 0.05).reduce((a, p) => a + p[1] - p[0], 0) / E.dur : 0 };
     { const tot = E0 ? E0.dmax : dmax, okc = ipl && Math.abs(tot - ipl) / ipl <= 0.05;
       $('#vdSt').innerHTML = E0 ? `Señal: ${VD.raw.n.toLocaleString('es-PE')} muestras · detonación de ${fx(E0.dur, 2)} ms · sonda consumida ${fx(tot, 2)} m${ipl ? ` de ${fx(ipl, 2)} (${fx(tot / ipl * 100, 0)} %)` : ''}${rol ? ` = rollo ${fx(Math.min(rol, tot), 1)} m + ${fx(Math.max(0, tot - rol), 2)} m del taladro` : ''}. ${okc ? '<b style="color:#17803a">Se midió toda la sonda: calibración correcta.</b>' : ipl && tot < ipl ? '<b style="color:#b07800">La señal se cortó antes del final de la sonda; el resto no se midió.</b>' : ipl ? '<b style="color:#c8371e">Pasa del IPL: revisa el IPL o la calibración.</b>' : ''} Para el VOD se usan ${fx(dmax, 2)} m del taladro.` : `Perfil pegado: ${pts.length} puntos, hasta ${fx(dmax, 2)} m.`; }
-    vdDraw1(); vdDraw2();
+    vdDraw1(); vdDraw2(); try { vdGraf1(); } catch (e) { console.warn(e); }
     const st = v => !isFinite(v) || !lo ? '' : v < lo ? '<b style="color:#c8371e">bajo</b>' : v > hi ? '<b style="color:#b07800">sobre</b>' : '<b style="color:#17803a">dentro</b>';
     $('#vdXl').disabled = !E; $('#vdXlN').textContent = E ? '' : 'El Excel del ensayo necesita el archivo de la sonda (.mtpr o CSV), no un perfil pegado.';
     $('#vdK').innerHTML = (est ? kp(fx(est.v, 0) + ' m/s', `VOD columna estable (${fx((est.a + 0.5) * E.bw, 2)}–${fx((est.b + 0.5) * E.bw, 2)} ms) · usar para calibrar`) : '') + kp(fx(Z[2].av, 0) + ' m/s', 'VOD collar') + kp(fx(reg, 0) + ' m/s', 'VOD régimen (promedio de las 3 zonas)') + kp(fx(gl, 0) + ' m/s', 'VOD global (toda la traza)') + kp(lo ? `${fx(lo, 0)}–${fx(hi, 0)}` : '—', `ficha ${sp[0]} ${conf ? 'confinado' : 'sin confinar'}`);
@@ -5630,9 +5646,97 @@ hook();
     ctx.setLineDash([7, 5]); ctx.strokeStyle = '#1f4e78'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, Y(R.reg)); ctx.lineTo(Rr, Y(R.reg)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#1f4e78'; ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText('VOD régimen ' + fx(R.reg, 0) + ' m/s', L + 6, Y(R.reg) - 5);
     if (R.cebL) { ctx.fillStyle = 'rgba(255,212,0,.35)'; ctx.fillRect(X(0), B - 8, X(R.cebL) - X(0), 8); }
   }
+
+  /* ---- VOD: gráficos del ensayo y del historial ---- */
+  const PDF_FICHA = { 'SUPERFAM DOS (ANFO)': 51, 'SUPERFAM DOS AE (ANFO)': 54 };
+  const vdRho = () => num($('#vdRho').value) || (VSPEC.find(x => x[0] === $('#vdCol').value) || [])[1] || 0.8;
+  const pdK = (rho, v) => rho * 1000 * v * v / 4 / 1e8; // presión de detonación (kbar) = ρ·VOD²/4
+  function vdExtra(R) {
+    const P = R.pts.slice().sort((a, b) => a[0] - b[0]), n = P.length, rm = P.map((p, i) => { const w = P.slice(Math.max(0, i - 2), Math.min(n, i + 3)).map(q => q[1]).sort((a, b) => a - b); return w[w.length >> 1]; });
+    const tail = rm.slice(Math.floor(n * 0.4)).slice().sort((a, b) => a - b), Vs = R.est && R.est.v > 0 ? R.est.v : tail[tail.length >> 1];
+    const ok = v => Math.abs(v - Vs) <= 0.12 * Vs; let ru = P.length ? P[n - 1][0] : 0; for (let i = 0; i < n; i++) if (rm.slice(i, i + 3).every(ok)) { ru = P[i][0]; break; }
+    const mid = R.lo ? (R.lo + R.hi) / 2 : NaN, rho = vdRho(), fi = PDF_FICHA[R.sp[0]];
+    return { P, rm, Vs, ru, id: mid ? Vs / mid : NaN, rho, pd: pdK(rho, Vs), pdf: fi, mid };
+  }
+  const CL = ['#c8371e', '#1f4e78', '#17803a', '#b07800', '#6b3fa0', '#0f8b8d', '#555', '#d06b9e'];
+  function vdAx(cv, ttl, xs, ys, xl, yl, W = 900, H = 420) { const ctx = canvasBox(cv, W, H), L = 70, Rr = W - 20, Tt = 44, B = H - 56, [x0, x1] = xs, [y0, y1] = ys, X = v => L + (v - x0) / ((x1 - x0) || 1) * (Rr - L), Y = v => B - (v - y0) / ((y1 - y0) || 1) * (B - Tt);
+    title(ctx, ttl, L, 26); linAxes(ctx, L, Tt, Rr, B, ticks(x0, x1), ticks(y0, y1), xl, yl, X, Y); return { ctx, X, Y, L, Rr, Tt, B }; }
+  const rng = (a, pad = 0.08, z = false) => { const f = a.filter(Number.isFinite); if (!f.length) return [0, 1]; let lo = Math.min(...f), hi = Math.max(...f); if (z) lo = Math.min(0, lo); const d = (hi - lo) || Math.abs(hi) * 0.2 || 1; return [lo - (z && lo === 0 ? 0 : d * pad), hi + d * pad]; };
+  function band(g, lo, hi, txt) { if (!lo) return; const { ctx, Y, L, Rr } = g; ctx.fillStyle = 'rgba(46,157,79,.13)'; ctx.fillRect(L, Y(hi), Rr - L, Math.max(2, Y(lo) - Y(hi))); ctx.fillStyle = '#17803a'; ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'right'; ctx.fillText(txt, Rr - 6, Y(hi) - 4); }
+  function hline(g, v, col, txt, dash = [7, 5]) { if (!Number.isFinite(v)) return; const { ctx, Y, L, Rr } = g; ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(Rr, Y(v)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col; ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(txt, L + 6, Y(v) - 5); }
+  function vdGraf1() {
+    const R = A.vod, on = !!(R && R.pts && R.pts.length >= 3); $('#vdG1').hidden = !on; $('#vdGn1').hidden = on; if (!on) return; const X = R.x = vdExtra(R);
+    $('#vdGK').innerHTML = kp(fx(X.Vs, 0) + ' m/s', 'VOD estable de la columna') + kp(fx(X.ru, 2) + ' m', 'distancia de arranque (hasta ser estable)') + kp(Number.isFinite(X.id) ? fx(X.id * 100, 0) + ' %' : '—', `idealidad (vs ${fx(X.mid, 0)} m/s de ficha)`) + kp(fx(X.pd, 1) + ' kbar', `presión de detonación (ρ ${fx(X.rho, 2)})${X.pdf ? ` · ficha ${X.pdf} kbar` : ''}`);
+    // 1. arranque
+    { const vm = Math.min(12000, Math.max(...X.P.map(p => p[1]), R.hi || 0) * 1.1), g = vdAx($('#vdG1a'), 'Arranque de la detonación: VOD local y mediana móvil vs distancia', [0, R.dmax], [0, vm], 'Distancia desde el fondo (m)', 'VOD (m/s)'), { ctx, X: Xx, Y } = g;
+      band(g, R.lo, R.hi, `ficha ${fx(R.lo, 0)}–${fx(R.hi, 0)} m/s`); ctx.fillStyle = 'rgba(255,212,0,.25)'; ctx.fillRect(Xx(0), g.Tt, Xx(X.ru) - Xx(0), g.B - g.Tt); ctx.fillStyle = '#7a6000'; ctx.font = 'bold 11px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(`arranque ${fx(X.ru, 2)} m`, Xx(0) + 6, g.Tt + 14);
+      ctx.fillStyle = 'rgba(200,55,30,.45)'; X.P.forEach(p => { ctx.beginPath(); ctx.arc(Xx(p[0]), Y(Math.min(p[1], vm)), 2.4, 0, 7); ctx.fill(); });
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 2.2; ctx.beginPath(); X.P.forEach((p, i) => i ? ctx.lineTo(Xx(p[0]), Y(Math.min(X.rm[i], vm))) : ctx.moveTo(Xx(p[0]), Y(Math.min(X.rm[i], vm)))); ctx.stroke();
+      hline(g, X.Vs, '#1f4e78', `VOD estable ${fx(X.Vs, 0)} m/s`); }
+    // 2. presión de detonación
+    { const pd = X.P.map((p, i) => pdK(X.rho, Math.min(X.rm[i], 12000))), g = vdAx($('#vdG1b'), 'Presión de detonación a lo largo de la columna (PD = ρ·VOD²/4)', [0, R.dmax], [0, Math.max(...pd, X.pdf || 0) * 1.15], 'Distancia desde el fondo (m)', 'Presión (kbar)'), { ctx, X: Xx, Y } = g;
+      ctx.fillStyle = 'rgba(200,55,30,.12)'; ctx.beginPath(); ctx.moveTo(Xx(X.P[0][0]), Y(0)); X.P.forEach((p, i) => ctx.lineTo(Xx(p[0]), Y(pd[i]))); ctx.lineTo(Xx(X.P[X.P.length - 1][0]), Y(0)); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#c8371e'; ctx.lineWidth = 2; ctx.beginPath(); X.P.forEach((p, i) => i ? ctx.lineTo(Xx(p[0]), Y(pd[i])) : ctx.moveTo(Xx(p[0]), Y(pd[i]))); ctx.stroke();
+      hline(g, X.pd, '#1f4e78', `presión con el VOD estable: ${fx(X.pd, 1)} kbar`); if (X.pdf) hline(g, X.pdf, '#17803a', `ficha (teórica, ideal): ${X.pdf} kbar`, [3, 4]); }
+    // 3. histograma
+    { const v = X.P.map(p => p[1]).filter(x => x < 12000), bw = Math.max(100, Math.ceil(((Math.max(...v) - Math.min(...v)) / 16) / 100) * 100), a0 = Math.floor(Math.min(...v) / bw) * bw, nb = Math.ceil((Math.max(...v) - a0) / bw) + 1, h = Array(nb).fill(0); v.forEach(x => h[Math.min(nb - 1, Math.floor((x - a0) / bw))]++);
+      const g = vdAx($('#vdG1c'), 'Distribución del VOD local (histograma)', [a0, a0 + nb * bw], [0, Math.max(...h) * 1.15], 'VOD local (m/s)', 'N° de puntos'), { ctx, X: Xx, Y } = g;
+      if (R.lo) { ctx.fillStyle = 'rgba(46,157,79,.13)'; ctx.fillRect(Xx(R.lo), g.Tt, Xx(R.hi) - Xx(R.lo), g.B - g.Tt); }
+      h.forEach((c, i) => { const x = a0 + i * bw; ctx.fillStyle = x + bw <= (R.lo || 0) ? '#c8371e' : R.hi && x >= R.hi ? '#b07800' : '#1f4e78'; ctx.fillRect(Xx(x) + 1, Y(c), Xx(x + bw) - Xx(x) - 2, g.B - Y(c)); if (c) { ctx.fillStyle = '#111'; ctx.font = '11px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(c, (Xx(x) + Xx(x + bw)) / 2, Y(c) - 4); } });
+      const bajo = R.lo ? v.filter(x => x < R.lo).length / v.length : NaN; ctx.fillStyle = '#333'; ctx.textAlign = 'right'; ctx.font = '12px Helvetica, Arial'; ctx.fillText(Number.isFinite(bajo) ? `${fx(bajo * 100, 0)} % de los puntos bajo la ficha (rojo)` : '', g.Rr - 6, g.Tt + 14); }
+    // 4. comparación por tramo
+    { const it = [['Cebo', R.cav], ['Fondo', R.Z[0].av], ['Medio', R.Z[1].av], ['Collar', R.Z[2].av], ['Estable', X.Vs], ['Régimen', R.reg], ['Global', R.gl]], mx = Math.max(...it.map(x => x[1]).filter(Number.isFinite), R.hi || 0) * 1.15;
+      const W = 900, H = 400, ctx = canvasBox($('#vdG1d'), W, H), L = 70, Rr = W - 20, Tt = 44, B = H - 50, Y = v => B - v / mx * (B - Tt), bw = (Rr - L) / it.length; title(ctx, 'VOD por tramo comparado con la ficha', L, 26); linAxes(ctx, L, Tt, Rr, B, [], ticks(0, mx), '', 'VOD (m/s)', x => x, Y);
+      if (R.lo) { ctx.fillStyle = 'rgba(46,157,79,.13)'; ctx.fillRect(L, Y(R.hi), Rr - L, Math.max(2, Y(R.lo) - Y(R.hi))); }
+      it.forEach(([k, v], i) => { const x = L + i * bw + bw * 0.2, w = bw * 0.6; ctx.fillStyle = '#111'; ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(k, x + w / 2, B + 16); if (!Number.isFinite(v)) { ctx.fillStyle = '#999'; ctx.fillText('—', x + w / 2, B - 8); return; } ctx.fillStyle = !R.lo ? '#1f4e78' : v < R.lo ? '#c8371e' : v > R.hi ? '#b07800' : '#2e9d4f'; ctx.fillRect(x, Y(v), w, B - Y(v)); ctx.fillStyle = '#111'; ctx.fillText(fx(v, 0), x + w / 2, Y(v) - 5); });
+      ctx.font = '11px Helvetica, Arial'; ctx.fillStyle = '#444'; ctx.textAlign = 'left'; ctx.fillText('verde = dentro de la ficha · rojo = bajo · ámbar = sobre', L + 6, Tt + 14); }
+  }
+  // historial
+  const HV = { e: ['VOD estable', h => h.e], r: ['VOD régimen', h => h.r], c: ['VOD collar', h => h.c], g: ['VOD global', h => h.g] };
+  const hv = h => { const k = $('#vdHv').value, f = HV[k] ? HV[k][1] : HV.e[1], v = f(h); return Number.isFinite(+v) && +v > 0 ? +v : (k === 'e' && Number.isFinite(+h.r) && +h.r > 0 ? +h.r : NaN); };
+  function fitL(P) { const n = P.length; if (n < 2) return null; let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0; P.forEach(([x, y]) => { sx += x; sy += y; sxx += x * x; sxy += x * y; syy += y * y; }); const d = n * sxx - sx * sx; if (!d) return null; const m = (n * sxy - sx * sy) / d, b = (sy - m * sx) / n, r = (n * sxy - sx * sy) / Math.sqrt(d * (n * syy - sy * sy)); return { m, b, r2: r * r }; }
+  function scat(cv, ttl, P, xl, yl, opt = {}) {
+    const W = 900, H = 420; if (P.length < 1) { const ctx = canvasBox(cv, W, 120); title(ctx, ttl, 70, 26); ctx.fillStyle = '#777'; ctx.font = '13px Helvetica, Arial'; ctx.fillText(`Faltan datos: guarda ensayos con "${opt.need || xl}" para ver esta gráfica.`, 70, 70); return; }
+    const g = vdAx(cv, ttl, opt.xr || rng(P.map(p => p[0]), 0.1, opt.x0), rng(P.map(p => p[1]).concat(opt.lo ? [opt.lo, opt.hi] : []), 0.12, opt.y0), xl, yl, W, H), { ctx, X, Y } = g;
+    if (opt.lo) band(g, opt.lo, opt.hi, opt.bt || 'ficha');
+    const F = opt.fit !== false && P.length >= 3 ? (opt.pow ? (() => { const f = fitL(P.filter(p => p[0] > 0 && p[1] > 0).map(p => [Math.log(p[0]), Math.log(p[1])])); return f && { ...f, pw: 1 }; })() : fitL(P)) : null;
+    if (F) { const [a, b] = rng(P.map(p => p[0]), 0.1, opt.x0), fy = x => F.pw ? Math.exp(F.b) * Math.pow(x, F.m) : F.m * x + F.b; ctx.strokeStyle = '#111'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= 40; i++) { const x = Math.max(F.pw ? 1e-6 : -Infinity, a + (b - a) * i / 40); i ? ctx.lineTo(X(x), Y(fy(x))) : ctx.moveTo(X(x), Y(fy(x))); } ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#111'; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'right'; ctx.fillText(F.pw ? `${yl.split(' (')[0]} = ${fx(Math.exp(F.b), 1)}·x^${fx(F.m, 3)}   R² ${fx(F.r2, 2)}` : `pendiente ${fx(F.m, F.m < 10 ? 2 : 0)} por unidad · R² ${fx(F.r2, 2)}`, g.Rr - 6, g.B - 8); }
+    const keys = [...new Set(P.map(p => p[3] || ''))]; P.forEach(p => { ctx.fillStyle = CL[keys.indexOf(p[3] || '') % CL.length]; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 5.5, 0, 7); ctx.fill(); if (p[2]) { ctx.fillStyle = '#333'; ctx.font = '10px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(p[2], X(p[0]) + 7, Y(p[1]) - 5); } });
+    if (keys.length > 1 || keys[0]) { ctx.font = '11px Helvetica, Arial'; let x = g.L + 8; keys.forEach((k, i) => { ctx.fillStyle = CL[i % CL.length]; ctx.beginPath(); ctx.arc(x + 5, g.Tt + 10, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(k || '—', x + 14, g.Tt + 14); x += ctx.measureText(k || '—').width + 34; }); }
+  }
+  function vdGraf2() {
+    const H0 = VH.map((h, i) => ({ ...h, i: i + 1, v: hv(h) })).filter(h => Number.isFinite(h.v)); $('#vdG2').hidden = !H0.length; $('#vdGn2').hidden = !!H0.length; if (!H0.length) return;
+    { const D = num($('#vdDia').value) || 64, c = 3000 + Math.max(0, Math.min(1, (D - 50.8) / 50.8)) * 1000; VSPEC[0][2] = Math.round(c - 300); VSPEC[0][3] = Math.round(c + 300); }
+    const vl = (HV[$('#vdHv').value] || HV.e)[0], sp = VSPEC.find(x => x[0] === $('#vdCol').value) || VSPEC[0], lo = sp[2], hi = sp[3], lab = h => (h.lab || '') + (h.fec ? ' ' + h.fec : '');
+    const vs = H0.map(h => h.v), mu = vs.reduce((a, b) => a + b, 0) / vs.length, sd = vs.length > 1 ? Math.sqrt(vs.reduce((a, b) => a + (b - mu) ** 2, 0) / (vs.length - 1)) : 0;
+    $('#vdHK').innerHTML = kp(H0.length, 'ensayos con dato') + kp(fx(mu, 0) + ' m/s', `${vl} promedio`) + kp(fx(sd, 0) + ' m/s', `desviación (CV ${fx(mu ? sd / mu * 100 : 0, 0)} %)`) + kp(`${H0.filter(h => lo && h.v < lo).length} de ${H0.length}`, `bajo la ficha de ${sp[0]}`);
+    // control
+    { const g = vdAx($('#vdH1'), `Gráfico de control: ${vl} por ensayo`, [0.5, H0.length + 0.5], rng(vs.concat([lo, hi, mu + 2 * sd, mu - 2 * sd].filter(Number.isFinite)), 0.08), 'Ensayo (orden en el historial)', `${vl} (m/s)`), { ctx, X, Y } = g;
+      band(g, lo, hi, `ficha ${sp[0]}: ${fx(lo, 0)}–${fx(hi, 0)}`); hline(g, mu, '#1f4e78', `promedio ${fx(mu, 0)}`); if (sd) { hline(g, mu + 2 * sd, '#c8371e', `+2σ ${fx(mu + 2 * sd, 0)}`, [3, 4]); hline(g, mu - 2 * sd, '#c8371e', `−2σ ${fx(mu - 2 * sd, 0)}`, [3, 4]); }
+      ctx.strokeStyle = '#555'; ctx.lineWidth = 1.4; ctx.beginPath(); H0.forEach((h, i) => i ? ctx.lineTo(X(i + 1), Y(h.v)) : ctx.moveTo(X(i + 1), Y(h.v))); ctx.stroke();
+      H0.forEach((h, i) => { const out = sd && Math.abs(h.v - mu) > 2 * sd, bad = lo && h.v < lo; ctx.fillStyle = out ? '#c8371e' : bad ? '#b07800' : '#2e9d4f'; ctx.beginPath(); ctx.arc(X(i + 1), Y(h.v), 6, 0, 7); ctx.fill(); ctx.fillStyle = '#333'; ctx.font = '10px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(h.lab || h.i, X(i + 1), Y(h.v) - 10); }); }
+    const P = (fx_, need) => H0.filter(h => Number.isFinite(+h[fx_]) && +h[fx_] > 0).map(h => [+h[fx_], h.v, lab(h), h.col || '']);
+    scat($('#vdH2'), `${vl} vs diámetro del taladro`, P('dia'), 'Diámetro (mm)', `${vl} (m/s)`, { need: 'Diámetro', lo, hi, bt: 'ficha' });
+    scat($('#vdH3'), `${vl} vs densidad cargada`, P('rho'), 'Densidad cargada (g/cm³)', `${vl} (m/s)`, { need: 'Densidad cargada', lo, hi, bt: 'ficha' });
+    scat($('#vdH5'), `${vl} vs tiempo de dormido`, H0.filter(h => Number.isFinite(+h.sleep) && h.sleep !== '' && h.sleep != null).map(h => [+h.sleep, h.v, lab(h), h.col || '']), 'Tiempo de dormido (h)', `${vl} (m/s)`, { need: 'Tiempo de dormido', lo, hi, x0: true });
+    scat($('#vdH6'), `PPV vs ${vl}`, H0.filter(h => +h.ppv > 0).map(h => [h.v, +h.ppv, lab(h), h.col || '']), `${vl} (m/s)`, 'PPV (mm/s)', { need: 'PPV' });
+    scat($('#vdH7'), 'PPV vs distancia escalada (DE = D / √kg)', H0.filter(h => +h.ppv > 0 && +h.dg > 0 && +h.kg > 0).map(h => [+h.dg / Math.sqrt(+h.kg), +h.ppv, lab(h), h.col || '']), 'Distancia escalada (m/kg^½)', 'PPV (mm/s)', { need: 'PPV, distancia al geófono y kg', pow: true });
+    // cajas por grupo
+    { const gk = $('#vdHg').value, gn = { col: 'explosivo de columna', lab: 'labor', ceb: 'cebo', cond: 'condición del taladro' }[gk], G = new Map(); H0.forEach(h => { const k = h[gk] || '—'; if (!G.has(k)) G.set(k, []); G.get(k).push(h.v); });
+      const K = [...G.keys()], all = H0.map(h => h.v), mn = Math.min(...all, lo || Infinity), mx = Math.max(...all, hi || 0), W = 900, Hh = 420, ctx = canvasBox($('#vdH4'), W, Hh), L = 70, Rr = W - 20, Tt = 44, B = Hh - 70, yr = [mn - (mx - mn) * 0.1 - 1, mx + (mx - mn) * 0.12 + 1], Y = v => B - (v - yr[0]) / (yr[1] - yr[0]) * (B - Tt), bw = (Rr - L) / K.length;
+      title(ctx, `${vl} por ${gn} (cajas: mínimo, cuartiles, mediana y máximo)`, L, 26); linAxes(ctx, L, Tt, Rr, B, [], ticks(yr[0], yr[1]), '', `${vl} (m/s)`, x => x, Y);
+      if (lo) { ctx.fillStyle = 'rgba(46,157,79,.13)'; ctx.fillRect(L, Y(hi), Rr - L, Math.max(2, Y(lo) - Y(hi))); }
+      K.forEach((k, i) => { const v = G.get(k).slice().sort((a, b) => a - b), q = p => { const t = (v.length - 1) * p, a = Math.floor(t); return v[a] + (v[Math.min(v.length - 1, a + 1)] - v[a]) * (t - a); }, cx = L + (i + 0.5) * bw, w = Math.min(70, bw * 0.5), col = CL[i % CL.length];
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, Y(v[0])); ctx.lineTo(cx, Y(v[v.length - 1])); ctx.stroke(); ctx.fillStyle = col + '33'; ctx.fillRect(cx - w / 2, Y(q(0.75)), w, Y(q(0.25)) - Y(q(0.75)) || 2); ctx.strokeRect(cx - w / 2, Y(q(0.75)), w, Y(q(0.25)) - Y(q(0.75)) || 2);
+        ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - w / 2, Y(q(0.5))); ctx.lineTo(cx + w / 2, Y(q(0.5))); ctx.stroke(); ctx.fillStyle = '#111'; v.forEach(x => { ctx.beginPath(); ctx.arc(cx + w / 2 + 8, Y(x), 3, 0, 7); ctx.fill(); });
+        ctx.font = 'bold 11px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(k.length > 22 ? k.slice(0, 21) + '…' : k, cx, B + 16); ctx.font = '11px Helvetica, Arial'; ctx.fillStyle = '#555'; ctx.fillText(`n ${v.length} · mediana ${fx(q(0.5), 0)}`, cx, B + 31); }); }
+  }
+
   function vdHist() {
     $('#vdH').innerHTML = `<thead><tr><th>N°</th><th>Fecha</th><th>Labor</th><th>Nivel</th><th>Columna</th><th>Cebo</th><th class="n">IPL (m)</th><th class="n">VOD fondo</th><th class="n">VOD collar</th><th class="n">VOD régimen</th><th class="n">VOD global</th><th>Cebo confiable</th><th></th></tr></thead><tbody>` + (VH.length ? VH.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.fec || '')}</td><td>${esc(h.lab || '')}</td><td>${esc(h.niv || '')}</td><td>${esc(h.col || '')}</td><td>${esc(h.ceb || '')}</td><td class="n">${h.ipl ? fx(h.ipl, 2) : ''}</td><td class="n">${fx(h.f, 0)}</td><td class="n"><b>${fx(h.c, 0)}</b></td><td class="n">${fx(h.r, 0)}</td><td class="n">${fx(h.g, 0)}</td><td>${esc(h.cok || '')}</td><td><button type="button" class="ghost mini" data-vdx="${i}">✕</button></td></tr>`).join('') : '<tr><td colspan="13" class="note">Todavía no hay ensayos guardados.</td></tr>') + '</tbody>';
     $('#vdH').querySelectorAll('[data-vdx]').forEach(b => b.onclick = () => { VH.splice(+b.dataset.vdx, 1); ls('sv-vod-h', VH); vdHist(); });
+    try { vdGraf2(); } catch (e) { console.warn(e); }
   }
   async function vdPlantilla(file) {
     const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' }), prof = [], add = [];
@@ -5661,10 +5765,12 @@ hook();
   { const d = num($('#diam') && $('#diam').value); if (d > 0 && !(ls('sv-vod') || {}).vdDia) $('#vdDia').value = d; }
   $('#vdCeb').onchange = () => { const c = VSPEC.find(x => x[0] === $('#vdCeb').value); if (c && c[6]) $('#vdCebL').value = c[6]; vdRun(); };
   VIDS.filter(k => k !== 'vdCeb').forEach(k => $('#' + k).addEventListener('change', () => { if ((k === 'vdIPL' || k === 'vdFs') && VD.file) { try { VD.raw = vdMtpr(VD.file); } catch (er) {} } vdRun(); }));
-  $('#vdSaveH').onclick = () => { const R = A.vod; if (!R) return; VH.push({ fec: $('#vdFec').value, lab: $('#vdLab').value, niv: $('#vdNiv').value, col: $('#vdCol').value, ceb: $('#vdCeb').value, ipl: R.ipl || null, f: R.Z[0].av, c: R.Z[2].av, r: R.reg, g: R.gl, e: R.est ? R.est.v : null, cok: R.cebOk ? `Confiable (${fx(R.cav, 0)} m/s)` : 'No confiable' }); ls('sv-vod-h', VH); vdHist(); $('#vdHm').textContent = 'Ensayo guardado en el historial.'; };
-  $('#vdHx').onclick = () => xlsxOf('Historial_VOD.xlsx', [['Historial', [['N°', 'Fecha', 'Labor', 'Nivel', 'Explosivo columna', 'Explosivo cebo', 'IPL (m)', 'VOD fondo (m/s)', 'VOD collar (m/s)', 'VOD régimen (m/s)', 'VOD global (m/s)', 'VOD cebo']].concat(VH.map((h, i) => [i + 1, h.fec, h.lab, h.niv, h.col, h.ceb, h.ipl, Math.round(h.f) || '', Math.round(h.c) || '', Math.round(h.r) || '', Math.round(h.g) || '', h.cok]))]]);
+  ['#vdHv', '#vdHg'].forEach(id => $(id).addEventListener('change', () => { try { vdGraf2(); } catch (e) {} }));
+  { const d = num($('#dens') && $('#dens').value); if (d > 0 && !(ls('sv-vod') || {}).vdRho) $('#vdRho').value = d; }
+  $('#vdSaveH').onclick = () => { const R = A.vod; if (!R) return; VH.push({ fec: $('#vdFec').value, lab: $('#vdLab').value, niv: $('#vdNiv').value, col: $('#vdCol').value, ceb: $('#vdCeb').value, ipl: R.ipl || null, f: R.Z[0].av, c: R.Z[2].av, r: R.reg, g: R.gl, e: R.est ? R.est.v : (R.x ? R.x.Vs : null), ru: R.x ? R.x.ru : null, pd: R.x ? R.x.pd : null, idl: R.x ? R.x.id : null, dia: num($('#vdDia').value) || null, rho: vdRho(), cond: $('#vdCond').value, sleep: $('#vdSleep').value === '' ? null : num($('#vdSleep').value), ppv: num($('#vdPPV').value) || null, dg: num($('#vdDg').value) || null, kg: num($('#vdKg').value) || null, cok: R.cebOk ? `Confiable (${fx(R.cav, 0)} m/s)` : 'No confiable' }); ls('sv-vod-h', VH); vdHist(); $('#vdHm').textContent = 'Ensayo guardado en el historial.'; };
+  $('#vdHx').onclick = () => xlsxOf('Historial_VOD.xlsx', [['Historial', [['N°', 'Fecha', 'Labor', 'Nivel', 'Explosivo columna', 'Explosivo cebo', 'IPL (m)', 'VOD fondo (m/s)', 'VOD collar (m/s)', 'VOD régimen (m/s)', 'VOD global (m/s)', 'VOD cebo', 'VOD estable (m/s)', 'Arranque (m)', 'Presión det. (kbar)', 'Idealidad (%)', 'Diámetro (mm)', 'Densidad (g/cm³)', 'Condición', 'Dormido (h)', 'PPV (mm/s)', 'Dist. geófono (m)', 'Carga (kg)']].concat(VH.map((h, i) => [i + 1, h.fec, h.lab, h.niv, h.col, h.ceb, h.ipl, Math.round(h.f) || '', Math.round(h.c) || '', Math.round(h.r) || '', Math.round(h.g) || '', h.cok, Math.round(h.e) || '', h.ru != null ? +(+h.ru).toFixed(2) : '', h.pd != null ? +(+h.pd).toFixed(1) : '', h.idl ? Math.round(h.idl * 100) : '', h.dia || '', h.rho ? +(+h.rho).toFixed(2) : '', h.cond || '', h.sleep ?? '', h.ppv || '', h.dg || '', h.kg || '']))]]);
   $('#vdXl').onclick = async () => { const R = A.vod; if (!R || !R.E) return; try { await saveFile(`Analisis_VOD_${[$('#vdLab').value, $('#vdFec').value].filter(Boolean).join('_').replace(/[^\w-]+/g, '-') || 'ensayo'}.xlsx`, vdXlsx()); $('#vdXlN').textContent = 'Excel generado.'; } catch (er) { $('#vdXlN').textContent = 'No se pudo generar: ' + er.message; } };
-  $('#vdPdf').onclick = () => { const R = A.vod; if (!R) return; const cvs = []; if (R.E) cvs.push($('#vdC1')); cvs.push($('#vdC2'));
+  $('#vdPdf').onclick = () => { const R = A.vod; if (!R) return; const cvs = []; if (R.E) cvs.push($('#vdC1')); cvs.push($('#vdC2')); if (!$('#vdG1').hidden) ['#vdG1a', '#vdG1b', '#vdG1c', '#vdG1d'].forEach(id => cvs.push($(id))); if (!$('#vdG2').hidden) ['#vdH1', '#vdH4', '#vdH2', '#vdH3', '#vdH5', '#vdH6', '#vdH7'].forEach(id => { if ($(id).height > 130) cvs.push($(id)); });
     pdfOf(`VOD_${($('#vdLab').value || 'ensayo').replace(/[^\w-]+/g, '')}.pdf`, `ANÁLISIS DE VOD${$('#vdLab').value ? ' - ' + $('#vdLab').value : ''}${$('#vdNiv').value ? ' NV ' + $('#vdNiv').value : ''}`, cvs, [
       { title: 'Ensayo', head: ['Dato', 'Valor'], rows: [['Labor / nivel / fecha', `${$('#vdLab').value} / ${$('#vdNiv').value} / ${$('#vdFec').value}`], ['Taladro', $('#vdTal').value], ['Explosivo columna', `${$('#vdCol').value} (${$('#vdConf').value === 'no' ? 'sin confinar' : 'confinado'})`], ['Cebo', `${$('#vdCeb').value} · ${fx(R.cebL, 2)} m`], ['IPL / recorrido medido', `${R.ipl ? fx(R.ipl, 2) : '—'} / ${fx(R.dmax, 2)} m`], ['Fuente', VD.src || '—'], ...(R.est ? [['VOD columna estable', fx(R.est.v, 0) + ' m/s']] : []), ['VOD collar', fx(R.Z[2].av, 0) + ' m/s'], ['VOD régimen (3 zonas)', fx(R.reg, 0) + ' m/s'], ['VOD global', fx(R.gl, 0) + ' m/s'], ['Ficha técnica', R.lo ? `${fx(R.lo, 0)} – ${fx(R.hi, 0)} m/s` : '—']] },
       { title: 'Zonas', note: $('#vdNote').textContent + ' ' + $('#vdCebT').textContent, head: ['Zona', 'Distancia (m)', 'VOD promedio (m/s)', 'VOD global de zona (m/s)', 'Puntos', 'CV', 'Confiabilidad'], rows: R.Z.map(z => [z.n, `${fx(z.a, 1)} – ${fx(z.b, 1)}`, fx(z.av, 0), fx(z.gl, 0), String(z.cnt), fx(z.cv * 100, 0) + ' %', z.conf]) },
