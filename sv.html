@@ -835,8 +835,8 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   </section>
   <section class="panel" data-step="Gráficos del historial" data-grp="Análisis" data-done="#vdG2:not([hidden])">
     <h2><b></b> Gráficos del historial</h2><p class="note" id="vdGn2">Guarda ensayos en el historial para ver las tendencias.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="f">VOD a comparar<select id="vdHv"><option value="e">VOD estable</option><option value="r">VOD régimen</option><option value="c">VOD collar</option><option value="g">VOD global</option></select></label><label class="f">Agrupar las cajas por<select id="vdHg"><option value="col">Explosivo de columna</option><option value="lab">Labor</option><option value="ceb">Cebo</option><option value="cond">Condición del taladro</option></select></label></div>
     <div id="vdG2" hidden>
-      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="f">VOD a comparar<select id="vdHv"><option value="e">VOD estable</option><option value="r">VOD régimen</option><option value="c">VOD collar</option><option value="g">VOD global</option></select></label><label class="f">Agrupar las cajas por<select id="vdHg"><option value="col">Explosivo de columna</option><option value="lab">Labor</option><option value="ceb">Cebo</option><option value="cond">Condición del taladro</option></select></label></div>
       <div class="kpis" id="vdHK" style="margin-top:10px"></div>
       <div class="vdgr"><canvas id="vdH1"></canvas><canvas id="vdH4"></canvas><canvas id="vdH2"></canvas><canvas id="vdH3"></canvas><canvas id="vdH5"></canvas><canvas id="vdH6"></canvas><canvas id="vdH7"></canvas></div>
       <p class="note">Gráfico de control: puntos rojos = fuera de ±2σ (revisar ese ensayo o ese lote), ámbar = bajo la ficha. Las rectas son ajustes por mínimos cuadrados; con pocos ensayos son solo una tendencia. PPV vs distancia escalada usa la ley PPV = K·DE^−β con los ensayos que tengan PPV, distancia y kg.</p>
@@ -5693,7 +5693,7 @@ hook();
   }
   // historial
   const HV = { e: ['VOD estable', h => h.e], r: ['VOD régimen', h => h.r], c: ['VOD collar', h => h.c], g: ['VOD global', h => h.g] };
-  const hv = h => { const k = $('#vdHv').value, f = HV[k] ? HV[k][1] : HV.e[1], v = f(h); return Number.isFinite(+v) && +v > 0 ? +v : (k === 'e' && Number.isFinite(+h.r) && +h.r > 0 ? +h.r : NaN); };
+  const hv = h => { const k = $('#vdHv').value, ord = [k, 'e', 'r', 'c', 'g'].filter((x, i, a) => a.indexOf(x) === i); for (const q of ord) { const v = +(HV[q] ? HV[q][1](h) : NaN); if (Number.isFinite(v) && v > 0) return v; } return NaN; };
   function fitL(P) { const n = P.length; if (n < 2) return null; let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0; P.forEach(([x, y]) => { sx += x; sy += y; sxx += x * x; sxy += x * y; syy += y * y; }); const d = n * sxx - sx * sx; if (!d) return null; const m = (n * sxy - sx * sy) / d, b = (sy - m * sx) / n, r = (n * sxy - sx * sy) / Math.sqrt(d * (n * syy - sy * sy)); return { m, b, r2: r * r }; }
   function scat(cv, ttl, P, xl, yl, opt = {}) {
     const W = 900, H = 420; if (P.length < 1) { const ctx = canvasBox(cv, W, 120); title(ctx, ttl, 70, 26); ctx.fillStyle = '#777'; ctx.font = '13px Helvetica, Arial'; ctx.fillText(`Faltan datos: guarda ensayos con "${opt.need || xl}" para ver esta gráfica.`, 70, 70); return; }
@@ -5706,9 +5706,9 @@ hook();
     if (keys.length > 1 || keys[0]) { ctx.font = '11px Helvetica, Arial'; let x = g.L + 8; keys.forEach((k, i) => { ctx.fillStyle = CL[i % CL.length]; ctx.beginPath(); ctx.arc(x + 5, g.Tt + 10, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(k || '—', x + 14, g.Tt + 14); x += ctx.measureText(k || '—').width + 34; }); }
   }
   function vdGraf2() {
-    const H0 = VH.map((h, i) => ({ ...h, i: i + 1, v: hv(h) })).filter(h => Number.isFinite(h.v)); $('#vdG2').hidden = !H0.length; $('#vdGn2').hidden = !!H0.length; if (!H0.length) return;
+    const H0 = VH.map((h, i) => ({ ...h, i: i + 1, v: hv(h) })).filter(h => Number.isFinite(h.v)); $('#vdG2').hidden = !H0.length; $('#vdGn2').hidden = !!H0.length; $('#vdGn2').innerHTML = VH.length ? `El historial tiene ${VH.length} ensayos pero ninguno con VOD guardado.` : 'El historial está vacío. Ve a "Historial de ensayos" y pulsa "Guardar este ensayo" (o abre tu plantilla Excel, que trae su historial); cada ensayo guardado suma un punto a estos gráficos.'; if (!H0.length) return;
     { const D = num($('#vdDia').value) || 64, c = 3000 + Math.max(0, Math.min(1, (D - 50.8) / 50.8)) * 1000; VSPEC[0][2] = Math.round(c - 300); VSPEC[0][3] = Math.round(c + 300); }
-    const vl = (HV[$('#vdHv').value] || HV.e)[0], sp = VSPEC.find(x => x[0] === $('#vdCol').value) || VSPEC[0], lo = sp[2], hi = sp[3], lab = h => (h.lab || '') + (h.fec ? ' ' + h.fec : '');
+    const vl = (HV[$('#vdHv').value] || HV.e)[0] + (H0.some(h => !(+((HV[$('#vdHv').value] || HV.e)[1](h)) > 0)) ? ' (o el disponible)' : ''), sp = VSPEC.find(x => x[0] === $('#vdCol').value) || VSPEC[0], lo = sp[2], hi = sp[3], lab = h => (h.lab || '') + (h.fec ? ' ' + h.fec : '');
     const vs = H0.map(h => h.v), mu = vs.reduce((a, b) => a + b, 0) / vs.length, sd = vs.length > 1 ? Math.sqrt(vs.reduce((a, b) => a + (b - mu) ** 2, 0) / (vs.length - 1)) : 0;
     $('#vdHK').innerHTML = kp(H0.length, 'ensayos con dato') + kp(fx(mu, 0) + ' m/s', `${vl} promedio`) + kp(fx(sd, 0) + ' m/s', `desviación (CV ${fx(mu ? sd / mu * 100 : 0, 0)} %)`) + kp(`${H0.filter(h => lo && h.v < lo).length} de ${H0.length}`, `bajo la ficha de ${sp[0]}`);
     // control
