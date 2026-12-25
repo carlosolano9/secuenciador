@@ -402,6 +402,13 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f">Caja piso en la vista en sección<select id="vpiso"><option value="auto">Automático (por la inclinación)</option><option value="der">Lado derecho</option><option value="izq">Lado izquierdo</option></select></label>
       <span class="note" id="vpisonote" style="align-self:flex-end;flex-basis:100%"></span>
     </div>
+    <h3 style="margin:16px 0 6px;font-size:16px">Carga del taladro</h3>
+    <div class="row">
+      <label class="f">Diámetro del taladro (mm)<input type="number" id="vdiam" step="1" min="20" max="150" style="width:8em"></label>
+      <label class="f">Densidad cargada del explosivo (g/cm³)<input type="number" id="vdens" step="0.01" min="0.5" max="1.4" style="width:8em"></label>
+      <label class="f">Carga por metro (kg/m)<input type="number" id="vfac" step="0.001" readonly tabindex="-1" style="width:8em;background:transparent;border-style:dashed" title="Se calcula: densidad × π × diámetro² / 4"></label>
+    </div>
+    <p class="note" id="vfacN" style="margin:6px 0 0"></p>
     <h3 style="margin:16px 0 6px;font-size:16px">Tiempos: elige una de las 5 distribuciones (ordenadas de mejor a peor)</h3>
     <div class="scroll" id="vrec"><p class="note">Carga el diseño para ver las recomendaciones.</p></div>
     <details style="margin-top:8px"><summary>Cambiar los tiempos a mano</summary>
@@ -1150,7 +1157,9 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f">Burden entre secciones (m)<input id="vsB" type="number" step="0.05" min="0.2" value="0.7" style="width:7em"></label>
       <label class="f">Espaciamiento entre taladros de la sección (m)<input id="vsE" type="number" step="0.05" min="0.1" value="0.7" style="width:7em"></label>
       <label class="f">Densidad de la roca (t/m³)<input id="vsRho" type="number" step="0.05" value="2.8" style="width:7em"></label>
-      <label class="f">Carga por metro (kg/m) <span class="note">· vacío = la de Vetas · Diseño</span><input id="vsQ" type="number" step="0.01" style="width:7em"></label>
+      <label class="f">Diámetro del taladro (mm)<input id="vsDiam" type="number" step="1" min="20" max="150" style="width:7em"></label>
+      <label class="f">Densidad del explosivo (g/cm³)<input id="vsDens" type="number" step="0.01" min="0.5" max="1.4" style="width:7em"></label>
+      <label class="f">Carga por metro (kg/m) <span class="note">· vacío = se calcula con el diámetro y la densidad</span><input id="vsQ" type="number" step="0.01" style="width:7em"></label>
     </div>
     <div class="grid2" id="vsMan">
       <label class="f">Secciones (filas)<input id="vsF" type="number" step="1" min="1" max="30" value="3" style="width:7em"></label>
@@ -2253,7 +2262,7 @@ const explName = () => { const v = ($('#expl') || {}).value; return v && v !== '
 window.SVEXPL = () => ({ name: explName(), ...(EXPL[explName()] || {}) });
 function explNote() { const e = EXPL[$('#expl').value], D = +$('#diam').value || 64; $('#explnote').innerHTML = e ? `Ficha ${$('#expl').value}: densidad ${e.dt} g/cm³ · VOD ${e.vod} · ${e.kcal} kcal/kg · RWS ${e.rws} %${e.ae ? ' · antiestático, para carguío neumático' : ''}${e.crit && D < e.crit ? ` · <b style="color:#c8371e">el diámetro de ${D} mm es menor que su diámetro crítico (${e.crit} mm)</b>` : e.crit ? ` · diámetro crítico ${e.crit} mm` : ''}. Con carguío neumático la densidad cargada suele ser mayor que la de ficha: pon la que mides.` : ''; }
 function explSet(v, fromUser) { ['#expl', '#vexpl'].forEach(id => { const el = $(id); if (el) el.value = v; }); try { localStorage.setItem('sv-expl', v); } catch (e) {}
-  const e = EXPL[v]; if (fromUser && e) { $('#dens').value = e.d.toFixed(2); calcFactor(); recompute(); const fr = document.getElementById('fRws'); if (fr) { fr.value = e.rws; fr.dispatchEvent(new Event('input', { bubbles: true })); } const fd = document.getElementById('fRho'); if (fd) { fd.value = e.d.toFixed(2); fd.dispatchEvent(new Event('input', { bubbles: true })); } }
+  const e = EXPL[v]; if (fromUser && e) { $('#dens').value = e.d.toFixed(2); calcFactor(); recompute(); $('#vdens').value = e.d.toFixed(2); if (V.own) vCargaSet(); else { vCarga(); if (V.secs.length) vCompute(true); } const fr = document.getElementById('fRws'); if (fr) { fr.value = e.rws; fr.dispatchEvent(new Event('input', { bubbles: true })); } const fd = document.getElementById('fRho'); if (fd) { fd.value = e.d.toFixed(2); fd.dispatchEvent(new Event('input', { bubbles: true })); } }
   explNote(); window.dispatchEvent(new Event('sv-expl')); }
 { let v0 = 'SUPERFAM DOS'; try { v0 = localStorage.getItem('sv-expl') || v0; } catch (e) {} explSet(v0, false); }
 // cebos (ficha EMULNOR FT-040, cajas de 25 kg) y booster
@@ -2441,6 +2450,7 @@ const SVP = (() => {
       name: () => ([$('#vlabor').value, $('#vnivel').value].filter(Boolean).join(' ') || (V.name || 'Veta').replace(/\.[^.]+$/, '').replace(/_/g, ' ')).trim(),
       snap: n => ({ v: 1, app: 'SV-vetas', name: n, date: new Date().toISOString(), file: { name: V.name, bytes: b64e(V.bytes) }, secs: V.secs.map(x => ({ page: x.page, on: x.on })), away: V.away, sel: V.sel, delays: delUse(V.delays), inputs: getIn('#mVeta') }),
       restore: async P => { await vLoad(new File([b64d(P.file.bytes)], P.file.name || 'veta.pdf', { type: 'application/pdf' })); V.autoRec = false;
+        if (P.inputs && P.inputs.vdens) V.own = true;
         setIn('#mVeta', P.inputs); vName(); vStartOpts(); setIn('#mVeta', P.inputs);
         if (P.delays) { const u = new Set(P.delays); V.delays.forEach(d => d.use = u.has(d.tipo + d.serie)); vSaveDel(); }
         (P.secs || []).forEach(q => { const x = V.secs.find(z => z.page === q.page); if (x) x.on = q.on; }); if (P.away) V.away = P.away; vName(); V.sel = 0; vCompute(); V.sel = P.sel || 0; vCompute(true); },
@@ -3103,6 +3113,23 @@ function vHoleOrder(s, ord) {
   if (ord === 'techo') return tag.reverse();
   const byH = tag.sort((a, b) => a.h - b.h); return ord === 'desc' ? byH.reverse() : byH;
 }
+// carga del taladro en vetas: propia, separada de la de Cuerpos (mientras no se cambie, sigue a la de Cuerpos)
+try { const a = JSON.parse(localStorage.getItem('sv-vanfo') || 'null'); if (a && a.d > 0 && a.D > 0) { $('#vdens').value = a.d; $('#vdiam').value = a.D; V.own = true; } } catch (e) {}
+function vCarga() {
+  if (!V.own) { $('#vdens').value = $('#dens').value; $('#vdiam').value = $('#diam').value; }
+  const rng = (v, a, b) => v >= a && v <= b, d0 = +$('#vdens').value, D0 = +$('#vdiam').value, okd = rng(d0, 0.5, 1.4), okD = rng(D0, 20, 150);
+  const d = okd ? d0 : +$('#dens').value || 0.88, D = okD ? D0 : +$('#diam').value || 64, f = +(d * Math.PI * D * D / 4000).toFixed(3);
+  $('#vfac').value = f.toFixed(3);
+  const e = EXPL[$('#vexpl').value];
+  $('#vfacN').innerHTML = !okd || !okD ? `<b style="color:#c8371e">${!okD ? 'El diámetro debe estar entre 20 y 150 mm' : 'La densidad debe estar entre 0.5 y 1.4 g/cm³'}; mientras tanto se calcula con ${D} mm y ${d} g/cm³.</b>` : `Vale solo para Vetas; no cambia la de Cuerpos.${e && e.crit && D < e.crit ? ` <b style="color:#c8371e">El diámetro de ${D} mm es menor que el diámetro crítico del ${esc($('#vexpl').value)} (${e.crit} mm).</b>` : ''}`;
+  [['#vsDens', '#vdens'], ['#vsDiam', '#vdiam']].forEach(([a, b]) => { const el = $(a); if (el && el !== document.activeElement) el.value = $(b).value; });
+  return { d, D, f };
+}
+const vCargaSet = () => { V.own = true; const c = vCarga(); try { localStorage.setItem('sv-vanfo', JSON.stringify({ d: c.d, D: c.D })); } catch (e) {} if (V.secs.length) vCompute(true); };
+['#vdens', '#vdiam'].forEach(id => $(id).addEventListener('input', vCargaSet));
+['#dens', '#diam'].forEach(id => $(id).addEventListener('input', () => { if (!V.own) { vCarga(); if (V.secs.length) vCompute(true); } }));
+window.addEventListener('sv-expl', () => vCarga());
+vCarga();
 const vDelays = () => Core.delaysFrom(V.delays.filter(d => d.use));
 try { const sv = JSON.parse(localStorage.getItem('sv-vdel') || 'null'); if (Array.isArray(sv)) V.delays.forEach(d => d.use = sv.includes(d.tipo + d.serie)); } catch (e) {}
 const vSaveDel = () => { try { localStorage.setItem('sv-vdel', JSON.stringify(V.delays.filter(d => d.use).map(d => d.tipo + d.serie))); } catch (e) {} };
@@ -3195,7 +3222,7 @@ function vCompute(keepSel) {
   const box = $('#vblasts');
   vRenderDel();
   if (!V.secs.length) { box.innerHTML = '<div class="empty">Carga el diseño de la veta.</div>'; $('#vp4').hidden = true; return; }
-  const D = vDelays(), P = vP(), c = cfg(), fac = c.factor;
+  const D = vDelays(), P = vP(), c = cfg(), fac = vCarga().f;
   vEndOpts(); const all = vOrder(), st = +$('#vstart').value || 0, en = $('#vend').value === '' ? all.length - 1 : +$('#vend').value;
   // chips de secciones (clic para no cargar una sección)
   const slots = V.secs.filter(s => s.slot);
@@ -3344,10 +3371,10 @@ function vPages(doc, b, first) {
     doc.setTextColor(17); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
     doc.text(['DISEÑO DE CARGUÍO', T, `DISPARO ${b.num}`].filter(Boolean).join(' - ') + (cont ? ' (continuación)' : ''), M, 38);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-    doc.text(`Secciones ${b.secs[0].name} a ${b.secs[b.secs.length - 1].name} (${b.secs.length})   ·   Taladros: ${b.n}, cada uno con su propio fanel   ·   Carga total: ${f1(b.kg)} kg   ·   Máx. por retardo: ${f1(b.mic)} kg   ·   Faneles: ${b.fan}   ·   Factor: ${c.factor} kg/m   ·   ${explName()}   ·   Cebo: ${ceboName()}`, M, 54);
+    doc.text(`Secciones ${b.secs[0].name} a ${b.secs[b.secs.length - 1].name} (${b.secs.length})   ·   Taladros: ${b.n}, cada uno con su propio fanel   ·   Carga total: ${f1(b.kg)} kg   ·   Máx. por retardo: ${f1(b.mic)} kg   ·   Faneles: ${b.fan}`, M, 54);
     const P = vP();
     doc.text(`${P.ord === 'piso' ? 'Cada sección: primero caja piso, al final caja techo · ' : P.ord === 'techo' ? 'Cada sección: primero caja techo · ' : ''}${vRecName()}: ${P.gh} ms entre taladros de la misma sección · ${P.g1} ms entre secciones hasta la ${P.nf}ª · luego ${P.g2} ms`, M, 67);
-    doc.text(`Cara libre: ${b.num === 1 && V.hasSlot ? 'slot (no se carga)' : 'la que deja el disparo ' + (b.num - 1)}`, M, 80);
+    doc.text(`Cara libre: ${b.num === 1 && V.hasSlot ? 'slot (no se carga)' : 'la que deja el disparo ' + (b.num - 1)}   ·   Taladro Ø ${vCarga().D} mm   ·   ${explName()}, ${vCarga().d} g/cm³, ${vCarga().f} kg/m   ·   Cebo: ${ceboName()}`, M, 80);
     let x = M, y = 96;
     doc.setFillColor(31, 78, 120); doc.rect(M, y - 9.5, cols.reduce((a, q) => a + q[1], 0), 14, 'F');
     doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
@@ -6796,7 +6823,7 @@ hook();
   const vsMs = s => { const m = /^(MS|LP)\s*(\d+)/i.exec(String(s || '').trim()); if (!m) return null; const tipo = m[1].toUpperCase() === 'LP' ? 'PL' : 'PC', serie = +m[2]; const d = tipo === 'PC' ? DEF_DELAYS.find(x => x.serie === serie) : null; const w = V_TOL[tipo] && V_TOL[tipo][serie]; return { name: (tipo === 'PC' ? 'MS ' : 'LP ') + serie, ms: d ? d.ms : w ? (w[0] + w[1]) / 2 : null, w: w || null }; };
   function vsData() {
     const src = $('#vsSrc').value || 'man', W = Math.max(0.3, num($('#vsW').value) || 1.2), B = Math.max(0.2, num($('#vsB').value) || 0.7), E = Math.max(0.1, num($('#vsE').value) || 0.7), rho = num($('#vsRho').value) || 2.8;
-    let q = num($('#vsQ').value); if (!(q > 0)) { try { q = cfg().factor; } catch (e) { q = 2.574; } }
+    let q = num($('#vsQ').value); if (!(q > 0)) { q = vCarga().f; }
     const K = num($('#vsK').value) || (A.dmg && A.dmg.K) || num($('#dK').value) || 700, a = num($('#vsA').value) || num($('#dA').value) || 0.7, b = num($('#vsBe').value) || num($('#dB').value) || 1.5, pc = num($('#vsPc').value) || num($('#dPc').value) || 700;
     const secs = [];
     const bl = /^b\d+$/.test(src) && V.blasts && V.blasts[+src.slice(1)];
@@ -6911,6 +6938,7 @@ hook();
     $('#vsDanN').innerHTML = `${mode === 'fan' ? (pairs.length ? `<b style="color:#c8371e">Pueden montarse ${esc(pairs.join(', '))}</b> (con la tolerancia de fábrica salen a menos de ${fx(tau, 0)} ms).` : `<b>Ningún par se monta</b>: con la tolerancia de fábrica todos los taladros salen separados más de ${fx(tau, 0)} ms.`) : mode === 'row' ? 'Los taladros de cada sección salen juntos y sus vibraciones se suman.' : mode === 'sim' ? 'Todos salen juntos: se suman las vibraciones de todos los taladros (peor caso, ondas en fase).' : 'Cada taladro sale solo: en cada punto manda el taladro que más aporta.'} Los taladros quedan a ${fx(D.dEdge, 2)} m de la caja: <b>${msg}</b>. K ${fx(D.K, 0)} (${num($('#vsK').value) ? 'puesto aquí' : 'de Campo cercano y daño'}).`;
   }
   { const v = ls('sv-vs'); if (v) Object.entries(v).forEach(([k, x]) => { const e = $('#' + k); if (e && x != null && x !== '') e.value = x; }); }
+  [['vsDens', '#vdens'], ['vsDiam', '#vdiam']].forEach(([a, b]) => $('#' + a).addEventListener('change', () => { $(b).value = $('#' + a).value; $('#vsQ').value = ''; vCargaSet(); vsRender(); }));
   ['vsSrc', 'vsW', 'vsB', 'vsE', 'vsRho', 'vsQ', 'vsF', 'vsN', 'vsL', 'vsInc', 'vsLc', 'vsT', 'vsK', 'vsA', 'vsBe', 'vsPc', 'vsMode', 'vsTau'].forEach(k => $('#' + k).addEventListener('change', vsRender));
   $('#vsSec').addEventListener('change', () => vsCob(VS.D || vsData()));
   $('#vsTime').addEventListener('input', e => vsDet(VS.D || vsData(), +e.target.value));
@@ -6919,7 +6947,7 @@ hook();
   const vsTables = () => { const D = VS.D || vsData(); return [
     { title: 'Perforación y tonelaje', head: ['Sección', 'Taladros', 'm perforados', 'm cargados', 'kg', 'Altura vertical (m)', 'Toneladas', 'kg/t'], rows: D.secs.map(s => [s.name, s.n, fx(s.mp, 1), fx(s.mc, 1), fx(s.kg, 1), fx(s.hv, 2), fx(s.t, 1), fx(s.fp, 2)]) },
     { title: 'Para el perforista y el cargador', head: ['Sección', 'Taladro', 'Caja', 'Inclinación (°)', 'Longitud (m)', 'Cargado (m)', 'Taco (m)', 'kg', 'Retardo'], rows: D.secs.flatMap(s => s.holes.map(h => [s.name, h.h, h.caja, fx(h.inc, 1), fx(h.L, 2), fx(h.Lc, 2), fx(h.L - h.Lc, 2), fx(h.kg, 1), h.dn])) },
-    { title: 'Cobertura y daño', note: `${$('#vsCobN').textContent} ${$('#vsDanN').textContent}`, head: ['Concepto', 'Valor'], rows: [...(Math.round(D.K) === 700 ? [['ATENCIÓN: K SIN CALIBRAR', 'K = 700 es de la literatura y exagera el daño a las cajas']] : []), ['Ancho de veta (m)', fx(D.W, 2)], ['Burden / espaciamiento (m)', `${fx(D.B, 2)} / ${fx(D.E, 2)}`], ['Distancia taladro – caja (m)', fx(D.dEdge, 2)], ['K / α / β / PPV crítica', `${fx(D.K, 0)} / ${fx(D.a, 2)} / ${fx(D.b, 2)} / ${fx(D.pc, 0)} mm/s`], ['Cobertura de la sección ' + (VS.cob ? VS.cob.name : ''), VS.cob ? fx(VS.cob.pcv, 0) + ' %' : '—'], ['Daño a las cajas', VS.dan ? VS.dan.msg : '—']] }]; };
+    { title: 'Cobertura y daño', note: `${$('#vsCobN').textContent} ${$('#vsDanN').textContent}`, head: ['Concepto', 'Valor'], rows: [...(Math.round(D.K) === 700 ? [['ATENCIÓN: K SIN CALIBRAR', 'K = 700 es de la literatura y exagera el daño a las cajas']] : []), ['Carga por metro (kg/m)', fx(D.q, 2) + (num($('#vsQ').value) > 0 ? ' (puesta a mano)' : ` · Ø ${vCarga().D} mm · ${vCarga().d} g/cm³`)], ['Ancho de veta (m)', fx(D.W, 2)], ['Burden / espaciamiento (m)', `${fx(D.B, 2)} / ${fx(D.E, 2)}`], ['Distancia taladro – caja (m)', fx(D.dEdge, 2)], ['K / α / β / PPV crítica', `${fx(D.K, 0)} / ${fx(D.a, 2)} / ${fx(D.b, 2)} / ${fx(D.pc, 0)} mm/s`], ['Cobertura de la sección ' + (VS.cob ? VS.cob.name : ''), VS.cob ? fx(VS.cob.pcv, 0) + ' %' : '—'], ['Daño a las cajas', VS.dan ? VS.dan.msg : '—']] }]; };
   $('#vsPdf').onclick = () => { const D = vsData(); vsRender(); const T = D.H.reduce((a, h) => Math.max(a, h.ms || 0), 0); const c2 = document.createElement('canvas'); const cur = +$('#vsTime').value; vsDet(D, T + 10); const det = $('#vsDetC'); c2.width = det.width; c2.height = det.height; c2.getContext('2d').drawImage(det, 0, 0); vsDet(D, cur);
     pdfOf(`Veta_${(V.labor || 'labor').replace(/\s+/g, '_')}_tonelaje_y_simulacion.pdf`, `VETAS · TONELAJE, COBERTURA Y SIMULACIÓN${V.labor ? ' · ' + V.labor : ''}`, [$('#vsTonC'), $('#vsCobC'), c2, $('#vsDanC')], vsTables()); };
   $('#vsXlsx').onclick = () => { const D = vsData(); xlsxOf(`Veta_${(V.labor || 'labor').replace(/\s+/g, '_')}_tonelaje.xlsx`, [['Tonelaje', [['Sección', 'Taladros', 'm perforados', 'm cargados', 'kg', 'Altura vertical (m)', 'Toneladas', 'kg/t']].concat(D.secs.map(s => [s.name, s.n, +s.mp.toFixed(2), +s.mc.toFixed(2), +s.kg.toFixed(2), +s.hv.toFixed(2), +s.t.toFixed(2), +s.fp.toFixed(3)]))], ['Perforista', [['Sección', 'Taladro', 'Caja', 'Inclinación (°)', 'Longitud (m)', 'Cargado (m)', 'Taco (m)', 'kg', 'Retardo', 'Tiempo (ms)']].concat(D.secs.flatMap(s => s.holes.map(h => [s.name, h.h, h.caja, h.inc, h.L, h.Lc, +(h.L - h.Lc).toFixed(2), +h.kg.toFixed(2), h.dn, h.ms])))]]); };
