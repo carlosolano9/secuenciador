@@ -395,6 +395,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <h2><b>2</b> Secciones y tiempos</h2>
     <div class="row">
       <label class="f">Empezar en la sección<select id="vstart" style="min-width:9em"></select></label>
+      <label class="f">Hasta la sección<select id="vend" style="min-width:9em"></select></label>
       <label class="f">Avanzar hacia<select id="vdir"><option value="1">el otro extremo (alejándose del slot)</option><option value="-1">el lado contrario</option></select></label>
       <label class="f">Orden en cada sección<select id="vhord"><option value="piso" selected>Primero caja piso, al final caja techo (recomendado)</option><option value="techo">Primero caja techo</option><option value="asc">Taladro 1, 2, 3…</option><option value="desc">Del último al 1</option></select></label>
       <label class="f">En el plano, la caja techo va<select id="vtecho" class="techo-sel"><option value="arriba">Arriba (piso abajo)</option><option value="abajo">Abajo (piso arriba)</option></select></label>
@@ -3075,11 +3076,17 @@ const vOrder = () => { const dir = V.away * (+$('#vdir').value || 1); const a = 
 function vStartOpts() {
   const o = vOrder();
   $('#vstart').innerHTML = o.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('');
-  $('#vstart').value = '0';
+  $('#vstart').value = '0'; vEndOpts(true);
 }
-['#vpre', '#vfirst', '#vstep'].forEach(id => $(id).addEventListener('input', () => { const v = $('#vstart').value; vName(); vStartOpts(); $('#vstart').value = v; vCompute(); }));
+// "Hasta la sección": solo las que salen después de la primera; vacío = hasta la última
+function vEndOpts(reset) {
+  const o = vOrder(), st = +$('#vstart').value || 0, e = $('#vend'), cur = reset ? '' : e.value, n = o.length;
+  e.innerHTML = n ? `<option value="">${esc(o[n - 1].name)} (la última)</option>` + o.map((s, i) => i >= st && i < n - 1 ? `<option value="${i}">${esc(s.name)}</option>` : '').reverse().join('') : '';
+  e.value = [...e.options].some(x => x.value === cur) ? cur : '';
+}
+['#vpre', '#vfirst', '#vstep'].forEach(id => $(id).addEventListener('input', () => { const v = $('#vstart').value, u = $('#vend').value; vName(); vStartOpts(); $('#vstart').value = v; $('#vend').value = u; vCompute(); }));
 $('#vdir').onchange = () => { vStartOpts(); vCompute(); };
-['#vstart', '#vhord', '#vpiso', '#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0', '#vmax'].forEach(id => $(id).addEventListener('change', () => { if (id !== '#vmax') V.sel = 0; vCompute(id === '#vmax'); }));
+['#vstart', '#vend', '#vhord', '#vpiso', '#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0', '#vmax'].forEach(id => $(id).addEventListener('change', () => { if (id !== '#vmax') V.sel = 0; vCompute(id === '#vmax'); }));
 ['#vgh', '#vgr1', '#vnf', '#vgr2', '#vt0'].forEach(id => $(id).addEventListener('input', () => vCompute()));
 
 
@@ -3189,14 +3196,14 @@ function vCompute(keepSel) {
   vRenderDel();
   if (!V.secs.length) { box.innerHTML = '<div class="empty">Carga el diseño de la veta.</div>'; $('#vp4').hidden = true; return; }
   const D = vDelays(), P = vP(), c = cfg(), fac = c.factor;
-  const all = vOrder(), st = +$('#vstart').value || 0;
+  vEndOpts(); const all = vOrder(), st = +$('#vstart').value || 0, en = $('#vend').value === '' ? all.length - 1 : +$('#vend').value;
   // chips de secciones (clic para no cargar una sección)
   const slots = V.secs.filter(s => s.slot);
   $('#vsecs').innerHTML = `<p class="note" style="margin:12px 0 4px">Orden de salida (clic en una sección para saltarla si no se perforó):</p><div class="chips">${
     (V.hasSlot && (+$('#vdir').value || 1) > 0 ? slots.map(s => `<span class="chip slot" title="Slot: no se carga">${esc(s.name)} slot</span>`).join('') : '')}${
-    all.map((s, i) => `<span class="chip${s.on ? '' : ' off'}${i < st ? ' vsl' : ''}" data-p="${s.page}" title="${s.holes.length} taladro(s)">${esc(s.name)}<sup>${s.holes.length}</sup></span>`).join('')}</div>`;
+    all.map((s, i) => `<span class="chip${s.on ? '' : ' off'}${i < st || i > en ? ' vsl' : ''}"${i < st || i > en ? ' style="opacity:.4"' : ''} data-p="${s.page}" title="${s.holes.length} taladro(s)${i < st || i > en ? ' · fuera del tramo elegido' : ''}">${esc(s.name)}<sup>${s.holes.length}</sup></span>`).join('')}</div>`;
   $('#vsecs').querySelectorAll('.chip[data-p]').forEach(ch => ch.onclick = () => { const s = V.secs.find(q => q.page === +ch.dataset.p); s.on = !s.on; vCompute(true); });
-  const list = all.slice(st).filter(s => s.on && s.holes.length);
+  const list = all.slice(st, en + 1).filter(s => s.on && s.holes.length);
   const maxS = +$('#vmax').value || 0;
   let { blasts, err } = vBuild(list, D, P, maxS);
   if (vRecRender(list, D, P)) return;
