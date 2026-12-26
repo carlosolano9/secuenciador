@@ -7146,7 +7146,7 @@ hook();
       if (out) { ctx.fillStyle = age < 100 ? 'rgba(200,55,30,.45)' : 'rgba(120,120,120,.18)'; ctx.beginPath(); ctx.arc(x, y, Math.min(h.B, 0.5) * sc * (age < 100 ? 0.4 + age / 170 : 1), 0, 7); ctx.fill(); }
       if (h.dk) return; const mt = R.H.filter(z => z.hi === h.hi), done = t != null && mt.every(z => t - z.ms >= 100), dn = mt.length < 2 ? h.dn : mt.map((z, k) => k && z.dn.slice(0, 3) === mt[k - 1].dn.slice(0, 3) ? z.dn.slice(3) : z.dn).join(' · ');
       ctx.fillStyle = done ? '#777' : SLG[h.g][1]; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = 'center'; ctx.fillText(h.n, x, y + 4);
-      ctx.font = 'bold 13px Helvetica, Arial'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; const ty = h.y > 0 || mt.length > 1 && h.g === 'rb' && h.hi % 2 ? y - 18 : y + 27; ctx.strokeText(dn, x, ty); ctx.fillStyle = '#111'; ctx.fillText(dn, x, ty); });
+      ctx.font = 'bold 13px Helvetica, Arial'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; const ty = h.y > 0 || mt.length > 1 && h.g === 'rb' && h.hi > 0 ? y - 18 : y + 27; ctx.strokeText(dn, x, ty); ctx.fillStyle = '#111'; ctx.fillText(dn, x, ty); });
     let lx = 16; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; const leg = (c, s) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(lx + 5, Hh - 14, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#222'; ctx.fillText(s, lx + 14, Hh - 10); lx += ctx.measureText(s).width + 32; };
     Object.values(SLG).forEach(([n, c]) => leg(c, n)); leg('#1f6fb5', `Rimado Ø ${fx(R.dr * 1000, 0)} mm (vacío)`);
   }
