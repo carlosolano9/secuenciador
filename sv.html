@@ -138,6 +138,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
 @media(max-width:860px){.wz{grid-template-columns:1fr;gap:0}.wznav{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;gap:4px;padding:6px;margin-top:10px}.wznav h3,.wznav .g{display:none}.wznav button{white-space:nowrap;width:auto;flex:none}}
 @media(max-width:600px){.mtab{padding:6px 10px;font-size:15px}.mtab span{font-size:11px}}
 .stab{border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);min-height:44px;padding:6px 16px;font-weight:700;font-size:15px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.mpb{border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);min-height:44px;padding:6px 16px;font-weight:700;font-size:15px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;text-align:left;flex:1 1 170px}.mpb span{font-weight:400;font-size:12px;color:var(--soft)}.mpb.on{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .stab span{font-weight:400;font-size:12px;color:var(--soft)}
 .stab.on{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
 </style>
@@ -1146,45 +1147,60 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   </div></div>
   </div>
   <div id="mSlot" hidden>
-  <section class="panel">
-    <h2><b>1</b> Datos del SLOT</h2>
-    <div class="row" style="gap:10px;align-items:center;margin-bottom:8px"><button type="button" id="soBtn">Adjuntar diseño propio</button><span class="note">PDF de AEGIS, DXF, Excel u otro PDF. También puedes usar las mallas recomendadas.</span><input type="file" id="soFile" accept=".dxf,.pdf,.xlsx,.xlsm,.xls,.csv,.dwg" hidden></div>
-    <p id="soMsg" style="margin:4px 0 8px"></p>
-    <p class="note" style="margin-top:0">Mallas de la propuesta de mejora de SLOT: hasta 12 m y mayor a 12 m, con rimados de alivio.</p>
+  <div class="wz" data-cp="slot" data-name="SLOT · cara libre">
+  <div class="wzmain">
+  <section class="panel" data-step="Malla" data-grp="Malla">
+    <h2><b></b> Malla del SLOT</h2>
     <div class="grid2">
       <label class="f">Labor<input id="slLab" type="text" placeholder="Ej.: TJ 620 SLOT Nv 21"></label>
       <label class="f">Longitud del SLOT (m)<input id="slL" type="number" step="0.1" min="3" max="40" value="12" style="width:7em"></label>
-      <label class="f">Malla<select id="slMal"><option value="auto">Automática por longitud</option><option value="c">Hasta 12 m · 2 rompe bocas y 6 rimados</option><option value="l">Mayor a 12 m · 3 rompe bocas y 8 rimados</option><option value="u">Diseño propio</option></select></label>
-      <label class="f">Tipo de taladro<select id="slTipo"><option value="pc">Positivo sin comunicar</option><option value="pp">Positivo comunicado</option><option value="np">Negativo comunicado</option></select></label>
-      <label class="f">Desviación esperada (%)<input id="slDev" type="number" step="0.1" min="0" max="10" value="1" style="width:7em"></label>
-      <label class="f">Rimado de alivio (mm)<input id="slDr" type="number" step="1" min="64" max="200" value="127" style="width:7em"></label>
-      <label class="f">Rompe boca (mm)<input id="slDb" type="number" step="1" min="38" max="127" value="89" style="width:7em"><span class="row" style="gap:5px;margin-top:5px"><button type="button" class="ghost mini" data-sldb="89">89</button><button type="button" class="ghost mini" data-sldb="76">76</button><button type="button" class="ghost mini" data-sldb="64">64</button></span></label>
-      <label class="f">Demás taladros (mm)<input id="slDt" type="number" step="1" min="38" max="127" value="64" style="width:7em"></label>
-      <label class="f">Densidad cargada del ANFO (g/cm³)<input id="slRho" type="number" step="0.01" min="0.5" max="1.4" value="0.88" style="width:7em"></label>
-      <label class="f">Densidad de la roca (t/m³)<input id="slRr" type="number" step="0.05" min="1.5" max="5" value="2.8" style="width:7em"></label>
     </div>
-    <h3 style="margin:14px 0 4px;font-size:16px">Tiempos y carguío</h3>
+    <h3 style="margin:16px 0 4px;font-size:16px">¿De dónde sale la malla?</h3>
+    <div class="row" id="slMp" role="group" aria-label="Origen de la malla" style="gap:8px"><button type="button" class="mpb" data-mp="rec">Recomendada <span>propuesta para Americana</span></button><button type="button" class="mpb" data-mp="own">Mi diseño <span>PDF de AEGIS, DXF, Excel o a mano</span></button><button type="button" class="mpb" data-mp="form">Con fórmula <span>calcula una malla nueva</span></button></div>
+    <div data-mpn="rec" style="margin-top:14px"><p class="note" style="margin-top:0">Mallas de la propuesta de mejora de SLOT: hasta 12 m y mayor a 12 m, con rimados de alivio.</p>
     <div class="grid2">
-      <label class="f">Iniciación<select id="slIni"><option value="fan">Fanel MS y LP</option><option value="el">Electrónico</option></select></label>
-      <label class="f">Rompe bocas y ayudas (ms por metro)<input id="slKi" type="number" step="1" min="5" max="60" value="22" style="width:7em"></label>
-      <label class="f">Contorno (ms por metro)<input id="slKo" type="number" step="1" min="5" max="60" value="15" style="width:7em"></label>
-      <label class="f">Taco<select id="slTac"><option value="b">1.2 × burden, mínimo 0.5 m</option><option value="d">20 × diámetro</option><option value="m">El mismo en todos (m)</option></select></label>
-      <label class="f">Taco a mano (m)<input id="slTm" type="number" step="0.1" min="0" max="5" value="0.8" style="width:7em"></label>
-      <label class="f">Un cebo cada (m de carga)<input id="slCe" type="number" step="0.5" min="2" max="15" value="5" style="width:7em"></label>
-    </div>
-    <details id="sfBox" style="margin:14px 0 0;border:1px solid var(--line);border-radius:6px;padding:10px 14px"><summary style="cursor:pointer;font-weight:700">Diseñar la malla con fórmula</summary>
+      <label class="f">Malla recomendada<select id="slMal"><option value="auto">Automática por longitud</option><option value="c">Hasta 12 m · 2 rompe bocas y 6 rimados</option><option value="l">Mayor a 12 m · 3 rompe bocas y 8 rimados</option><option value="u" hidden disabled>Diseño propio</option></select></label>
+    </div></div>
+    <div data-mpn="own" hidden style="margin-top:14px"><div class="row" style="gap:10px;align-items:center;margin-bottom:8px"><button type="button" id="soBtn">Adjuntar archivo</button><span class="note">PDF de AEGIS, DXF, Excel u otro PDF. También puedes copiar una malla y cambiarla.</span><input type="file" id="soFile" accept=".dxf,.pdf,.xlsx,.xlsm,.xls,.csv,.dwg" hidden></div>
+    <p id="soMsg" style="margin:4px 0 8px"></p>
+    <div id="soBox"><h3 style="margin:14px 0 4px;font-size:16px">Taladros de la malla <span class="note" style="font-weight:400" id="soNm"></span></h3>
+      <p class="note" style="margin:0 0 6px">X e Y en metros desde el centro. El tipo define el orden de salida: rompe boca, ayuda, lateral, centro y esquina.</p>
+      <div class="row" style="gap:8px;align-items:flex-end"><select id="soPag" aria-label="Malla del archivo"></select><label class="f" id="soWl">Ancho real entre taladros extremos (m)<input id="soW" type="number" step="0.01" min="0.3" max="12" value="2" style="width:7em"></label><button type="button" class="ghost mini" id="soTc">Copiar malla de 12 m</button><button type="button" class="ghost mini" id="soTl">Copiar malla mayor a 12 m</button><button type="button" class="ghost mini" id="soAdd">Agregar taladro</button><button type="button" class="ghost mini" id="soX">Descargar en Excel</button></div>
+      <div class="scroll" style="max-height:340px;overflow:auto;margin-top:8px"><table id="soTab"></table></div></div></div>
+    <div data-mpn="form" hidden style="margin-top:14px" id="sfBox">
       <p class="note" style="margin:8px 0">Un rompe boca al centro, rimados alrededor y el resto repartido en la sección. Calcula solo la geometría de perforación, con el criterio de Holmberg y Olofsson.</p>
       <div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap"><label class="f">Ancho de la sección (m)<input id="sfW" type="number" step="0.1" min="1" max="5" value="2" style="width:7em"></label><label class="f">Largo de la sección (m)<input id="sfH" type="number" step="0.1" min="1" max="5" value="2" style="width:7em"></label><label class="f">Longitud del taladro (m)<input id="sfL" type="number" step="0.1" min="3" max="40" value="10" style="width:7em"></label><label class="f">Número de rimados<input id="sfN" type="number" step="1" min="3" max="8" value="6" style="width:7em"></label><label class="f">Ø del rimado (mm)<input id="sfR" type="number" step="1" min="89" max="400" value="127" style="width:7em"></label><label class="f">Ø del rompe boca (mm)<input id="sfB" type="number" step="1" min="38" max="127" value="64" style="width:7em"></label><label class="f">Ø de los demás (mm)<input id="sfD" type="number" step="1" min="38" max="127" value="64" style="width:7em"></label><label class="f">Desviación (mm por metro)<input id="sfA" type="number" step="1" min="0" max="60" value="10" style="width:7em"></label><label class="f">Error de emboquille (mm)<input id="sfE" type="number" step="1" min="0" max="150" value="20" style="width:7em"></label><label class="f">Factor del burden (× Ø equivalente)<input id="sfK" type="number" step="0.05" min="1" max="2" value="1.5" style="width:7em"></label><label class="f">Espaciamiento máximo del contorno (m)<input id="sfS" type="number" step="0.05" min="0.4" max="2" value="1.25" style="width:7em"></label></div>
       <div class="kpis" id="sfK2" style="margin-top:12px"></div><p id="sfM" style="margin:8px 0"></p>
-      <div class="row" style="gap:10px;margin:8px 0"><button type="button" class="go" id="sfGo">Generar esta malla</button><span class="note">Reemplaza la malla de «Diseño propio». Después puedes cambiar cualquier taladro en la tabla.</span></div>
+      <div class="row" style="gap:10px;margin:8px 0"><button type="button" class="go" id="sfGo">Generar esta malla</button><span class="note">Reemplaza la malla de «Mi diseño». Después puedes cambiar cualquier taladro en la tabla.</span></div>
       <h3 style="margin:12px 0 4px;font-size:15px">Comparación según el número de rimados</h3><div class="scroll"><table id="sfT"></table></div>
       <p class="note">El avance sale de 0.15 + 34.1 Ø − 39.4 Ø², pensada para frentes ciegos: en taladros comunicados es solo una referencia. El margen es la roca mínima entre un taladro cargado y un rimado, menos el error de perforación.</p>
-    </details>
-    <div id="soBox" hidden><h3 style="margin:14px 0 4px;font-size:16px">Diseño propio <span class="note" style="font-weight:400" id="soNm"></span></h3>
-      <p class="note" style="margin:0 0 6px">X e Y en metros desde el centro. El tipo define el orden de salida: rompe boca, ayuda, lateral, centro y esquina.</p>
-      <div class="row" style="gap:8px;align-items:flex-end"><select id="soPag" aria-label="Malla del archivo"></select><label class="f" id="soWl">Ancho real entre taladros extremos (m)<input id="soW" type="number" step="0.01" min="0.3" max="12" value="2" style="width:7em"></label><button type="button" class="ghost mini" id="soTc">Copiar malla de 12 m</button><button type="button" class="ghost mini" id="soTl">Copiar malla mayor a 12 m</button><button type="button" class="ghost mini" id="soAdd">Agregar taladro</button><button type="button" class="ghost mini" id="soX">Descargar en Excel</button></div>
-      <div class="scroll" style="max-height:340px;overflow:auto;margin-top:8px"><table id="soTab"></table></div></div>
-    <h3 style="margin:14px 0 4px;font-size:16px">Método de disparo</h3>
+      <p id="sfOk" style="font-weight:700"></p></div>
+    <h3 style="margin:16px 0 4px;font-size:16px">Malla en uso</h3>
+    <p id="slUso" style="margin:0 0 8px"></p>
+    <div style="max-width:560px;background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="slMini" style="display:block;width:100%;height:auto"></canvas></div>
+  </section>
+  <section class="panel" data-step="Comparar criterios" data-grp="Malla">
+    <h2><b></b> Comparar criterios de diseño</h2>
+    <p class="note" style="margin-top:0">Cada criterio mira algo distinto, por eso una malla puede cumplir uno y fallar en otro. Todas se evalúan con la longitud y la desviación de esta labor.</p>
+    <div class="scroll"><table id="slCrT"></table></div>
+    <p class="note" id="slCrN"></p>
+    <h3 style="margin:16px 0 4px;font-size:16px">Qué revisa cada criterio</h3><div class="scroll"><table id="slCrR"></table></div>
+  </section>
+  <section class="panel" data-step="Taladros y método" data-grp="Datos">
+    <h2><b></b> Taladros y método de disparo</h2>
+    <div class="grid2">
+      <label class="f">Tipo de taladro<select id="slTipo"><option value="pc">Positivo sin comunicar</option><option value="pp">Positivo comunicado</option><option value="np">Negativo comunicado</option></select></label>
+      <label class="f">Desviación esperada (%)<input id="slDev" type="number" step="0.1" min="0" max="10" value="1" style="width:7em"></label>
+      <label class="f">Densidad de la roca (t/m³)<input id="slRr" type="number" step="0.05" min="1.5" max="5" value="2.8" style="width:7em"></label>
+    </div>
+    <p class="note" id="slTipN"></p>
+    <h3 style="margin:16px 0 4px;font-size:16px">Diámetros</h3>
+    <div class="grid2">
+      <label class="f">Rimado de alivio (mm)<input id="slDr" type="number" step="1" min="64" max="200" value="127" style="width:7em"></label>
+      <label class="f">Rompe boca (mm)<input id="slDb" type="number" step="1" min="38" max="127" value="89" style="width:7em"><span class="row" style="gap:5px;margin-top:5px"><button type="button" class="ghost mini" data-sldb="89">89</button><button type="button" class="ghost mini" data-sldb="76">76</button><button type="button" class="ghost mini" data-sldb="64">64</button></span></label>
+      <label class="f">Demás taladros (mm)<input id="slDt" type="number" step="1" min="38" max="127" value="64" style="width:7em"></label>
+    </div>
+    <h3 style="margin:16px 0 4px;font-size:16px">Método de disparo</h3>
     <div class="grid2">
       <label class="f">Método<select id="slMet"><option value="full">Un solo disparo, columna completa</option><option value="esc">Un solo disparo, cargas escalonadas</option><option value="tr">Por tramos, con rimados</option><option value="vcr">VCR puro (carga en cráter)</option></select></label>
       <label class="f slS slSe">Cargas por taladro<select id="slNd"><option value="0">Automático (una cada 4 a 5 m)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
@@ -1197,30 +1213,50 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f slS slStr slSv">Avance esperado (%)<input id="slEf" type="number" step="1" min="40" max="100" value="80" style="width:7em"></label>
     </div>
     <p class="note" id="slMetN"></p>
-    <p class="note" id="slTipN"></p>
+  </section>
+  <section class="panel" data-step="Tiempos y taco" data-grp="Datos">
+    <h2><b></b> Tiempos, taco y cebos</h2>
+    <h3 style="margin:16px 0 4px;font-size:16px">Tiempos</h3>
+    <div class="grid2">
+      <label class="f">Iniciación<select id="slIni"><option value="fan">Fanel MS y LP</option><option value="el">Electrónico</option></select></label>
+      <label class="f">Rompe bocas y ayudas (ms por metro)<input id="slKi" type="number" step="1" min="5" max="60" value="22" style="width:7em"></label>
+      <label class="f">Contorno (ms por metro)<input id="slKo" type="number" step="1" min="5" max="60" value="15" style="width:7em"></label>
+    </div>
+    <h3 style="margin:16px 0 4px;font-size:16px">Taco, cebos y ANFO</h3>
+    <div class="grid2">
+      <label class="f">Taco<select id="slTac"><option value="b">1.2 × burden, mínimo 0.5 m</option><option value="d">20 × diámetro</option><option value="m">El mismo en todos (m)</option></select></label>
+      <label class="f">Taco a mano (m)<input id="slTm" type="number" step="0.1" min="0" max="5" value="0.8" style="width:7em"></label>
+      <label class="f">Un cebo cada (m de carga)<input id="slCe" type="number" step="0.5" min="2" max="15" value="5" style="width:7em"></label>
+      <label class="f">Densidad cargada del ANFO (g/cm³)<input id="slRho" type="number" step="0.01" min="0.5" max="1.4" value="0.88" style="width:7em"></label>
+    </div>
     <p class="note" id="slRef">Referencias: 22 ms por metro de taladro en chimeneas de un solo disparo (Engineering Structures, 2022); 20–60 ms/m en el arranque y 10–20 ms/m en el contorno (guía Dyno Nobel 2025); más de 100 ms entre taladros de arranque (López Jimeno). Son valores de partida: ajústalos con tus disparos.</p>
   </section>
-  <section class="panel">
-    <h2><b>2</b> Revisión de la malla</h2>
+  <section class="panel" data-step="Revisión" data-grp="Resultados">
+    <h2><b></b> Revisión de la malla</h2>
     <div class="kpis" id="slK"></div>
     <div class="scroll" style="margin-top:10px"><table id="slChk"></table></div>
     <h3 style="margin:16px 0 4px;font-size:16px">Comparación del rompe boca</h3>
     <div class="scroll"><table id="slCmp"></table></div>
   </section>
-  <section class="panel">
-    <h2><b>3</b> Planta y secuencia</h2>
+  <section class="panel" data-step="Planta de tiempos" data-grp="Resultados">
+    <h2><b></b> Planta de tiempos</h2>
     <div class="row" style="gap:12px;align-items:center"><button type="button" id="slPlay">▶ Reproducir</button><input type="range" id="slT" min="0" max="1000" step="10" value="0" style="flex:1;min-width:180px" aria-label="Tiempo"><b id="slTL">0 ms</b></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="slC" style="display:block;width:100%;min-width:520px;height:auto"></canvas></div>
     <div class="row" style="margin-top:8px"><button type="button" class="ghost mini" id="slCI">Guardar imagen de tiempos</button></div>
-    <h3 style="margin:18px 0 4px;font-size:16px">Medidas de la malla <span class="note" style="font-weight:400">· distancias entre centros, en metros; diámetros a escala</span></h3>
+  </section>
+  <section class="panel" data-step="Medidas" data-grp="Resultados">
+    <h2><b></b> Medidas de la malla <span class="note" style="font-weight:400">· distancias entre centros, en metros</span></h2>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="slCo" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
     <div class="row" style="margin-top:8px;gap:14px;align-items:center"><button type="button" class="ghost mini" id="slCoI">Guardar imagen de medidas</button></div>
-    <h3 style="margin:18px 0 4px;font-size:16px">Perfil de los taladros <span class="note" style="font-weight:400">· tacos, cargas, cebos y tiempo entre taladros</span></h3>
+  </section>
+  <section class="panel" data-step="Perfil" data-grp="Resultados">
+    <h2><b></b> Perfil de los taladros <span class="note" style="font-weight:400">· tacos, cargas, cebos y tiempos</span></h2>
+    <div class="row" style="gap:12px;align-items:center;margin-bottom:10px"><button type="button" id="slPlay2">▶ Reproducir</button><input type="range" id="slT2" min="0" max="1000" step="10" value="0" style="flex:1;min-width:180px" aria-label="Tiempo"><b id="slTL2">0 ms</b></div>
     <div class="row" style="margin-bottom:8px;gap:14px;align-items:flex-end"><label class="f">Ordenar los taladros<select id="slPfO"><option value="salida">Por orden de salida</option><option value="fila">Por fila de la malla</option></select></label><button type="button" class="ghost mini" id="slPfI">Guardar imagen del perfil</button></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="slPf" style="display:block;width:100%;height:auto"></canvas></div>
   </section>
-  <section class="panel">
-    <h2><b>4</b> Carguío por taladro</h2>
+  <section class="panel" data-step="Carguío" data-grp="Resultados">
+    <h2><b></b> Carguío por taladro</h2>
     <div id="slTrB" hidden><div class="scroll"><table id="slTrT"></table></div>
     <div class="row" style="margin:10px 0"><label class="f">Tramo que se muestra<select id="slTr"></select></label></div></div>
     <p class="note" style="margin-top:0">Puedes cambiar el retardo de cada taladro. Todos los cebos de un taladro llevan el mismo número.</p>
@@ -1229,8 +1265,8 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <p class="note" id="slFan"></p>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="slC2" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
   </section>
-  <section class="panel simtl" id="sl3">
-    <h2><b>5</b> Simulación 3D</h2>
+  <section class="panel simtl" id="sl3" data-step="Simulación 3D" data-grp="Resultados">
+    <h2><b></b> Simulación 3D</h2>
     <p class="note" style="margin-top:0">Taladros, rimados, carga y cebos a su profundidad. Al disparar, cada taladro abre su zona y la roca cae al nivel inferior. El grosor de los taladros está ampliado para que se vean.</p>
     <div class="bar"><button type="button" class="go" id="s3Open">Ver simulación 3D</button><label id="s3AllL">Mostrar <select id="s3All"><option value="0">solo el tramo elegido</option><option value="1">todos los tramos seguidos</option></select></label></div>
     <div class="stage" id="s3St" hidden><canvas class="c3" id="s3C"></canvas>
@@ -1249,10 +1285,12 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <div class="grid2"><label class="f">K de Holmberg–Persson<input type="number" id="s3K" step="1" min="1" style="width:7em"></label></div>
     <div class="kpis" id="s3DmK" style="margin-top:8px"></div><p class="note" id="s3DmN"></p>
   </section>
-  <section class="panel">
-    <h2><b>6</b> Reporte</h2>
+  <section class="panel" data-step="Reporte" data-grp="Reporte">
+    <h2><b></b> Reporte</h2>
     <div class="row" style="gap:8px"><button type="button" id="slPdf">Descargar PDF</button><button type="button" class="ghost" id="slXlsx">Descargar Excel</button></div>
   </section>
+  </div>
+  </div>
   </div>
   <div id="mVetX" hidden>
   <div class="wz" data-cp="v-sim" data-name="Vetas · tonelaje, cobertura y simulación">
@@ -7277,7 +7315,7 @@ hook();
     { const f = $('#slTipo').value === 'pc'; if (f && !['full', 'esc'].includes($('#slMet').value)) $('#slMet').value = 'full'; const m = $('#slMet').value; [...$('#slMet').options].forEach(o => o.disabled = f && !['full', 'esc'].includes(o.value)); $('#slTd').placeholder = fx(Math.ceil(12 * slN('slDb', 89) / 100 - 1e-9) / 10, 1);
       document.querySelectorAll('#mSlot .slS').forEach(e => { e.style.display = m === 'tr' && e.classList.contains('slStr') || m === 'vcr' && e.classList.contains('slSv') || m === 'esc' && e.classList.contains('slSe') ? '' : 'none'; });
       $('#slMetN').textContent = m === 'esc' ? 'Todo sale en un disparo. El rompe boca se divide en cargas con tiempos distintos: primero la más cercana a la cara libre de abajo y luego hacia arriba, para que la roca evacúe. Después salen las ayudas y el contorno.' : f ? 'Los taladros sin comunicar solo van en un disparo: para cargar otro tramo habría que trabajar debajo de la chimenea recién abierta.' : m === 'tr' ? 'Cada tramo es un disparo aparte. Se carga desde el nivel superior y se avanza de abajo hacia arriba.' : m === 'vcr' ? 'Carga de 6 diámetros a la profundidad óptima (mitad de la crítica, N = E × W^⅓). E va de 1.8 a 4.6 según la roca: calíbralo con una prueba de cráter.' : 'Se carga toda la longitud y sale en un solo disparo.'; }
-    $('#soBox').hidden = $('#slMal').value !== 'u'; if ($('#slMal').value === 'u') { if (!SO.it.length) soMsg('Adjunta un archivo o copia una malla para empezar. Mientras tanto se muestra la recomendada.'); else if (!soMalla()) soMsg('Faltan datos: se necesita al menos un rimado, un rompe boca y 3 taladros cargados. Mientras tanto se muestra la malla recomendada.', true); }
+    if ($('#slMal').value === 'u') { if (!SO.it.length) soMsg('Adjunta un archivo o copia una malla para empezar. Mientras tanto se muestra la recomendada.'); else if (!soMalla()) soMsg('Faltan datos: se necesita al menos un rimado, un rompe boca y 3 taladros cargados. Mientras tanto se muestra la malla recomendada.', true); }
     { const a = slData(0), t = $('#slTr'), c = +t.value || 0; t.innerHTML = a.TR.map((v, i) => `<option value="${i}">Tramo ${i + 1} · ${fx(v, 2)} m</option>`).join(''); t.value = c < a.TR.length ? c : 0; }
     const R = slData(), AL = slAll(R), C = slChecks(R), col = ['#17803a', '#b07800', '#c8371e'], txt = ['Bien', 'Cuidado', 'Corregir'];
     { const D = [89, 76, 64], q = D.map(d => slData(0, d)), nt = [R.M.own ? 'Más energía. Úsalo si el burden pasa de 1.5 × Ø equivalente.' : 'Recomendado: rompe mejor los 0.38 m de burden.', 'Alternativa si el rimado a 89 mm atrasa la perforación.', R.L > 12 ? 'No recomendado para esta longitud.' : 'Solo hasta 12 m, sin entubar y con desviación menor a 1 %.'];
@@ -7290,14 +7328,14 @@ hook();
     $('#slTrB').hidden = R.met === 'full'; $('#slTrT').innerHTML = '<thead><tr>' + slTrHead.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + AL.map((z, k) => `<tr${k === R.k0 ? ' class="sel"' : ''}>` + slTrRow(z, k).map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
     $('#slTab').innerHTML = '<thead><tr>' + slHeadOf(R).map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + R.O.map(h => '<tr>' + slRow(R, h).map((c, k) => k === 9 ? `<td>${R.el ? `<input type="number" data-sl="${h.i}" min="0" step="5" value="${h.ms}" style="width:6.5em" aria-label="Tiempo del taladro ${h.nm}">` : `<select data-sl="${h.i}" aria-label="Retardo del taladro ${h.nm}">${slDel.map(z => `<option value="${z.k}"${z.k === h.key ? ' selected' : ''}>${esc(nameD(z.d))}</option>`).join('')}</select>`}</td>` : `<td>${k === 2 ? `<b style="color:${SLG[h.g][1]}">${esc(c)}</b>` : esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
     $('#slFan').innerHTML = `<b>${R.el ? 'Detonadores' : 'Faneles'} a pedir${R.met === 'full' ? '' : ' para el tramo ' + (R.k0 + 1)}:</b> ${slFans(R).map(([k, n]) => `${esc(k)}: ${n}`).join(' · ')}. Total ${R.fans}.${R.met === 'vcr' ? ' Dos por cebo, del mismo número.' : R.esc ? ' Las cargas escalonadas llevan un cebo con dos faneles del mismo número.' : ''}`;
-    const mx = Math.ceil((R.O[R.O.length - 1].ms + 300) / 10) * 10; $('#slT').max = mx; if (+$('#slT').value > mx) $('#slT').value = mx; slDraw(); slCotas(R, $('#slCo')); slCol(R, $('#slC2')); sxRefresh();
+    const mx = Math.ceil((R.O[R.O.length - 1].ms + 300) / 10) * 10; $('#slT').max = mx; if (+$('#slT').value > mx) $('#slT').value = mx; $('#slT2').max = mx; slDraw(); slCotas(R, $('#slCo')); slCotas(R, $('#slMini')); $('#slUso').innerHTML = `<b>${esc(R.M.own ? (SO.name === 'malla por fórmula' ? 'Malla por fórmula' : 'Mi diseño' + (SO.name ? ' · ' + SO.name : '')) : R.mk === 'c' ? 'Recomendada hasta 12 m' : 'Recomendada mayor a 12 m')}</b>: ${fx(R.M.W, 2)} × ${fx(R.M.H, 2)} m, ${R.H0.length} taladros cargados y ${R.M.rim.length} rimados.`; crShow(R); slCol(R, $('#slC2')); sxRefresh();
   }
   // todos los tramos, con totales
   function slAll(R) { const a = R.TR.map((_, k) => slData(k)); R.kgT = a.reduce((x, z) => x + z.kg, 0); R.fanT = a.reduce((x, z) => x + z.fans, 0); return a; }
   const slTrHead = ['Tramo', 'Altura (m)', 'Cara libre desde el nivel superior (m)', 'Carga rompe boca, de – a (m)', 'Carga demás taladros, de – a (m)', 'Taco superior (m)', 'ANFO (kg)', 'Faneles'];
   const slTrRow = (z, k) => { const a = z.H[0], b = z.H[z.H.length - 1], f = h => fx(h.tc, 2) + ' – ' + fx(h.tc + h.Lc, 2); return [k + 1, fx(z.TR[k], 2), fx(z.face, 2), f(a), f(b), fx(b.tS, 2), fx(z.kg, 1), z.fans]; };
-  const slDraw = () => { const t = +$('#slT').value; $('#slTL').textContent = t + ' ms'; slPlan(SL.R, t > 0 ? t : null, $('#slC')); slPerfil(SL.R, t > 0 ? t : null, $('#slPf')); };
-  const slStop = () => { clearInterval(SL.play); SL.play = null; $('#slPlay').textContent = '▶ Reproducir'; };
+  const slDraw = () => { const t = +$('#slT').value; $('#slTL').textContent = $('#slTL2').textContent = t + ' ms'; $('#slT2').value = t; slPlan(SL.R, t > 0 ? t : null, $('#slC')); slPerfil(SL.R, t > 0 ? t : null, $('#slPf')); };
+  const slStop = () => { clearInterval(SL.play); SL.play = null; $('#slPlay').textContent = $('#slPlay2').textContent = '▶ Reproducir'; };
   /* ---------- Diseño propio: DXF, PDF, Excel o a mano ---------- */
   const SO = { it: [], name: '', grp: null };
   const SOT = { rim: 'Rimado vacío', rb: 'Rompe boca', ay: 'Ayuda', la: 'Lateral', ce: 'Centro', es: 'Esquina' };
@@ -7316,10 +7354,10 @@ hook();
     const enB = c => hu.some((a, i) => { const b = hu[(i + 1) % hu.length], u = b[0] - a[0], v = b[1] - a[1], t = ((c.x - a[0]) * u + (c.y - a[1]) * v) / (u * u + v * v); return t > 0 && t < 1 && Math.hypot(a[0] + t * u - c.x, a[1] + t * v - c.y) < 0.03; }); let rb = ca.filter(c => hu.length > 2 && (soDentro(c.x, c.y, hu) || enB(c))); if (!rb.length) rb = [ca.reduce((a, c) => Math.hypot(c.x - mx, c.y - my) < Math.hypot(a.x - mx, a.y - my) ? c : a)];
     return L.map(c => { let t; if (c.d >= 0.095) t = 'rim'; else if (rb.includes(c)) t = 'rb'; else { const a = Math.abs(c.x) >= W - tx, b = Math.abs(c.y) >= H - ty; t = a && b ? 'es' : a ? 'la' : b ? 'ce' : 'ay'; } return { ...c, t }; }); }
   // malla en el formato que usa el módulo; null si falta lo mínimo
-  function soMalla() { const rim = SO.it.filter(c => c.t === 'rim'), ca = SO.it.filter(c => c.t !== 'rim'), ok = SO.it.every(c => isFinite(c.x) && isFinite(c.y) && c.d > 0.02); if (!ok || !rim.length || ca.length < 3 || !ca.some(c => c.t === 'rb')) return null;
+  function soMalla(it = SO.it) { const rim = it.filter(c => c.t === 'rim'), ca = it.filter(c => c.t !== 'rim'), ok = it.every(c => isFinite(c.x) && isFinite(c.y) && c.d > 0.02); if (!ok || !rim.length || ca.length < 3 || !ca.some(c => c.t === 'rb')) return null;
     const mx = rim.reduce((a, c) => a + c.x, 0) / rim.length, my = rim.reduce((a, c) => a + c.y, 0) / rim.length, h = []; ['rb', 'ay', 'la', 'ce', 'es'].forEach(g => { const L = ca.filter(c => c.t === g).map(c => ({ c, r: Math.hypot(c.x - mx, c.y - my) })); let u = null;
       while (L.length) { const m = Math.min(...L.map(q => q.r)), S = L.filter(q => q.r <= m + 0.06), n = u ? S.reduce((a, q) => Math.hypot(q.c.x - u.x, q.c.y - u.y) > Math.hypot(a.c.x - u.x, a.c.y - u.y) + 1e-6 ? q : a) : S[0]; L.splice(L.indexOf(n), 1); u = n.c; h.push([g, u.x, u.y, u.d, u.n, u.L]); } });
-    const X = SO.it.map(c => c.x), Y = SO.it.map(c => c.y); return { own: true, W: Math.max(0.4, 2 * Math.max(...X.map(Math.abs))), H: Math.max(0.4, 2 * Math.max(...Y.map(Math.abs))), max: 99, rim: rim.map(c => [c.x, c.y, c.d, c.n, c.L]), h }; }
+    const X = it.map(c => c.x), Y = it.map(c => c.y); return { own: true, W: Math.max(0.4, 2 * Math.max(...X.map(Math.abs))), H: Math.max(0.4, 2 * Math.max(...Y.map(Math.abs))), max: 99, rim: rim.map(c => [c.x, c.y, c.d, c.n, c.L]), h }; }
   /* DXF: círculos sueltos, polilíneas de dos arcos y bloques */
   function soDxf(txt) {
     const ln = txt.split(/\r\n|\r|\n/), P = []; for (let i = 0; i + 1 < ln.length; i += 2) P.push([+ln[i].trim(), ln[i + 1].trim()]);
@@ -7395,7 +7433,7 @@ hook();
       if (ex === 'dxf') { const t = new TextDecoder(/AC10(09|1[0-8])/.test(new TextDecoder('latin1').decode(buf.slice(0, 400))) ? 'latin1' : 'utf-8').decode(buf); if (/^AutoCAD Binary DXF/.test(t)) throw new Error('Es un DXF binario. Guárdalo como DXF ASCII.'); const U = soUnicos(soDxf(t).filter(c => c.d > 0.03 && c.d < 0.7)); SO.grp = soGrupos(U).filter(g => g.length >= 4).map((g, i) => ({ n: `Malla ${i + 1} · ${g.length} taladros`, C: g })); if (!SO.grp.length) throw new Error('No encontré taladros dibujados como círculos en el DXF.'); }
       else if (ex === 'pdf') { SO.grp = await soPdf(buf); if (!SO.grp.length && SO.grp.abanico) throw new Error('Este PDF de AEGIS no trae el detalle de la malla en planta, con los taladros numerados. Si es un abanico, ábrelo en Cuerpos o Vetas. No se cambió la malla.'); if (!SO.grp.length) throw new Error('No encontré círculos en el PDF. Si es una foto o un escaneo, usa DXF, Excel o la tabla.'); } else throw new Error('Usa un archivo DXF, PDF, Excel o CSV.');
       $('#soPag').innerHTML = SO.grp.map((g, i) => `<option value="${i}">${esc(g.n)}</option>`).join(''); $('#soWl').style.display = ex === 'pdf' ? '' : 'none'; $('#soPag').style.display = SO.grp.length > 1 ? '' : 'none'; soUsar(0);
-    } catch (e) { soMsg(e.message || 'No se pudo leer el archivo.', true); $('#soBox').hidden = false; } }
+    } catch (e) { soMsg(e.message || 'No se pudo leer el archivo.', true); } }
   function soTabla() { $('#soTab').innerHTML = '<thead><tr><th>N.º</th><th>Tipo</th><th>X (m)</th><th>Y (m)</th><th>Ø (mm)</th><th>Longitud (m)</th><th></th></tr></thead><tbody>' + SO.it.map((c, i) => `<tr><td>${c.n ?? i + 1}</td><td><select data-so="${i}" data-k="t" aria-label="Tipo">${Object.entries(SOT).map(([k, v]) => `<option value="${k}"${k === c.t ? ' selected' : ''}>${v}</option>`).join('')}</select></td>${['x', 'y'].map(k => `<td><input type="number" step="0.01" data-so="${i}" data-k="${k}" value="${c[k]}" style="width:6em" aria-label="${k.toUpperCase()}"></td>`).join('')}<td><input type="number" step="1" min="30" max="700" data-so="${i}" data-k="d" value="${Math.round(c.d * 1000)}" style="width:5.5em" aria-label="Diámetro"></td><td><input type="number" step="0.01" min="0.5" max="40" data-so="${i}" data-k="L" value="${c.L ?? ''}" placeholder="general" style="width:6em" aria-label="Longitud"></td><td><button type="button" class="ghost mini" data-sox="${i}" aria-label="Quitar taladro ${c.n ?? i + 1}">✕</button></td></tr>`).join('') + '</tbody>'; $('#soNm').textContent = SO.name ? '· ' + SO.name : ''; const xs = SO.it.map(c => c.x); if (xs.length) $('#soW').value = +(Math.max(...xs) - Math.min(...xs)).toFixed(2); }
   { const v = ls('sv-slot-own'); if (v && v.it) { SO.it = v.it; SO.name = v.name || ''; } soTabla(); $('#soWl').style.display = 'none'; $('#soPag').style.display = 'none'; }
   $('#soBtn').onclick = () => $('#soFile').click(); $('#soFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) soLeer(f); }; $('#soPag').onchange = e => soUsar(+e.target.value);
@@ -7424,7 +7462,25 @@ hook();
     $('#sfM').innerHTML = m.map(([l, t]) => `<span style="color:${['#17803a', '#b26a00', '#c8371e'][l]};font-weight:700">${['Bien', 'Cuidado', 'Corregir'][l]}:</span> ${esc(t)}`).join('<br>');
     $('#sfT').innerHTML = '<thead><tr>' + ['Rimados', 'Ø equivalente (mm)', 'Burden práctico (m)', 'Roca (cm)', 'Margen (cm)', 'Avance por fórmula (m)', 'Taladros cargados', 'Metros perforados', 'Estado'].map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + [3, 4, 5, 6, 7, 8].map(n => { const z = sfCalc(n), ok = !!z.C; return `<tr${n === R.N ? ' class="sel"' : ''}><td><b>${n}</b></td>` + [fx(z.De * 1000, 0), z.Bp > 0 ? fx(z.Bp, 2) : '—', z.ro > 0 ? fx(z.ro * 100, 0) : '—', z.ro > 0 ? fx(z.mar * 100, 0) : '—', fx(z.av, 1), ok ? z.car : '—', ok ? fx(z.mp + z.mr, 0) : '—', !ok ? 'No entra' : z.mar <= 0 ? 'Se comunica' : z.rom < 1.45 * z.Ep ? 'Margen chico' : 'Bien'].map(c => `<td>${c}</td>`).join('') + '</tr>'; }).join('') + '</tbody>'; ls('sv-slot-f', Object.fromEntries(SFI.map(k => [k, $('#' + k).value]))); }
   { const v = ls('sv-slot-f'); if (v) SFI.forEach(k => { if (v[k] != null) $('#' + k).value = v[k]; }); SFI.forEach(k => $('#' + k).addEventListener('input', sfShow)); sfShow(); }
-  $('#sfGo').onclick = () => { const R = sfCalc(); if (!R.C) return; SO.grp = null; $('#slL').value = R.L; $('#slDev').value = +(R.A / 10).toFixed(2); soPoner(R.C, 'malla por fórmula'); soMsg(`Malla por fórmula de ${fx(R.W, 2)} × ${fx(R.H, 2)} m: ${R.car} taladros cargados y ${R.N} rimados. Revísala en la planta de medidas antes de perforar. Los tiempos y el carguío usan las reglas de siempre de la app, no salen de esta fórmula.`); };
+  $('#sfGo').onclick = () => { const R = sfCalc(); if (!R.C) return; SO.grp = null; $('#slL').value = R.L; $('#slDev').value = +(R.A / 10).toFixed(2); soPoner(R.C, 'malla por fórmula'); $('#sfOk').textContent = `Malla por fórmula de ${fx(R.W, 2)} × ${fx(R.H, 2)} m en uso: ${R.car} taladros cargados y ${R.N} rimados. Revísala en Medidas antes de perforar. Los tiempos y el carguío usan las reglas de siempre de la app, no salen de esta fórmula. Para mover taladros, abre «Mi diseño».`; };
+  /* ---------- origen de la malla y comparación de criterios ---------- */
+  function mpShow(k) { document.querySelectorAll('#slMp [data-mp]').forEach(b => { b.classList.toggle('on', b.dataset.mp === k); b.setAttribute('aria-pressed', b.dataset.mp === k); }); document.querySelectorAll('#mSlot [data-mpn]').forEach(d => d.hidden = d.dataset.mpn !== k); ls('sv-slot-mp', { k }); }
+  const slMalSet = v => { if ($('#slMal').value === v) return; $('#slMal').value = v; $('#slMal').dispatchEvent(new Event('change')); };
+  // evalúa una malla {rim:[[x,y,d]], h:[[tipo,x,y,d]]}; estado 0 cumple, 1 cuidado, 2 no cumple
+  function crEval(M, L, dev) {
+    const ar = P => { const H = P.length > 2 ? soCascara(P) : []; return Math.abs(H.reduce((a, p, i) => { const q = H[(i + 1) % H.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2; }, d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), rim = M.rim, h = M.h.map(q => ({ g: q[0], p: [q[1], q[2]], d: q[3] })), rb = h.filter(q => q.g === 'rb'); h.forEach((q, i) => q.B = Math.min(...rim.map(m => d2(m, q.p)), ...h.slice(0, i).map(z => d2(z.p, q.p))));
+    const Bs = rb.map(q => Math.min(...rim.map(m => d2(m, q.p)))), Br = Math.max(...Bs), nr = Math.max(...rb.map((q, i) => rim.filter(m => d2(m, q.p) <= 1.3 * Bs[i]).length)), Dr = soMed(rim.map(m => m[2])), De = Dr * Math.sqrt(nr), Ep = dev * L + 0.02, al = dev > 0.0101, lim = al ? 1.7 * De - Ep : 1.5 * De, f = Br / De;
+    const P1 = rim.concat(rb.map(q => q.p)), A1 = ar(P1), dr = rim.reduce((a, m) => a + Math.PI * m[2] ** 2 / 4, 0) + rb.reduce((a, q) => a + Math.PI * q.d ** 2 / 4, 0), cvr = A1 > dr ? dr / (A1 - dr) : null, cel = nr > 2 ? nr / 2 * Br * Br * Math.sin(2 * Math.PI / nr) : Math.PI * Br * Br / 2, vac = nr * Math.PI * Dr * Dr / 4 / cel;
+    const ay = h.filter(q => q.g === 'ay'), co = h.filter(q => ['la', 'ce'].includes(q.g)), eq = h.filter(q => q.g === 'es'), g1 = Math.sqrt(A1), g2 = Math.sqrt(ar(P1.concat(ay.map(q => q.p)))), g3 = Math.sqrt(ar(P1.concat(ay.map(q => q.p), co.map(q => q.p)))), gu = Math.max(...ay.map(q => q.B / g1), ...co.map(q => q.B / g2), ...eq.map(q => q.B / g3)), roc = Math.min(...h.map(q => Math.min(...rim.map(m => d2(m, q.p) - (m[2] + q.d) / 2))));
+    const s0 = h[0].p, s1 = h[1].p, sg = Math.min(...rim.map(m => { const u = s1[0] - s0[0], v = s1[1] - s0[1], t = ((m[0] - s0[0]) * u + (m[1] - s0[1]) * v) / (u * u + v * v); return t > 0 && t < 1 ? Math.hypot(s0[0] + t * u - m[0], s0[1] + t * v - m[1]) - m[2] / 2 : 9; }));
+    const c = (s, v) => ({ s, v }); return { n: h.length, nr: rim.length, W: M.W, H: M.H, per: (h.length + 2 * rim.length) * L, v: [c(f <= 1.7 ? 0 : f <= 2.1 ? 1 : 2, fx(f, 2) + ' × Ø'), c(lim <= 0 ? 2 : Br <= lim * 1.015 ? 0 : Br <= lim * 1.35 ? 1 : 2, `${fx(Br, 2)} de ${fx(Math.max(0, lim), 2)} m`), c(gu <= 0.72 ? 0 : gu <= 1 ? 1 : 2, fx(gu, 2) + ' × abertura'), cvr == null ? c(1, '—') : c(cvr >= 0.15 ? 0 : cvr >= 0.12 ? 1 : 2, fx(cvr * 100, 0) + ' %'), c(vac >= 0.3 ? 0 : 1, fx(vac * 100, 0) + ' %'), c(sg <= 0.1 ? 0 : 1, sg <= 0.1 ? 'Sí' : 'No'), c(roc <= Ep ? 2 : roc < 1.45 * Ep ? 1 : 0, `${fx(roc * 100, 0)} contra ${fx(Ep * 100, 0)} cm`)] };
+  }
+  const CRI = [['Langefors y Kihlström', 'Primer burden ≤ 1.7 × Ø equivalente', 'Que el rompe boca rompa hacia el alivio. Pasado 2.1 × Ø la roca puede quedar sin romper.'], ['Holmberg con desviación', '1.5 × Ø; con más de 1 % de desviación, 1.7 × Ø menos el error', 'Que siga rompiendo aunque el taladro se desvíe.'], ['Gustafsson', 'Burden siguiente ≤ 0.7 × la abertura ya formada', 'Que ayudas y contorno tengan cara libre suficiente. La abertura se toma como un cuadrado de la misma área.'], ['Hagan, relación de vacíos', 'Área de taladros ÷ roca del corte ≥ 15 %', 'Que haya alivio suficiente en el arranque. El corte es el área entre rimados y rompe bocas.'], ['Esponjamiento', 'Vacío ≥ 30 % de la roca del primer rompe boca', 'Si no llega, la roca no cabe toda: tiene que evacuar antes de que salga el siguiente.'], ['Blindaje', 'Un rimado entre el primero y el segundo taladro cargado', 'Que el primer disparo no dañe al segundo taladro.'], ['Margen por desviación', 'Roca hasta el rimado > error de perforación', 'Que ningún taladro cargado se comunique con un rimado.']];
+  function crShow(R) { const L = R.L, un = M => ({ ...M, rim: M.rim.map(m => [m[0], m[1], m[2] || 0.127]), h: M.h.map(q => [q[0], q[1], q[2], q[3] || (q[0] === 'rb' ? 0.089 : 0.064)]) }), rec = L > 12 ? 'l' : 'c', co = [], add = (n, M, use) => { if (M && M.h.length > 1 && M.h.some(q => q[0] === 'rb')) co.push({ n, use, e: crEval(un(M), L, R.dev) }); };
+    const fo = R.M.own && SO.name === 'malla por fórmula', rm = R.M.own ? SLM[rec] : { ...R.M, rim: R.M.rim.map(m => [m[0], m[1], R.dr]), h: R.M.h.map(q => [q[0], q[1], q[2], q[0] === 'rb' ? R.db : R.dt]) }; add('Recomendada', rm, !R.M.own); if (SO.it.length && SO.name !== 'malla por fórmula') add('Mi diseño', soMalla(), R.M.own); const z = sfCalc(); if (z.C) add('Con fórmula', fo ? R.M : soMalla(z.C), fo);
+    const col = ['#17803a', '#b26a00', '#c8371e'], tx = ['Cumple', 'Cuidado', 'No cumple']; $('#slCrT').innerHTML = '<thead><tr><th>Criterio</th>' + co.map(c => `<th>${c.n}${c.use ? ' · en uso' : ''}<br><span style="font-weight:400">${fx(c.e.W, 2)} × ${fx(c.e.H, 2)} m, ${c.e.n} + ${c.e.nr}</span></th>`).join('') + '</tr></thead><tbody>' + CRI.map((k, i) => `<tr><td><b>${k[0]}</b></td>` + co.map(c => `<td><b style="color:${col[c.e.v[i].s]}">${tx[c.e.v[i].s]}</b><br>${c.e.v[i].v}</td>`).join('') + '</tr>').join('') + '<tr><td><b>Cumple</b></td>' + co.map(c => `<td><b>${c.e.v.filter(q => !q.s).length} de ${CRI.length}</b></td>`).join('') + '</tr><tr><td><b>Metros perforados, con pilotos</b></td>' + co.map(c => `<td>${fx(c.e.per, 0)}</td>`).join('') + '</tr></tbody>';
+    $('#slCrR').innerHTML = '<thead><tr><th>Criterio</th><th>Regla</th><th>Qué cuida</th></tr></thead><tbody>' + CRI.map(k => `<tr><td><b>${k[0]}</b></td><td>${k[1]}</td><td>${k[2]}</td></tr>`).join('') + '</tbody>';
+    $('#slCrN').innerHTML = `Evaluadas a ${fx(L, 2)} m con ${fx(R.dev * 100, 1)} % de desviación más 2 cm de emboquille. No elijas solo por la cantidad: si <b>Margen por desviación</b> no cumple, corrige la malla primero. «Con fórmula» usa los datos de esa opción en el paso Malla.`; }
   $('#soAdd').onclick = () => { SO.it.push({ ...(SO.it.some(c => c.n != null) ? { n: Math.max(...SO.it.map(c => c.n ?? 0)) + 1 } : {}), t: 'ay', x: 0, y: 0, d: slN('slDt', 64) / 1000 }); soGuardar(); soTabla(); slRender(); };
   ['c', 'l'].forEach(k => $('#soT' + k).onclick = () => { const M = SLM[k]; SO.grp = null; soPoner(M.rim.map(m => ({ t: 'rim', x: m[0], y: m[1], d: 0.127 })).concat(M.h.map(h => ({ t: h[0], x: h[1], y: h[2], d: h[0] === 'rb' ? 0.089 : 0.064 }))), 'copia de la malla recomendada'); soMsg('Cambia lo que necesites en la tabla.'); });
   $('#soX').onclick = () => xlsxOf('SLOT_malla.xlsx', [['Malla', [['Taladro', 'Tipo', 'X (m)', 'Y (m)', 'Ø (mm)', 'Longitud (m)']].concat((SO.it.length ? SO.it : SLM.c.rim.map(m => ({ t: 'rim', x: m[0], y: m[1], d: 0.127 })).concat(SLM.c.h.map(h => ({ t: h[0], x: h[1], y: h[2], d: h[0] === 'rb' ? 0.089 : 0.064 })))).map((c, i) => [c.n ?? i + 1, SOT[c.t], c.x, c.y, Math.round(c.d * 1000), c.L ?? '']))]]);
@@ -7433,8 +7489,8 @@ hook();
   $('#slTab').addEventListener('change', e => { const k = e.target.dataset.sl; if (k == null) return; if (e.target.tagName === 'INPUT') { const v = num(e.target.value); if (v >= 0) SL.ov[k] = Math.round(v); } else SL.ov[k] = e.target.value; slRender(); });
   document.querySelectorAll('[data-sldb]').forEach(b => b.onclick = () => { $('#slDb').value = b.dataset.sldb; $('#slDb').dispatchEvent(new Event('change')); });
   $('#slRe').onclick = () => { SL.ov = {}; slRender(); };
-  $('#slT').addEventListener('input', slDraw);
-  $('#slPlay').onclick = () => { if (SL.play) return slStop(); const r = $('#slT'); if (+r.value >= +r.max) r.value = 0; $('#slPlay').textContent = '⏸ Pausa'; SL.play = setInterval(() => { r.value = +r.value + Math.max(10, Math.round(+r.max / 3000) * 10); slDraw(); if (+r.value >= +r.max || $('#mSlot').hidden) slStop(); }, 40); };
+  $('#slT').addEventListener('input', slDraw); $('#slT2').addEventListener('input', () => { $('#slT').value = $('#slT2').value; slDraw(); }); $('#slPlay2').onclick = () => $('#slPlay').click();
+  $('#slPlay').onclick = () => { if (SL.play) return slStop(); const r = $('#slT'); if (+r.value >= +r.max) r.value = 0; $('#slPlay').textContent = $('#slPlay2').textContent = '⏸ Pausa'; SL.play = setInterval(() => { r.value = +r.value + Math.max(10, Math.round(+r.max / 3000) * 10); slDraw(); if (+r.value >= +r.max || $('#mSlot').hidden) slStop(); }, 40); };
   const slName = R => `SLOT_${(R.lab || 'labor').replace(/[^\wáéíóúñÁÉÍÓÚÑ-]+/g, '_')}`;
   const slMT = { esc: 'Un solo disparo con cargas escalonadas (A es la más cercana a la cara libre de abajo; medidas desde la boca)', full: 'Un solo disparo', tr: 'Por tramos, con rimados', vcr: 'VCR puro (carga en cráter)' };
   const slNote = z => `${z.tip[0]}. ${slMT[z.esc ? 'esc' : z.met]}. ${z.met === 'full' ? z.tip[5] + ' ' : `Se carga desde el nivel superior y las medidas son desde ese nivel. Cara libre teórica a ${fx(z.face, 2)} m: mide el fondo real y corrige la profundidad. `}Longitud ${fx(z.L, 1)} m. Malla ${fx(z.M.W, 2)} x ${fx(z.M.H, 2)} m, ${z.M.rim.length} rimados de ${fx(z.dr * 1000, 0)} mm vacíos. ANFO ${fx(z.rho, 2)} g/cm3, ${fx(z.kg, 1)} kg, ${fx(z.mic, 1)} kg máx. por retardo. ${z.el ? 'Detonadores' : 'Faneles'}: ${slFans(z).map(([k, n]) => k + ': ' + n).join(' · ')}. Total ${z.fans}.`;
@@ -7506,9 +7562,9 @@ hook();
   function sxInfo() {
     const R = slData(SL.R.k0), pr = v => fx(v, v < 10 ? 1 : 0) + ' %', red = (v, b) => b ? `<span style="color:#c8371e">${v}</span>` : v, seg = { R, bot: R.face, top: R.met === 'full' ? 0 : R.face - R.TR[R.k0], end: Math.max(...R.H.map(h => h.ms)) };
     const E = sxEvac(seg); sxEvDraw(E, R);
-    $('#s3EvN').innerHTML = `Llega como máximo a <b>${fx(E.mx, 0)} %</b> del vacío, a los ${fx(E.at, 0)} ms${R.met === 'full' ? '' : ` (tramo ${R.k0 + 1})`}. ${E.bad.length ? `<b style="color:#b07800">Dependen del empuje de los gases</b> para hacer espacio, porque la roca anterior aún no terminó de caer: ${E.bad.length > 1 ? 'taladros' : 'taladro'} ${E.bad.map(h => h.nm).join(', ')}. Con más ms por metro en el paso 1 baja la curva.` : 'Desde el segundo taladro siempre hay espacio.'} El primer rompe boca siempre pasa de 95 %. Supone esponjamiento de 30 % y caída libre; no calcula los gases ni los atascos. Sirve para comparar tiempos y tramos.`;
+    $('#s3EvN').innerHTML = `Llega como máximo a <b>${fx(E.mx, 0)} %</b> del vacío, a los ${fx(E.at, 0)} ms${R.met === 'full' ? '' : ` (tramo ${R.k0 + 1})`}. ${E.bad.length ? `<b style="color:#b07800">Dependen del empuje de los gases</b> para hacer espacio, porque la roca anterior aún no terminó de caer: ${E.bad.length > 1 ? 'taladros' : 'taladro'} ${E.bad.map(h => h.nm).join(', ')}. Con más ms por metro en Tiempos y taco baja la curva.` : 'Desde el segundo taladro siempre hay espacio.'} El primer rompe boca siempre pasa de 95 %. Supone esponjamiento de 30 % y caída libre; no calcula los gases ni los atascos. Sirve para comparar tiempos y tramos.`;
     const D = sxDevMC(R); $('#s3DvK').innerHTML = kp(red(pr(D.com), D.com > 10), 'un rompe boca se comunica con un rimado') + kp(red(pr(D.any), D.any > 20), 'algún taladro toca a otro') + kp(red(pr(D.far), D.far > 10), 'un rompe boca queda sin rimado cerca en el fondo') + kp(D.d50 ? fx(D.d50, 1) + ' m' : '—', 'profundidad típica donde se comunican');
-    $('#s3DvN').textContent = `${fx(D.N, 0)} perforaciones al azar en ${fx(R.L, 1)} m, con desviación media de ${fx(R.dev * 100, 1)} % en cualquier dirección. Cambia la desviación en el paso 1 con lo que midas con el Deviflex o Devishot.`;
+    $('#s3DvN').textContent = `${fx(D.N, 0)} perforaciones al azar en ${fx(R.L, 1)} m, con desviación media de ${fx(R.dev * 100, 1)} % en cualquier dirección. Cambia la desviación en Taladros y método con lo que midas con el Deviflex o Devishot.`;
     const F = sxFanMC(R); $('#s3FnK').innerHTML = kp(red(pr(F.ord), F.ord > 1), 'algún taladro sale en desorden') + kp(red(pr(F.sh), F.sh > 20), 'algún arranque con menos de 80 % del tiempo pedido') + kp(fx(F.p95, 1) + ' kg', 'máximo en 8 ms (95 % de los casos)');
     $('#s3FnN').textContent = `${fx(F.N, 0)} disparos al azar con ${R.el ? '±0.1 % del tiempo (electrónico)' : 'la tolerancia de fábrica de cada fanel'}.`;
     const K = sxKv(), pe0 = R.H.filter(h => ['la', 'ce', 'es'].includes(h.g)), pe = pe0.length ? pe0 : R.H, r1 = Math.max(...pe.map(h => sxRad(h, 0, 1))), r4 = Math.max(...pe.map(h => sxRad(h, 0, 4))); $('#s3K').placeholder = fx(K, 0);
@@ -7581,6 +7637,8 @@ hook();
   $('#s3Otra').onclick = () => { SX3.seed++; $('#s3Dev').checked = true; if (!SX3.open) $('#s3Open').click(); else sxBuild(); $('#s3St').scrollIntoView({ block: 'nearest' }); };
   document.querySelectorAll('[data-s3v]').forEach(b => b.onclick = () => sxView(b.dataset.s3v));
   $('#s3Img').onclick = () => { sxDraw(); const a = document.createElement('a'); a.href = $('#s3C').toDataURL('image/png'); a.download = slName(SL.R) + '_3D.png'; a.click(); };
+  document.querySelectorAll('#slMp [data-mp]').forEach(b => b.onclick = () => { const k = b.dataset.mp; mpShow(k); if (k === 'rec' && $('#slMal').value === 'u') { [['slDr', 127], ['slDb', 89], ['slDt', 64]].forEach(([i, v]) => $('#' + i).value = v); slMalSet('auto'); } if (k === 'own' && SO.it.length) slMalSet('u'); });
+  { const v = ls('sv-slot-mp'); mpShow($('#slMal').value !== 'u' ? (v && v.k === 'form' ? 'form' : 'rec') : SO.name === 'malla por fórmula' && v && v.k === 'form' ? 'form' : 'own'); }
   A.showSlot = slRender;
   /* -------------------- NAVEGACIÓN POR PASOS (formato por módulo) -------------------- */
   const WZ = {};
@@ -7603,7 +7661,7 @@ hook();
       if (!it) return; const cl = warn ? 'wr' : done ? 'ok' : '', tx = warn ? '!' : done ? '✓' : String(i + 1); if (it.className !== cl) it.className = cl; if (it.textContent !== tx) it.textContent = tx;
     }));
   }
-  document.querySelectorAll('#mAna .wz, #mCueX .wz, #mVetX .wz').forEach(wzBuild);
+  document.querySelectorAll('#mAna .wz, #mCueX .wz, #mVetX .wz, #mSlot .wz').forEach(wzBuild);
   { const sb = document.querySelector('[data-cp=c-sim]'); if (sb) sb.addEventListener('click', e => { if (e.target.closest('.wznav button, .wzfoot button')) setTimeout(smCur, 30); }); }
   { let t = null; new MutationObserver(() => { clearTimeout(t); t = setTimeout(wzRefresh, 120); }).observe($('#mAna'), { childList: true, subtree: true }); new MutationObserver(() => { clearTimeout(t); t = setTimeout(wzRefresh, 120); }).observe($('#mCueX'), { childList: true, subtree: true }); new MutationObserver(() => { clearTimeout(t); t = setTimeout(wzRefresh, 120); }).observe($('#mVetX'), { childList: true, subtree: true }); }
 
