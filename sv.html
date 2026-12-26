@@ -1170,6 +1170,16 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f">Taco a mano (m)<input id="slTm" type="number" step="0.1" min="0" max="5" value="0.8" style="width:7em"></label>
       <label class="f">Un cebo cada (m de carga)<input id="slCe" type="number" step="0.5" min="2" max="15" value="5" style="width:7em"></label>
     </div>
+    <h3 style="margin:14px 0 4px;font-size:16px">Método de disparo</h3>
+    <div class="grid2">
+      <label class="f">Método<select id="slMet"><option value="full">Un solo disparo</option><option value="tr">Por tramos, con rimados</option><option value="vcr">VCR puro (carga en cráter)</option></select></label>
+      <label class="f slS slStr">Altura del tramo (m)<input id="slHt" type="number" step="0.1" min="1.5" max="8" value="4" style="width:7em"></label>
+      <label class="f slS slStr">Taco inferior con tapón (m)<input id="slTi" type="number" step="0.1" min="0.2" max="2.5" value="0.6" style="width:7em"></label>
+      <label class="f slS slSv">Factor de energía E (pie/lb^⅓)<input id="slE" type="number" step="0.1" min="1.8" max="4.6" value="3.2" style="width:7em"></label>
+      <label class="f slS slStr slSv">Taco superior (m)<input id="slTs" type="number" step="0.1" min="0.3" max="3" value="1.5" style="width:7em"></label>
+      <label class="f slS slStr slSv">Avance esperado (%)<input id="slEf" type="number" step="1" min="40" max="100" value="80" style="width:7em"></label>
+    </div>
+    <p class="note" id="slMetN"></p>
     <p class="note" id="slTipN"></p>
     <p class="note" id="slRef">Referencias: 22 ms por metro de taladro en chimeneas de un solo disparo (Engineering Structures, 2022); 20–60 ms/m en el arranque y 10–20 ms/m en el contorno (guía Dyno Nobel 2025); más de 100 ms entre taladros de arranque (López Jimeno). Son valores de partida: ajústalos con tus disparos.</p>
   </section>
@@ -1185,6 +1195,8 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
   </section>
   <section class="panel">
     <h2><b>4</b> Carguío por taladro</h2>
+    <div id="slTrB" hidden><div class="scroll"><table id="slTrT"></table></div>
+    <div class="row" style="margin:10px 0"><label class="f">Tramo que se muestra<select id="slTr"></select></label></div></div>
     <p class="note" style="margin-top:0">Puedes cambiar el retardo de cada taladro. Todos los cebos de un taladro llevan el mismo número.</p>
     <div class="row" style="gap:8px"><button type="button" class="ghost mini" id="slRe">Volver a los tiempos propuestos</button></div>
     <div class="scroll" style="margin-top:8px"><table id="slTab"></table></div>
@@ -7007,7 +7019,7 @@ hook();
   /* -------------------- SLOT · CARA LIBRE (taladros paralelos con rimados) -------------------- */
   const SL = { ov: {}, play: null, R: null };
   const SLG = { rb: ['Rompe boca', '#d61fd6'], ay: ['Ayuda', '#c8371e'], la: ['Lateral', '#e07b00'], ce: ['Centro', '#17803a'], es: ['Esquina', '#1f4e78'] };
-  const SLIDS = ['slLab', 'slL', 'slMal', 'slTipo', 'slDev', 'slDr', 'slDb', 'slDt', 'slRho', 'slRr', 'slIni', 'slKi', 'slKo', 'slTac', 'slTm', 'slCe'];
+  const SLIDS = ['slLab', 'slL', 'slMal', 'slTipo', 'slDev', 'slDr', 'slDb', 'slDt', 'slRho', 'slRr', 'slIni', 'slKi', 'slKo', 'slTac', 'slTm', 'slCe', 'slMet', 'slHt', 'slTi', 'slE', 'slTs', 'slEf'];
   const slN = (id, d) => { const e = $('#' + id), v = num(e.value), a = +e.min, b = +e.max; return isFinite(v) && (e.min === '' || v >= a) && (e.max === '' || v <= b) ? v : d; };
   // tipo: [nombre, comunicado, negativo, dónde está la boca, dónde está el fondo, cómo se carga y evacúa]
   const SLT = {
@@ -7032,26 +7044,37 @@ hook();
     for (const [f, par] of [[1, []], [0.9, []], [1, ['es']], [0.9, ['es']], [0.9, ['es', 'ce']], [0.9, ['es', 'ce', 'la']], [0.9, ['es', 'ce', 'la', 'ay']], [0.7, ['es', 'ce', 'la', 'ay']]]) { const r = run(f, par); if (r) return { r, par, f }; }
     return null;
   }
-  function slData() {
+  // tramos de abajo hacia arriba; el último rompe hasta el nivel superior
+  function slTramos(L, h) { const o = []; let r = L; while (r - h >= Math.max(2, h / 2)) { o.push(h); r -= h; } o.push(r); return o; }
+  function slData(kSel) {
     const L = slN('slL', 12), mk = $('#slMal').value === 'auto' ? (L > 12 ? 'l' : 'c') : $('#slMal').value, M = SLM[mk], tip = SLT[$('#slTipo').value] || SLT.pc, pas = tip[1], neg = tip[2];
     const dr = slN('slDr', 127) / 1000, db = slN('slDb', 89) / 1000, dt = slN('slDt', 64) / 1000, rho = slN('slRho', 0.88), dev = slN('slDev', 1) / 100, el = $('#slIni').value === 'el', ki = slN('slKi', 22), ko = slN('slKo', 15), cad = slN('slCe', 5), tr = $('#slTac').value, tm = slN('slTm', 0.8);
-    const need = g => Math.max(100, (g === 'rb' || g === 'ay' ? ki : ko) * L), gs = M.h.map(h => h[0]);
+    const met = tip === SLT.pc ? 'full' : $('#slMet').value, ts = slN('slTs', 1.5), ti = slN('slTi', 0.6), Em = slN('slE', 3.2) * 0.3967; // pie/lb^(1/3) a m/kg^(1/3)
+    const crt = D => { const W = rho * 1000 * Math.PI * D * D / 4 * 6 * D, Do = 0.5 * Em * Math.cbrt(W); return { W, Do, Av: Do + 3 * D, ti: Math.max(0.1, Do - 3 * D) }; };
+    const ht0 = met === 'full' ? L : met === 'tr' ? Math.min(slN('slHt', 4), L) : Math.min(crt(db).Av, crt(dt).Av), nV = Math.max(1, Math.ceil(L / ht0 - 1e-6));
+    const TR = met === 'full' ? [L] : met === 'tr' ? slTramos(L, ht0) : Array(nV).fill(L / nV), ht = TR[0];
+    const k0 = Math.min(TR.length - 1, Math.max(0, kSel ?? (+$('#slTr').value || 0))), face = L - TR.slice(0, k0).reduce((a, v) => a + v, 0), lastT = k0 === TR.length - 1;
+    const need = g => Math.max(100, (g === 'rb' || g === 'ay' ? ki : ko) * Math.max(...TR)), gs = M.h.map(h => h[0]);
     const asg = el ? null : slAssign(gs, need); let t = 0;
     const H = M.h.map(([g, x, y], i) => {
       const D = g === 'rb' ? db : dt, B = Math.min(...M.rim.map(r => Math.hypot(x - r[0], y - r[1])), ...M.h.slice(0, i).map(h => Math.hypot(x - h[1], y - h[2])));
-      const tc = Math.min(L / 3, tr === 'm' ? tm : tr === 'd' ? 20 * D : Math.min(20 * D, Math.max(0.5, 1.2 * B))), Lc = L - tc * (pas ? 2 : 1), q = rho * Math.PI * D * D / 4 * 1000, n = Math.max(2, Math.ceil(Lc / cad - 1e-9)), st = (Lc - 0.6) / n;
+      let tc = Math.min(L / 3, tr === 'm' ? tm : tr === 'd' ? 20 * D : Math.min(20 * D, Math.max(0.5, 1.2 * B))), q = rho * Math.PI * D * D / 4 * 1000; let Lc = L - tc * (pas ? 2 : 1), tI = pas ? tc : 0, tS = tc;
+      // por tramos: distancias medidas desde el nivel superior; tc = donde empieza la carga
+      if (met === 'tr') { tI = ti; tS = lastT ? Math.min(ts, face / 3) : ts; Lc = Math.max(0.5, TR[k0] - tI - (lastT ? tS : 0)); tc = face - tI - Lc; tS = Math.min(tS, tc); }
+      if (met === 'vcr') { const c = crt(D); tI = Math.min(c.ti, Math.max(0.1, face - 6 * D - 0.2)); Lc = 6 * D; tc = face - tI - Lc; tS = Math.min(ts, tc); }
+      const n = met === 'vcr' ? 1 : Math.max(2, Math.ceil(Lc / cad - 1e-9)), pc = Math.min(0.6, Lc / 4), st = (Lc - pc) / n, nf = met === 'vcr' ? 2 : n;
       if (i) t += Math.ceil(need(g) / 5) * 5; let k;
       if (el) k = { d: { tipo: 'EL', serie: '', ms: i ? t : 0 }, w: [i ? t : 0, i ? t : 0], k: 'E' };
       else k = asg ? asg.r[i] : slDel[Math.min(i, slDel.length - 1)];
       const o = SL.ov[i]; if (o != null) { if (el) k = { d: { tipo: 'EL', serie: '', ms: o }, w: [o, o], k: 'E' }; else k = slDel.find(z => z.k === o) || k; }
       // posición de los cebos medida desde la boca del taladro (el primero a 0.6 m del fondo de la carga)
-      return { i, n: i + 1, g, x, y, D, B, tc, Lc, q, kg: Lc * q, nc: n, ceb: Array.from({ length: n }, (_, j) => tc + Lc - 0.6 - j * st), d: k.d, w: k.w, ms: k.d.ms, dn: el ? k.d.ms + ' ms' : nameD(k.d), key: k.k };
+      return { i, n: i + 1, g, x, y, D, B, tc, tS, tI, Lc, q, kg: Lc * q, nc: n, nf, ceb: Array.from({ length: n }, (_, j) => met === 'vcr' ? tc + Lc / 2 : tc + Lc - pc - j * st), d: k.d, w: k.w, ms: k.d.ms, dn: el ? k.d.ms + ' ms' : nameD(k.d), key: k.k };
     });
     const O = [...H].sort((a, b) => a.ms - b.ms || a.i - b.i); O.forEach((h, i) => { h.o = i + 1; h.gap = i ? h.ms - O[i - 1].ms : null; h.wc = i ? h.w[0] - O[i - 1].w[1] : null; h.par = i > 0 && O[i - 1].key === h.key && O[i - 1].ms === h.ms; });
     // carga máxima que puede salir junta (mismo tiempo o tolerancias que se cruzan)
     const mic = Math.max(...H.map(h => H.filter(z => z.w[0] <= h.w[1] && z.w[1] >= h.w[0]).reduce((a, z) => a + z.kg, 0)));
     const rb = H.filter(h => h.g === 'rb'), Br = Math.max(...rb.map(h => h.B)), Deq = dr * 2, cel = 0.54 * 0.54, vac = Math.PI * dr * dr / cel, gapR = Br - db / 2 - dr / 2;
-    return SL.R = { L, mk, M, tip, pas, neg, dr, db, dt, rho, dev, el, need, H, O, mic, Br, Deq, vac, gapR, asg, kg: H.reduce((a, h) => a + h.kg, 0), cebs: H.reduce((a, h) => a + h.nc, 0), mp: H.length * L, mr: M.rim.length * L, t: M.W * M.H * L * slN('slRr', 2.8), lab: $('#slLab').value.trim() };
+    const RR = { met, ht, TR, k0, face, lastT, crt, ts, L, mk, M, tip, pas, neg, dr, db, dt, rho, dev, el, need, H, O, mic, Br, Deq, vac, gapR, asg, kg: H.reduce((a, h) => a + h.kg, 0), cebs: H.reduce((a, h) => a + h.nc, 0), mp: H.length * L, mr: M.rim.length * L, t: M.W * M.H * L * slN('slRr', 2.8), lab: $('#slLab').value.trim(), fans: H.reduce((a, h) => a + h.nf, 0) }; if (kSel == null) SL.R = RR; return RR;
   }
   function slChecks(R) {
     const C = [], add = (lv, a, b, c) => C.push([lv, a, b, c]), f = R.Br / R.Deq, dv = R.dev * R.L, mx = R.gapR / R.L * 100;
@@ -7066,7 +7089,13 @@ hook();
     const ord = R.O.map(h => ['rb', 'ay', 'la', 'ce', 'es'].indexOf(h.g)), bad = ord.some((v, i) => i && v < ord[i - 1] && (ord[i - 1] >= 2 ? v < 2 : true));
     add(bad ? 2 : 0, 'Orden de salida', 'rompe bocas, ayudas y contorno', bad ? 'Un taladro sale antes de que se abra su cara libre.' : 'Correcto.');
     add(0, 'Evacuación', R.tip[0].toLowerCase(), R.neg ? 'La roca cae por el fondo. Antes de cargar, verifica que todos los taladros y rimados comuniquen y estén libres.' : 'La roca cae por la boca al nivel inferior. ' + (R.pas ? 'Verifica que todos los taladros y rimados comuniquen.' : 'Verifica que los rimados tengan toda la longitud.'));
-    if (!R.neg && Math.max(R.db, R.dt) > 0.075) add(1, 'ANFO en taladro positivo', `Ø ${fx(Math.max(R.db, R.dt) * 1000, 0)} mm`, 'En diámetros grandes el ANFO se puede caer: comprueba en campo que la columna se sostenga.');
+    if (R.met === 'full' && !R.neg && Math.max(R.db, R.dt) > 0.075) add(1, 'ANFO en taladro positivo', `Ø ${fx(Math.max(R.db, R.dt) * 1000, 0)} mm`, 'En diámetros grandes el ANFO se puede caer: comprueba en campo que la columna se sostenga.');
+    if (R.met !== 'full') {
+      const u = R.TR[R.TR.length - 1], ef = slN('slEf', 80) / 100;
+      add(ef < 1 ? 1 : 0, 'Número de disparos', `${R.TR.length} planificados, ${Math.ceil(R.L / (R.ht * ef) - 1e-6)} con ${fx(ef * 100, 0)} % de avance`, 'Mide el fondo real de cada taladro antes de cargar cada tramo: la profundidad de la carga sale de esa medida.');
+      if (R.met === 'tr') add(u < 3 ? 2 : 1, 'Último tramo (puente)', fx(u, 1) + ' m', 'El personal carga parado sobre este puente. Confirma su espesor mínimo con geomecánica' + (u < 3 ? ' o cambia la altura del tramo.' : '.'));
+      if (R.met === 'vcr') { const c = R.crt(R.dt), Sm = 1.414 * c.Do, sp = Math.max(R.M.W, R.M.H) / 2; add(R.ht < 1.5 ? 1 : 0, 'Avance del VCR puro', fx(R.ht, 2) + ' m por disparo', R.ht < 1.5 ? 'Bajo para estos diámetros: conviene por tramos con rimados.' : 'Adecuado.'); add(sp > Sm * 1.05 ? 1 : 0, 'Espaciamiento del contorno', `${fx(sp, 2)} m; máximo ${fx(Sm, 2)} m (2 × radio del cráter)`, sp > Sm * 1.05 ? 'Puede quedar roca sin romper entre cráteres.' : 'Los cráteres se juntan.'); add(2, 'Puente superior', 'últimos disparos', 'No cargues sobre un puente delgado: define con geomecánica el espesor mínimo y dispara ese resto en un solo tramo.'); }
+    }
     const pr = R.O.filter(h => h.par); if (pr.length) add(1, 'Números repetidos', pr.length + ' par(es)', 'Salen juntos: ' + pr.map(h => `${R.O[h.o - 2].n} y ${h.n}`).join(', ') + '. La serie no alcanza para un número por taladro.');
     return C;
   }
@@ -7084,42 +7113,56 @@ hook();
     Object.values(SLG).forEach(([n, c]) => leg(c, n)); leg('#1f6fb5', `Rimado Ø ${fx(R.dr * 1000, 0)} mm (vacío)`);
   }
   function slCol(R, cv) {
-    const T = ['rb', 'ay', 'la', 'ce', 'es'].map(g => R.H.find(h => h.g === g)), W = 760, Hh = 110 + T.length * 46, ctx = canvasBox(cv, W, Hh), x0 = 150, x1 = W - 40, X = v => x0 + v / R.L * (x1 - x0);
-    title(ctx, `Columna de carga · ${R.tip[0].toLowerCase()}`, 16, 24);
-    ctx.fillStyle = '#444'; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText('← ' + R.tip[3], x0, 48); ctx.textAlign = 'right'; ctx.fillText(R.tip[4] + ' →', x1, 48);
+    const T = ['rb', 'ay', 'la', 'ce', 'es'].map(g => R.H.find(h => h.g === g)), W = 760, Hh = 110 + T.length * 46, ctx = canvasBox(cv, W, Hh), x0 = 150, x1 = W - 40, fu = R.met === 'full', a0 = fu ? 0 : Math.max(0, Math.min(...R.H.map(h => h.tc - h.tS)) - 0.3), a1 = fu ? R.L : R.face, X = v => x0 + (v - a0) / (a1 - a0) * (x1 - x0);
+    title(ctx, `Columna de carga · ${R.tip[0].toLowerCase()}${fu ? '' : ` · tramo ${R.k0 + 1} de ${R.TR.length}`}`, 16, 24);
+    ctx.fillStyle = '#444'; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText(fu ? '← ' + R.tip[3] : `← nivel superior (dibujado desde ${fx(a0, 1)} m)`, x0, 48); ctx.textAlign = 'right'; ctx.fillText(fu ? R.tip[4] + ' →' : `cara libre a ${fx(R.face, 2)} m →`, x1, 48);
     T.forEach((h, i) => { const y = 58 + i * 46; ctx.fillStyle = '#111'; ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = 'right'; ctx.fillText(SLG[h.g][0], x0 - 10, y + 7); ctx.font = '11px Helvetica, Arial'; ctx.fillText(`Ø ${fx(h.D * 1000, 0)} mm`, x0 - 10, y + 20);
-      ctx.fillStyle = '#8d8d8d'; ctx.fillRect(X(0), y, X(R.L) - X(0), 16); ctx.fillStyle = '#f19cbb'; ctx.fillRect(X(h.tc), y, X(h.tc + h.Lc) - X(h.tc), 16); ctx.fillStyle = '#f2c200'; ctx.strokeStyle = '#7a6200'; ctx.lineWidth = 1; h.ceb.forEach(c => { ctx.fillRect(X(c) - 5, y, 10, 16); ctx.strokeRect(X(c) - 5, y, 10, 16); });
-      ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(`Taco ${fx(h.tc, 2)} m${R.pas ? ' en boca y fondo' : ' en la boca'} · carga ${fx(h.Lc, 2)} m · ${fx(h.kg, 1)} kg · cebos a ${h.ceb.map(c => fx(c, 1)).join(' / ')} m de la boca`, x0, y + 30); });
-    let lx = 16; ctx.font = '12px Helvetica, Arial'; [['#8d8d8d', 'Taco'], ['#f19cbb', 'ANFO'], ['#f2c200', 'Cebo']].forEach(([c, s]) => { ctx.fillStyle = c; ctx.fillRect(lx, Hh - 22, 12, 10); ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(s, lx + 17, Hh - 13); lx += 80; });
+      if (!fu) { ctx.fillStyle = '#eee'; ctx.fillRect(X(a0), y, X(a1) - X(a0), 16); } ctx.fillStyle = '#8d8d8d'; ctx.fillRect(X(fu ? 0 : h.tc - h.tS), y, X(a1) - X(fu ? 0 : h.tc - h.tS), 16); if (!fu) { ctx.fillStyle = '#5b3a1e'; ctx.fillRect(X(a1) - 6, y, 6, 16); } ctx.fillStyle = '#f19cbb'; ctx.fillRect(X(h.tc), y, X(h.tc + h.Lc) - X(h.tc), 16); ctx.fillStyle = '#f2c200'; ctx.strokeStyle = '#7a6200'; ctx.lineWidth = 1; h.ceb.forEach(c => { ctx.fillRect(X(c) - 5, y, 10, 16); ctx.strokeRect(X(c) - 5, y, 10, 16); });
+      ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(`${fu ? `Taco ${fx(h.tS, 2)} m${R.pas ? ' en boca y fondo' : ' en la boca'}` : `Taco sup. ${fx(h.tS, 2)} m e inf. ${fx(h.tI, 2)} m`} · carga ${fx(h.Lc, 2)} m · ${fx(h.kg, 1)} kg · cebos a ${h.ceb.map(c => fx(c, 1)).join(' / ')} m ${fu ? 'de la boca' : 'del nivel superior'}`, x0, y + 30); });
+    let lx = 16; ctx.font = '12px Helvetica, Arial'; [['#8d8d8d', 'Taco'], ['#f19cbb', 'ANFO'], ['#f2c200', 'Cebo']].concat(fu ? [] : [['#5b3a1e', 'Tapón']]).forEach(([c, s]) => { ctx.fillStyle = c; ctx.fillRect(lx, Hh - 22, 12, 10); ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(s, lx + 17, Hh - 13); lx += 80; });
   }
-  const slFans = R => { const m = new Map(); R.O.forEach(h => m.set(h.dn, (m.get(h.dn) || 0) + h.nc)); return [...m]; };
+  const slFans = R => { const m = new Map(); R.O.forEach(h => m.set(h.dn, (m.get(h.dn) || 0) + h.nf)); return [...m]; };
   const slHead = ['Orden', 'Taladro', 'Tipo', 'Ø (mm)', 'Longitud (m)', 'Taco boca + fondo (m)', 'Carga (m)', 'ANFO (kg)', 'Cebos', 'Retardo', 'Tiempo (ms)', 'Tolerancia (ms)', 'Separación (ms)'];
-  const slRow = (R, h) => [h.o, h.n, SLG[h.g][0], fx(h.D * 1000, 0), fx(R.L, 2), fx(h.tc, 2) + (R.pas ? ' + ' + fx(h.tc, 2) : ''), fx(h.Lc, 2), fx(h.kg, 1), h.nc, h.dn, h.ms, R.el ? '—' : h.w[0] + ' – ' + h.w[1], h.gap ?? '—'];
+  const slHeadOf = R => R.met === 'full' ? slHead : slHead.map(h => h === 'Taco boca + fondo (m)' ? 'Taco sup. + inf. (m)' : h === 'Longitud (m)' ? 'Cargado de – a (m)' : h);
+  const slRow = (R, h) => [h.o, h.n, SLG[h.g][0], fx(h.D * 1000, 0), R.met === 'full' ? fx(R.L, 2) : fx(h.tc, 2) + ' – ' + fx(h.tc + h.Lc, 2), fx(h.tS, 2) + (R.pas ? ' + ' + fx(h.tI, 2) : ''), fx(h.Lc, 2), fx(h.kg, 1), h.nc, h.dn, h.ms, R.el ? '—' : h.w[0] + ' – ' + h.w[1], h.gap ?? '—'];
   function slRender() {
-    const R = slData(), C = slChecks(R), col = ['#17803a', '#b07800', '#c8371e'], txt = ['Bien', 'Cuidado', 'Corregir'];
+    { const f = $('#slTipo').value === 'pc'; if (f) $('#slMet').value = 'full'; const m = $('#slMet').value; $('#slMet').disabled = f;
+      document.querySelectorAll('#mSlot .slS').forEach(e => { e.style.display = m === 'tr' && e.classList.contains('slStr') || m === 'vcr' && e.classList.contains('slSv') ? '' : 'none'; });
+      $('#slMetN').textContent = f ? 'Los taladros sin comunicar solo van en un disparo: para cargar otro tramo habría que trabajar debajo de la chimenea recién abierta.' : m === 'tr' ? 'Cada tramo es un disparo aparte. Se carga desde el nivel superior y se avanza de abajo hacia arriba.' : m === 'vcr' ? 'Carga de 6 diámetros a la profundidad óptima (mitad de la crítica, N = E × W^⅓). E va de 1.8 a 4.6 según la roca: calíbralo con una prueba de cráter.' : 'Se carga toda la longitud y sale en un solo disparo.'; }
+    { const a = slData(0), t = $('#slTr'), c = +t.value || 0; t.innerHTML = a.TR.map((v, i) => `<option value="${i}">Tramo ${i + 1} · ${fx(v, 2)} m</option>`).join(''); t.value = c < a.TR.length ? c : 0; }
+    const R = slData(), AL = slAll(R), C = slChecks(R), col = ['#17803a', '#b07800', '#c8371e'], txt = ['Bien', 'Cuidado', 'Corregir'];
     ls('sv-slot', { v: Object.fromEntries(SLIDS.map(k => [k, $('#' + k).value])), ov: SL.ov });
-    $('#slTipN').innerHTML = `<b>${R.tip[0]}:</b> ${R.tip[5]}`;
+    $('#slTipN').innerHTML = `<b>${R.tip[0]}:</b> ${R.met === 'full' ? R.tip[5] : 'Se carga desde el nivel superior, con tapón, taco inferior y taco superior en cada tramo. La roca cae al nivel inferior, que se limpia antes del siguiente disparo.'}`;
     $('#slTm').disabled = $('#slTac').value !== 'm';
-    $('#slK').innerHTML = kp(R.H.length, 'taladros cargados') + kp(R.M.rim.length, 'rimados vacíos') + kp(fx(R.mp + R.mr, 0), 'metros perforados') + kp(fx(R.kg, 0), 'kg de ANFO') + kp(R.cebs, 'cebos y retardos') + kp(fx(R.mic, 1), 'kg máx. por retardo') + kp(fx(R.t, 0), 'toneladas') + kp(fx(R.O[R.O.length - 1].ms / 1000, 1) + ' s', 'dura el disparo');
+    $('#slK').innerHTML = kp(R.H.length, 'taladros cargados') + kp(R.M.rim.length, 'rimados vacíos') + kp(fx(R.mp + R.mr, 0), 'metros perforados') + kp(fx(R.kgT, 0), 'kg de ANFO en total') + kp(R.fanT, R.el ? 'detonadores en total' : 'faneles en total') + kp(fx(R.mic, 1), 'kg máx. por retardo') + kp(fx(R.t, 0), 'toneladas') + kp(fx(R.O[R.O.length - 1].ms / 1000, 1) + ' s', 'dura el disparo') + (R.met === 'full' ? '' : kp(R.TR.length, 'tramos') + kp(fx(R.kg, 0), 'kg en el tramo ' + (R.k0 + 1)));
     $('#slChk').innerHTML = '<thead><tr><th>Estado</th><th>Revisión</th><th>Valor</th><th>Qué significa</th></tr></thead><tbody>' + C.map(([l, a, b, c]) => `<tr><td><b style="color:${col[l]}">${txt[l]}</b></td><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('') + '</tbody>';
-    $('#slTab').innerHTML = '<thead><tr>' + slHead.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + R.O.map(h => '<tr>' + slRow(R, h).map((c, k) => k === 9 ? `<td>${R.el ? `<input type="number" data-sl="${h.i}" min="0" step="5" value="${h.ms}" style="width:6.5em" aria-label="Tiempo del taladro ${h.n}">` : `<select data-sl="${h.i}" aria-label="Retardo del taladro ${h.n}">${slDel.map(z => `<option value="${z.k}"${z.k === h.key ? ' selected' : ''}>${esc(nameD(z.d))}</option>`).join('')}</select>`}</td>` : `<td>${k === 2 ? `<b style="color:${SLG[h.g][1]}">${esc(c)}</b>` : esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
-    $('#slFan').innerHTML = `<b>${R.el ? 'Detonadores' : 'Faneles'} a pedir:</b> ${slFans(R).map(([k, n]) => `${esc(k)}: ${n}`).join(' · ')}. Total ${R.cebs}.`;
+    $('#slTrB').hidden = R.met === 'full'; $('#slTrT').innerHTML = '<thead><tr>' + slTrHead.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + AL.map((z, k) => `<tr${k === R.k0 ? ' class="sel"' : ''}>` + slTrRow(z, k).map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+    $('#slTab').innerHTML = '<thead><tr>' + slHeadOf(R).map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + R.O.map(h => '<tr>' + slRow(R, h).map((c, k) => k === 9 ? `<td>${R.el ? `<input type="number" data-sl="${h.i}" min="0" step="5" value="${h.ms}" style="width:6.5em" aria-label="Tiempo del taladro ${h.n}">` : `<select data-sl="${h.i}" aria-label="Retardo del taladro ${h.n}">${slDel.map(z => `<option value="${z.k}"${z.k === h.key ? ' selected' : ''}>${esc(nameD(z.d))}</option>`).join('')}</select>`}</td>` : `<td>${k === 2 ? `<b style="color:${SLG[h.g][1]}">${esc(c)}</b>` : esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+    $('#slFan').innerHTML = `<b>${R.el ? 'Detonadores' : 'Faneles'} a pedir${R.met === 'full' ? '' : ' para el tramo ' + (R.k0 + 1)}:</b> ${slFans(R).map(([k, n]) => `${esc(k)}: ${n}`).join(' · ')}. Total ${R.fans}.${R.met === 'vcr' ? ' Dos por cebo, del mismo número.' : ''}`;
     const mx = Math.ceil((R.O[R.O.length - 1].ms + 300) / 10) * 10; $('#slT').max = mx; if (+$('#slT').value > mx) $('#slT').value = mx; slDraw(); slCol(R, $('#slC2'));
   }
+  // todos los tramos, con totales
+  function slAll(R) { const a = R.TR.map((_, k) => slData(k)); R.kgT = a.reduce((x, z) => x + z.kg, 0); R.fanT = a.reduce((x, z) => x + z.fans, 0); return a; }
+  const slTrHead = ['Tramo', 'Altura (m)', 'Cara libre desde el nivel superior (m)', 'Carga rompe boca, de – a (m)', 'Carga demás taladros, de – a (m)', 'Taco superior (m)', 'ANFO (kg)', 'Faneles'];
+  const slTrRow = (z, k) => { const a = z.H[0], b = z.H[z.H.length - 1], f = h => fx(h.tc, 2) + ' – ' + fx(h.tc + h.Lc, 2); return [k + 1, fx(z.TR[k], 2), fx(z.face, 2), f(a), f(b), fx(b.tS, 2), fx(z.kg, 1), z.fans]; };
   const slDraw = () => { const t = +$('#slT').value; $('#slTL').textContent = t + ' ms'; slPlan(SL.R, t > 0 ? t : null, $('#slC')); };
   const slStop = () => { clearInterval(SL.play); SL.play = null; $('#slPlay').textContent = '▶ Reproducir'; };
   { const v = ls('sv-slot'); if (v && v.v) { if (!v.v.slTipo) v.v.slTipo = v.v.slDir === 'neg' ? 'np' : v.v.slPas === '1' ? 'pp' : 'pc'; Object.entries(v.v).forEach(([k, x]) => { const e = $('#' + k); if (e && x != null) e.value = x; }); SL.ov = v.ov || {}; } }
-  SLIDS.forEach(k => $('#' + k).addEventListener('change', () => { if (['slL', 'slMal', 'slIni', 'slKi', 'slKo'].includes(k)) SL.ov = {}; slRender(); }));
+  SLIDS.forEach(k => $('#' + k).addEventListener('change', () => { if (['slL', 'slMal', 'slIni', 'slKi', 'slKo', 'slMet', 'slHt', 'slE', 'slTipo'].includes(k)) SL.ov = {}; slRender(); }));
   $('#slTab').addEventListener('change', e => { const k = e.target.dataset.sl; if (k == null) return; if (e.target.tagName === 'INPUT') { const v = num(e.target.value); if (v >= 0) SL.ov[k] = Math.round(v); } else SL.ov[k] = e.target.value; slRender(); });
   $('#slRe').onclick = () => { SL.ov = {}; slRender(); };
   $('#slT').addEventListener('input', slDraw);
   $('#slPlay').onclick = () => { if (SL.play) return slStop(); const r = $('#slT'); if (+r.value >= +r.max) r.value = 0; $('#slPlay').textContent = '⏸ Pausa'; SL.play = setInterval(() => { r.value = +r.value + Math.max(10, Math.round(+r.max / 3000) * 10); slDraw(); if (+r.value >= +r.max || $('#mSlot').hidden) slStop(); }, 40); };
   const slName = R => `SLOT_${(R.lab || 'labor').replace(/[^\wáéíóúñÁÉÍÓÚÑ-]+/g, '_')}`;
-  $('#slPdf').onclick = () => { slRender(); const R = SL.R, c = document.createElement('canvas'); slPlan(R, null, c);
-    pdfOf(slName(R) + '_carguio.pdf', `SLOT · DISEÑO DE CARGUÍO${R.lab ? ' · ' + R.lab : ''}`, [c, $('#slC2')], [
-      { title: 'Carguío por taladro', note: `${R.tip[0]}. ${R.tip[5]} Longitud ${fx(R.L, 1)} m. Malla ${fx(R.M.W, 2)} x ${fx(R.M.H, 2)} m, ${R.M.rim.length} rimados de ${fx(R.dr * 1000, 0)} mm vacíos. ANFO ${fx(R.rho, 2)} g/cm3, ${fx(R.kg, 1)} kg en total, ${fx(R.mic, 1)} kg máx. por retardo. ${R.el ? 'Detonadores' : 'Faneles'}: ${slFans(R).map(([k, n]) => k + ': ' + n).join(' · ')}. Total ${R.cebs}.`, head: slHead.map(h => h === 'Taco boca + fondo (m)' ? 'Taco (m)' : h), rows: R.O.map(h => slRow(R, h)) },
-      { title: 'Revisión de la malla', head: ['Revisión', 'Valor'], rows: slChecks(R).map(([l, a, b, d]) => [['Bien', 'Cuidado', 'CORREGIR'][l] + ' · ' + a, b]) }]); };
-  $('#slXlsx').onclick = () => { slRender(); const R = SL.R; xlsxOf(slName(R) + '_carguio.xlsx', [['Carguío', [slHead.concat('Cebos desde la boca (m)', 'X (m)', 'Y (m)')].concat(R.O.map(h => [h.o, h.n, SLG[h.g][0], Math.round(h.D * 1000), R.L, R.pas ? h.tc.toFixed(2) + ' + ' + h.tc.toFixed(2) : +h.tc.toFixed(2), +h.Lc.toFixed(2), +h.kg.toFixed(1), h.nc, h.dn, h.ms, R.el ? '' : h.w[0] + ' - ' + h.w[1], h.gap ?? '', h.ceb.map(c => c.toFixed(1)).join(' / '), h.x, h.y]))], ['Retardos', [['Retardo', 'Unidades']].concat(slFans(R))], ['Revisión', [['Estado', 'Revisión', 'Valor', 'Qué significa']].concat(slChecks(R).map(([l, a, b, d]) => [['Bien', 'Cuidado', 'Corregir'][l], a, b, d]))]]); };
+  const slMT = { full: 'Un solo disparo', tr: 'Por tramos, con rimados', vcr: 'VCR puro (carga en cráter)' };
+  const slNote = z => `${z.tip[0]}. ${slMT[z.met]}. ${z.met === 'full' ? z.tip[5] + ' ' : `Se carga desde el nivel superior y las medidas son desde ese nivel. Cara libre teórica a ${fx(z.face, 2)} m: mide el fondo real y corrige la profundidad. `}Longitud ${fx(z.L, 1)} m. Malla ${fx(z.M.W, 2)} x ${fx(z.M.H, 2)} m, ${z.M.rim.length} rimados de ${fx(z.dr * 1000, 0)} mm vacíos. ANFO ${fx(z.rho, 2)} g/cm3, ${fx(z.kg, 1)} kg, ${fx(z.mic, 1)} kg máx. por retardo. ${z.el ? 'Detonadores' : 'Faneles'}: ${slFans(z).map(([k, n]) => k + ': ' + n).join(' · ')}. Total ${z.fans}.`;
+  $('#slPdf').onclick = () => { slRender(); const R = SL.R, AL = slAll(R), c = document.createElement('canvas'), cols = AL.map(z => { const q = document.createElement('canvas'); slCol(z, q); return q; }); slPlan(R, null, c);
+    pdfOf(slName(R) + '_carguio.pdf', `SLOT · DISEÑO DE CARGUÍO${R.lab ? ' · ' + R.lab : ''}`, [c].concat(R.met === 'vcr' ? cols.slice(0, 1) : cols), [
+      R.met === 'full' ? null : { title: 'Tramos, de abajo hacia arriba', note: `${R.TR.length} tramos, ${fx(R.kgT, 1)} kg de ANFO y ${R.fanT} ${R.el ? 'detonadores' : 'faneles'} en total.`, head: ['Tramo', 'Altura (m)', 'Cara libre (m)', 'Carga r. boca (m)', 'Carga demás (m)', 'Taco sup. (m)', 'ANFO (kg)', 'Faneles'], rows: AL.map(slTrRow) },
+      ...(R.met === 'vcr' ? AL.slice(0, 1) : AL).map((z, k) => ({ title: R.met === 'full' ? 'Carguío por taladro' : `Tramo ${k + 1} de ${R.TR.length}`, note: slNote(z), head: slHeadOf(z).map(h => /^Taco/.test(h) ? 'Taco (m)' : /^Cargado/.test(h) ? 'De – a (m)' : h), rows: z.O.map(h => slRow(z, h)) })),
+      { title: 'Revisión de la malla', head: ['Revisión', 'Valor'], rows: slChecks(R).map(([l, a, b]) => [['Bien', 'Cuidado', 'CORREGIR'][l] + ' · ' + a, b]) }]); };
+  $('#slXlsx').onclick = () => { slRender(); const R = SL.R, AL = slAll(R); xlsxOf(slName(R) + '_carguio.xlsx', [...(R.met === 'full' ? [] : [['Tramos', [slTrHead].concat(AL.map(slTrRow))]]), ['Carguío', [['Tramo', 'Orden', 'Taladro', 'Tipo', 'Ø (mm)', 'Longitud (m)', 'Inicio de carga (m)', 'Fin de carga (m)', 'Taco sup. o boca (m)', 'Taco inf. o fondo (m)', 'Carga (m)', 'ANFO (kg)', 'Cebos', 'Faneles', 'Retardo', 'Tiempo (ms)', 'Cebos a (m)', 'X (m)', 'Y (m)']].concat(AL.flatMap((z, k) => z.O.map(h => [k + 1, h.o, h.n, SLG[h.g][0], Math.round(h.D * 1000), z.L, +h.tc.toFixed(2), +(h.tc + h.Lc).toFixed(2), +h.tS.toFixed(2), +h.tI.toFixed(2), +h.Lc.toFixed(2), +h.kg.toFixed(2), h.nc, h.nf, h.dn, h.ms, h.ceb.map(c => c.toFixed(2)).join(' / '), h.x, h.y])))], ['Revisión', [['Estado', 'Revisión', 'Valor', 'Qué significa']].concat(slChecks(R).map(([l, a, b, d]) => [['Bien', 'Cuidado', 'Corregir'][l], a, b, d]))]]); };
+  $('#slTr').addEventListener('change', slRender);
   A.showSlot = slRender;
   /* -------------------- NAVEGACIÓN POR PASOS (formato por módulo) -------------------- */
   const WZ = {};
