@@ -1197,6 +1197,9 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <h2><b>3</b> Planta y secuencia</h2>
     <div class="row" style="gap:12px;align-items:center"><button type="button" id="slPlay">▶ Reproducir</button><input type="range" id="slT" min="0" max="1000" step="10" value="0" style="flex:1;min-width:180px" aria-label="Tiempo"><b id="slTL">0 ms</b></div>
     <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:8px"><canvas id="slC" style="display:block;width:100%;min-width:520px;height:auto"></canvas></div>
+    <h3 style="margin:18px 0 4px;font-size:16px">Medidas de la malla <span class="note" style="font-weight:400">· distancias entre centros, en metros; diámetros a escala</span></h3>
+    <div class="scroll" style="background:#fff;border:1px solid var(--line);border-radius:6px"><canvas id="slCo" style="display:block;width:100%;min-width:560px;height:auto"></canvas></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="ghost mini" id="slCoI">Guardar imagen de medidas</button></div>
   </section>
   <section class="panel">
     <h2><b>4</b> Carguío por taladro</h2>
@@ -7150,6 +7153,27 @@ hook();
     let lx = 16; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; const leg = (c, s) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(lx + 5, Hh - 14, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#222'; ctx.fillText(s, lx + 14, Hh - 10); lx += ctx.measureText(s).width + 32; };
     Object.values(SLG).forEach(([n, c]) => leg(c, n)); leg('#1f6fb5', `Rimado Ø ${fx(R.dr * 1000, 0)} mm (vacío)`);
   }
+  /* planta acotada: todas las medidas salen de las coordenadas de la malla */
+  function slCotas(R, cv) {
+    const M = R.M, W = 820, Hh = 760, ctx = canvasBox(cv, W, Hh, 2), sc = Math.min((W - 250) / M.W, (Hh - 230) / M.H), cx = W / 2 + 14, cy = 66 + (Hh - 150) / 2, X = v => cx + v * sc, Y = v => cy - v * sc, w = M.W / 2, h = M.H / 2, big = R.mk === 'l', ry = M.rim[0][1], rx = [...new Set(M.rim.map(m => m[0]))].sort((a, b) => a - b), of = g => M.h.filter(q => q[0] === g), ay = of('ay').filter(q => q[2] > 0).map(q => q[1]).sort((a, b) => a - b), yA = of('ay')[0][2];
+    title(ctx, `Medidas de la malla · ${fx(M.W, 2)} × ${fx(M.H, 2)} m · ${big ? 'mayor a 12 m' : 'hasta 12 m'}`, 16, 24);
+    const ln = (a, b, c, lw, d) => { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.setLineDash(d || []); ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke(); ctx.setLineDash([]); };
+    const rl = '#e39a90'; [[[-w, h], [w, h]], [[w, h], [w, -h]], [[w, -h], [-w, -h]], [[-w, -h], [-w, h]], [[0, h], [w, 0]], [[w, 0], [0, -h]], [[0, -h], [-w, 0]], [[-w, 0], [0, h]], [[-w, yA], [w, yA]], [[-w, -yA], [w, -yA]], [[rx[0], ry], [rx[rx.length - 1], ry]], [[rx[0], -ry], [rx[rx.length - 1], -ry]]].concat(rx.map(x => [[x, ry], [x, -ry]])).forEach(([a, b]) => ln(a, b, rl, 1));
+    const dot = (x, y, d, c, st) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(x), Y(y), d / 2 * sc, 0, 7); ctx.fill(); if (st) { ctx.strokeStyle = st; ctx.lineWidth = 1.5; ctx.stroke(); } };
+    M.rim.forEach(m => dot(m[0], m[1], R.dr, '#cfe2f5', '#1f6fb5')); M.h.forEach(q => dot(q[1], q[2], q[0] === 'rb' ? R.db : R.dt, SLG[q[0]][1]));
+    // cota entre dos puntos, corrida (ox, oy) píxeles
+    const cota = (a, b, ox = 0, oy = 0) => { const p = [X(a[0]) + ox, Y(a[1]) + oy], q = [X(b[0]) + ox, Y(b[1]) + oy], v = Math.hypot(a[0] - b[0], a[1] - b[1]), an = Math.atan2(q[1] - p[1], q[0] - p[0]), t = fx(v, 2); ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 1;
+      if (ox || oy) { const u = 5 / Math.hypot(ox, oy); [[a, p], [b, q]].forEach(([c, z]) => { ctx.strokeStyle = '#999'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(X(c[0]) + ox * u, Y(c[1]) + oy * u); ctx.lineTo(z[0] + ox * u, z[1] + oy * u); ctx.stroke(); }); ctx.strokeStyle = '#111'; ctx.lineWidth = 1; }
+      ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); [[p, an], [q, an + Math.PI]].forEach(([z, g]) => { ctx.beginPath(); ctx.moveTo(...z); ctx.lineTo(z[0] + 9 * Math.cos(g - 0.28), z[1] + 9 * Math.sin(g - 0.28)); ctx.lineTo(z[0] + 9 * Math.cos(g + 0.28), z[1] + 9 * Math.sin(g + 0.28)); ctx.fill(); });
+      let g = an; if (g > Math.PI / 2 - 1e-6) g -= Math.PI; if (g < -Math.PI / 2 - 1e-6) g += Math.PI; ctx.save(); ctx.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); ctx.rotate(g); ctx.font = 'bold 14px Helvetica, Arial'; ctx.textAlign = 'center'; const tw = ctx.measureText(t).width; ctx.fillStyle = '#fff'; ctx.fillRect(-tw / 2 - 3, -9, tw + 6, 18); ctx.fillStyle = '#111'; ctx.fillText(t, 0, 5); ctx.restore(); };
+    cota([-w, h], [w, h], 0, -36); cota([-w, -h], [-w, h], -78, 0); cota([-w, -yA], [-w, yA], -40, 0);
+    cota([-w, -h], [0, -h], 0, 34); cota([0, -h], [w, -h], 0, 34); cota([w, 0], [w, h], 40, 0); cota([w, -h], [w, 0], 40, 0);
+    cota([rx[0], -ry], [rx[0], ry], -30, 0); rx.slice(1).forEach((x, i) => cota([rx[i], -ry], [x, -ry], 0, 30)); ay.slice(1).forEach((x, i) => cota([ay[i], yA], [x, yA], 0, -28));
+    cota([ay[0], ry], [ay[0], yA]); cota([rx[rx.length - 1], 0], [w, 0]); cota([0, -h], [0, -yA]);
+    of('rb').forEach(q => { const m = M.rim.filter(z => z[1] > 0 && z[0] > q[1]).sort((a, b) => a[0] - b[0])[0]; cota([q[1], q[2]], m); });
+    if (big) cota([-w, -h], [-ay[ay.length - 1], -yA]); else { const d = h * h + w * w, f = (h * -w + w * -h + w * h) / d; cota([-w, -h], [-w - f * h, -h - f * w]); }
+    let lx = 16; ctx.font = '11.5px Helvetica, Arial'; ctx.textAlign = 'left'; [['#cfe2f5', `Rimado vacío ${fx(R.dr * 1000, 0)} mm (${M.rim.length})`, '#1f6fb5'], [SLG.rb[1], `Rompe boca ${fx(R.db * 1000, 0)} mm (${of('rb').length})`]].concat([['ay', 'Ayuda'], ['la', 'Lateral'], ['ce', 'Centro'], ['es', 'Esquina']].map(([g, n]) => [SLG[g][1], `${n} ${fx(R.dt * 1000, 0)} mm (${of(g).length})`])).forEach(([c, t, st]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(lx + 6, Hh - 16, 6, 0, 7); ctx.fill(); if (st) { ctx.strokeStyle = st; ctx.lineWidth = 1.5; ctx.stroke(); } ctx.fillStyle = '#222'; ctx.fillText(t, lx + 15, Hh - 12); lx += ctx.measureText(t).width + 25; });
+  }
   function slCol(R, cv) {
     const T = ['rb', 'ay', 'la', 'ce', 'es'].map(g => R.H.find(h => h.g === g)), W = 760, Hh = 110 + T.length * 46, ctx = canvasBox(cv, W, Hh), x0 = 150, x1 = W - 40, fu = R.met === 'full', a0 = fu ? 0 : Math.max(0, Math.min(...R.H.map(h => h.tc - h.tS)) - 0.3), a1 = fu ? R.L : R.face, X = v => x0 + (v - a0) / (a1 - a0) * (x1 - x0);
     title(ctx, `Columna de carga · ${R.tip[0].toLowerCase()}${fu ? '' : ` · tramo ${R.k0 + 1} de ${R.TR.length}`}`, 16, 24);
@@ -7179,7 +7203,7 @@ hook();
     $('#slTrB').hidden = R.met === 'full'; $('#slTrT').innerHTML = '<thead><tr>' + slTrHead.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + AL.map((z, k) => `<tr${k === R.k0 ? ' class="sel"' : ''}>` + slTrRow(z, k).map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
     $('#slTab').innerHTML = '<thead><tr>' + slHeadOf(R).map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + R.O.map(h => '<tr>' + slRow(R, h).map((c, k) => k === 9 ? `<td>${R.el ? `<input type="number" data-sl="${h.i}" min="0" step="5" value="${h.ms}" style="width:6.5em" aria-label="Tiempo del taladro ${h.nm}">` : `<select data-sl="${h.i}" aria-label="Retardo del taladro ${h.nm}">${slDel.map(z => `<option value="${z.k}"${z.k === h.key ? ' selected' : ''}>${esc(nameD(z.d))}</option>`).join('')}</select>`}</td>` : `<td>${k === 2 ? `<b style="color:${SLG[h.g][1]}">${esc(c)}</b>` : esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
     $('#slFan').innerHTML = `<b>${R.el ? 'Detonadores' : 'Faneles'} a pedir${R.met === 'full' ? '' : ' para el tramo ' + (R.k0 + 1)}:</b> ${slFans(R).map(([k, n]) => `${esc(k)}: ${n}`).join(' · ')}. Total ${R.fans}.${R.met === 'vcr' ? ' Dos por cebo, del mismo número.' : R.esc ? ' Las cargas escalonadas llevan un cebo con dos faneles del mismo número.' : ''}`;
-    const mx = Math.ceil((R.O[R.O.length - 1].ms + 300) / 10) * 10; $('#slT').max = mx; if (+$('#slT').value > mx) $('#slT').value = mx; slDraw(); slCol(R, $('#slC2')); sxRefresh();
+    const mx = Math.ceil((R.O[R.O.length - 1].ms + 300) / 10) * 10; $('#slT').max = mx; if (+$('#slT').value > mx) $('#slT').value = mx; slDraw(); slCotas(R, $('#slCo')); slCol(R, $('#slC2')); sxRefresh();
   }
   // todos los tramos, con totales
   function slAll(R) { const a = R.TR.map((_, k) => slData(k)); R.kgT = a.reduce((x, z) => x + z.kg, 0); R.fanT = a.reduce((x, z) => x + z.fans, 0); return a; }
@@ -7197,13 +7221,14 @@ hook();
   const slName = R => `SLOT_${(R.lab || 'labor').replace(/[^\wáéíóúñÁÉÍÓÚÑ-]+/g, '_')}`;
   const slMT = { esc: 'Un solo disparo con cargas escalonadas (A es la más cercana a la cara libre de abajo; medidas desde la boca)', full: 'Un solo disparo', tr: 'Por tramos, con rimados', vcr: 'VCR puro (carga en cráter)' };
   const slNote = z => `${z.tip[0]}. ${slMT[z.esc ? 'esc' : z.met]}. ${z.met === 'full' ? z.tip[5] + ' ' : `Se carga desde el nivel superior y las medidas son desde ese nivel. Cara libre teórica a ${fx(z.face, 2)} m: mide el fondo real y corrige la profundidad. `}Longitud ${fx(z.L, 1)} m. Malla ${fx(z.M.W, 2)} x ${fx(z.M.H, 2)} m, ${z.M.rim.length} rimados de ${fx(z.dr * 1000, 0)} mm vacíos. ANFO ${fx(z.rho, 2)} g/cm3, ${fx(z.kg, 1)} kg, ${fx(z.mic, 1)} kg máx. por retardo. ${z.el ? 'Detonadores' : 'Faneles'}: ${slFans(z).map(([k, n]) => k + ': ' + n).join(' · ')}. Total ${z.fans}.`;
-  $('#slPdf').onclick = () => { slRender(); const R = SL.R, AL = slAll(R), c = document.createElement('canvas'), cols = AL.map(z => { const q = document.createElement('canvas'); slCol(z, q); return q; }); slPlan(R, null, c);
-    pdfOf(slName(R) + '_carguio.pdf', `SLOT · DISEÑO DE CARGUÍO${R.lab ? ' · ' + R.lab : ''}`, [c].concat(R.met === 'vcr' ? cols.slice(0, 1) : cols), [
+  $('#slPdf').onclick = () => { slRender(); const R = SL.R, AL = slAll(R), c = document.createElement('canvas'), cols = AL.map(z => { const q = document.createElement('canvas'); slCol(z, q); return q; }); slPlan(R, null, c); slCotas(R, $('#slCo'));
+    pdfOf(slName(R) + '_carguio.pdf', `SLOT · DISEÑO DE CARGUÍO${R.lab ? ' · ' + R.lab : ''}`, [c, $('#slCo')].concat(R.met === 'vcr' ? cols.slice(0, 1) : cols), [
       R.met === 'full' ? null : { title: 'Tramos, de abajo hacia arriba', note: `${R.TR.length} tramos, ${fx(R.kgT, 1)} kg de ANFO y ${R.fanT} ${R.el ? 'detonadores' : 'faneles'} en total.`, head: ['Tramo', 'Altura (m)', 'Cara libre (m)', 'Carga r. boca (m)', 'Carga demás (m)', 'Taco sup. (m)', 'ANFO (kg)', 'Faneles'], rows: AL.map(slTrRow) },
       ...(R.met === 'vcr' ? AL.slice(0, 1) : AL).map((z, k) => ({ title: R.met === 'full' ? 'Carguío por taladro' : `Tramo ${k + 1} de ${R.TR.length}`, note: slNote(z), head: slHeadOf(z).map(h => /^Taco/.test(h) ? 'Taco (m)' : /^Cargado/.test(h) ? 'De – a (m)' : h), rows: z.O.map(h => slRow(z, h)) })),
       { title: 'Revisión de la malla', head: ['Revisión', 'Valor'], rows: slChecks(R).map(([l, a, b]) => [['Bien', 'Cuidado', 'CORREGIR'][l] + ' · ' + a, b]) }]); };
   $('#slXlsx').onclick = () => { slRender(); const R = SL.R, AL = slAll(R); xlsxOf(slName(R) + '_carguio.xlsx', [...(R.met === 'full' ? [] : [['Tramos', [slTrHead].concat(AL.map(slTrRow))]]), ['Carguío', [['Tramo', 'Orden', 'Taladro', 'Tipo', 'Ø (mm)', 'Longitud (m)', 'Inicio de carga (m)', 'Fin de carga (m)', 'Taco sup. o boca (m)', 'Taco inf. o fondo (m)', 'Carga (m)', 'ANFO (kg)', 'Cebos', 'Faneles', 'Retardo', 'Tiempo (ms)', 'Cebos a (m)', 'X (m)', 'Y (m)']].concat(AL.flatMap((z, k) => z.O.map(h => [k + 1, h.o, h.nm, SLG[h.g][0], Math.round(h.D * 1000), z.L, +h.tc.toFixed(2), +(h.tc + h.Lc).toFixed(2), +h.tS.toFixed(2), +h.tI.toFixed(2), +h.Lc.toFixed(2), +h.kg.toFixed(2), h.nc, h.nf, h.dn, h.ms, h.ceb.map(c => c.toFixed(2)).join(' / '), h.x, h.y])))], ['Revisión', [['Estado', 'Revisión', 'Valor', 'Qué significa']].concat(slChecks(R).map(([l, a, b, d]) => [['Bien', 'Cuidado', 'Corregir'][l], a, b, d]))]]); };
   $('#slTr').addEventListener('change', slRender);
+  $('#slCoI').onclick = () => { const a = document.createElement('a'); a.href = $('#slCo').toDataURL('image/png'); a.download = slName(SL.R) + '_medidas.png'; a.click(); };
   /* ---------- SLOT · simulación 3D ---------- */
   const SX3 = { seed: 7, t: -200, open: false, play: null, g: null };
   const sxRng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
