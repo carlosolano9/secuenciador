@@ -1153,8 +1153,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f">Labor<input id="slLab" type="text" placeholder="Ej.: TJ 620 SLOT Nv 21"></label>
       <label class="f">Longitud del SLOT (m)<input id="slL" type="number" step="0.1" min="3" max="40" value="12" style="width:7em"></label>
       <label class="f">Malla<select id="slMal"><option value="auto">Automática por longitud</option><option value="c">Hasta 12 m · 2 rompe bocas y 6 rimados</option><option value="l">Mayor a 12 m · 3 rompe bocas y 8 rimados</option></select></label>
-      <label class="f">Taladros<select id="slDir"><option value="pos">Positivos (hacia arriba)</option><option value="neg">Negativos (hacia abajo)</option></select></label>
-      <label class="f">Fondo del taladro<select id="slPas"><option value="0">Ciego (no comunica)</option><option value="1">Pasante (comunica al otro nivel)</option></select></label>
+      <label class="f">Tipo de taladro<select id="slTipo"><option value="pc">Positivo sin comunicar</option><option value="pp">Positivo comunicado</option><option value="np">Negativo comunicado</option></select></label>
       <label class="f">Desviación esperada (%)<input id="slDev" type="number" step="0.1" min="0" max="10" value="1" style="width:7em"></label>
       <label class="f">Rimado de alivio (mm)<input id="slDr" type="number" step="1" min="64" max="200" value="127" style="width:7em"></label>
       <label class="f">Rompe boca (mm)<input id="slDb" type="number" step="1" min="38" max="127" value="89" style="width:7em"></label>
@@ -1171,6 +1170,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <label class="f">Taco a mano (m)<input id="slTm" type="number" step="0.1" min="0" max="5" value="0.8" style="width:7em"></label>
       <label class="f">Un cebo cada (m de carga)<input id="slCe" type="number" step="0.5" min="2" max="15" value="5" style="width:7em"></label>
     </div>
+    <p class="note" id="slTipN"></p>
     <p class="note" id="slRef">Referencias: 22 ms por metro de taladro en chimeneas de un solo disparo (Engineering Structures, 2022); 20–60 ms/m en el arranque y 10–20 ms/m en el contorno (guía Dyno Nobel 2025); más de 100 ms entre taladros de arranque (López Jimeno). Son valores de partida: ajústalos con tus disparos.</p>
   </section>
   <section class="panel">
@@ -7007,8 +7007,13 @@ hook();
   /* -------------------- SLOT · CARA LIBRE (taladros paralelos con rimados) -------------------- */
   const SL = { ov: {}, play: null, R: null };
   const SLG = { rb: ['Rompe boca', '#d61fd6'], ay: ['Ayuda', '#c8371e'], la: ['Lateral', '#e07b00'], ce: ['Centro', '#17803a'], es: ['Esquina', '#1f4e78'] };
-  const SLIDS = ['slLab', 'slL', 'slMal', 'slDir', 'slPas', 'slDev', 'slDr', 'slDb', 'slDt', 'slRho', 'slRr', 'slIni', 'slKi', 'slKo', 'slTac', 'slTm', 'slCe'];
+  const SLIDS = ['slLab', 'slL', 'slMal', 'slTipo', 'slDev', 'slDr', 'slDb', 'slDt', 'slRho', 'slRr', 'slIni', 'slKi', 'slKo', 'slTac', 'slTm', 'slCe'];
   const slN = (id, d) => { const e = $('#' + id), v = num(e.value), a = +e.min, b = +e.max; return isFinite(v) && (e.min === '' || v >= a) && (e.max === '' || v <= b) ? v : d; };
+  // tipo: [nombre, comunicado, negativo, dónde está la boca, dónde está el fondo, cómo se carga y evacúa]
+  const SLT = {
+    pc: ['Positivo sin comunicar', false, false, 'boca abajo', 'fondo arriba, ciego', 'Se carga desde abajo. Lleva taco solo en la boca, y la roca sale únicamente por la boca, hacia el nivel inferior.'],
+    pp: ['Positivo comunicado', true, false, 'boca abajo', 'fondo arriba, abierto al nivel superior', 'Se carga desde abajo. Se tapa el extremo de arriba para que no se escape el ANFO ni los gases, y lleva taco en los dos extremos. La roca cae al nivel inferior.'],
+    np: ['Negativo comunicado', true, true, 'boca arriba', 'fondo abajo, abierto al nivel inferior', 'Se carga desde arriba. Primero se tapa el fondo para sostener la columna, y lleva taco en los dos extremos. La roca cae por el fondo al nivel inferior, que debe estar limpio.'] };
   // coordenadas (m) de las dos mallas de la propuesta, en orden de salida
   const SLM = {
     c: { W: 1.8, H: 2.0, max: 12, rim: [-.54, 0, .54].flatMap(x => [[x, .27], [x, -.27]]),
@@ -7028,7 +7033,7 @@ hook();
     return null;
   }
   function slData() {
-    const L = slN('slL', 12), mk = $('#slMal').value === 'auto' ? (L > 12 ? 'l' : 'c') : $('#slMal').value, M = SLM[mk], pas = $('#slPas').value === '1', neg = $('#slDir').value === 'neg';
+    const L = slN('slL', 12), mk = $('#slMal').value === 'auto' ? (L > 12 ? 'l' : 'c') : $('#slMal').value, M = SLM[mk], tip = SLT[$('#slTipo').value] || SLT.pc, pas = tip[1], neg = tip[2];
     const dr = slN('slDr', 127) / 1000, db = slN('slDb', 89) / 1000, dt = slN('slDt', 64) / 1000, rho = slN('slRho', 0.88), dev = slN('slDev', 1) / 100, el = $('#slIni').value === 'el', ki = slN('slKi', 22), ko = slN('slKo', 15), cad = slN('slCe', 5), tr = $('#slTac').value, tm = slN('slTm', 0.8);
     const need = g => Math.max(100, (g === 'rb' || g === 'ay' ? ki : ko) * L), gs = M.h.map(h => h[0]);
     const asg = el ? null : slAssign(gs, need); let t = 0;
@@ -7046,7 +7051,7 @@ hook();
     // carga máxima que puede salir junta (mismo tiempo o tolerancias que se cruzan)
     const mic = Math.max(...H.map(h => H.filter(z => z.w[0] <= h.w[1] && z.w[1] >= h.w[0]).reduce((a, z) => a + z.kg, 0)));
     const rb = H.filter(h => h.g === 'rb'), Br = Math.max(...rb.map(h => h.B)), Deq = dr * 2, cel = 0.54 * 0.54, vac = Math.PI * dr * dr / cel, gapR = Br - db / 2 - dr / 2;
-    return SL.R = { L, mk, M, pas, neg, dr, db, dt, rho, dev, el, need, H, O, mic, Br, Deq, vac, gapR, asg, kg: H.reduce((a, h) => a + h.kg, 0), cebs: H.reduce((a, h) => a + h.nc, 0), mp: H.length * L, mr: M.rim.length * L, t: M.W * M.H * L * slN('slRr', 2.8), lab: $('#slLab').value.trim() };
+    return SL.R = { L, mk, M, tip, pas, neg, dr, db, dt, rho, dev, el, need, H, O, mic, Br, Deq, vac, gapR, asg, kg: H.reduce((a, h) => a + h.kg, 0), cebs: H.reduce((a, h) => a + h.nc, 0), mp: H.length * L, mr: M.rim.length * L, t: M.W * M.H * L * slN('slRr', 2.8), lab: $('#slLab').value.trim() };
   }
   function slChecks(R) {
     const C = [], add = (lv, a, b, c) => C.push([lv, a, b, c]), f = R.Br / R.Deq, dv = R.dev * R.L, mx = R.gapR / R.L * 100;
@@ -7060,7 +7065,8 @@ hook();
     if (!R.el) add(xx.length ? 2 : tl.length ? 1 : 0, 'Tolerancia de los faneles', `separación mínima real ${fx(Math.min(...cr.map(h => h.wc)), 0)} ms`, xx.length ? 'Pueden salir en desorden: taladros ' + xx.map(h => h.n).join(', ') + '.' : tl.length ? 'Pueden salir con menos de 100 ms del anterior: taladros ' + tl.map(h => h.n).join(', ') + '.' : 'No se cruzan.');
     const ord = R.O.map(h => ['rb', 'ay', 'la', 'ce', 'es'].indexOf(h.g)), bad = ord.some((v, i) => i && v < ord[i - 1] && (ord[i - 1] >= 2 ? v < 2 : true));
     add(bad ? 2 : 0, 'Orden de salida', 'rompe bocas, ayudas y contorno', bad ? 'Un taladro sale antes de que se abra su cara libre.' : 'Correcto.');
-    if (R.neg && !R.pas) add(2, 'Evacuación', 'negativo y ciego', 'La roca rota no tiene por dónde caer: en un solo disparo el fondo debe comunicar al nivel inferior.');
+    add(0, 'Evacuación', R.tip[0].toLowerCase(), R.neg ? 'La roca cae por el fondo. Antes de cargar, verifica que todos los taladros y rimados comuniquen y estén libres.' : 'La roca cae por la boca al nivel inferior. ' + (R.pas ? 'Verifica que todos los taladros y rimados comuniquen.' : 'Verifica que los rimados tengan toda la longitud.'));
+    if (!R.neg && Math.max(R.db, R.dt) > 0.075) add(1, 'ANFO en taladro positivo', `Ø ${fx(Math.max(R.db, R.dt) * 1000, 0)} mm`, 'En diámetros grandes el ANFO se puede caer: comprueba en campo que la columna se sostenga.');
     const pr = R.O.filter(h => h.par); if (pr.length) add(1, 'Números repetidos', pr.length + ' par(es)', 'Salen juntos: ' + pr.map(h => `${R.O[h.o - 2].n} y ${h.n}`).join(', ') + '. La serie no alcanza para un número por taladro.');
     return C;
   }
@@ -7079,18 +7085,20 @@ hook();
   }
   function slCol(R, cv) {
     const T = ['rb', 'ay', 'la', 'ce', 'es'].map(g => R.H.find(h => h.g === g)), W = 760, Hh = 110 + T.length * 46, ctx = canvasBox(cv, W, Hh), x0 = 150, x1 = W - 40, X = v => x0 + v / R.L * (x1 - x0);
-    title(ctx, 'Columna de carga por tipo de taladro (boca a la izquierda)', 16, 24);
+    title(ctx, `Columna de carga · ${R.tip[0].toLowerCase()}`, 16, 24);
+    ctx.fillStyle = '#444'; ctx.font = '12px Helvetica, Arial'; ctx.textAlign = 'left'; ctx.fillText('← ' + R.tip[3], x0, 48); ctx.textAlign = 'right'; ctx.fillText(R.tip[4] + ' →', x1, 48);
     T.forEach((h, i) => { const y = 58 + i * 46; ctx.fillStyle = '#111'; ctx.font = 'bold 12px Helvetica, Arial'; ctx.textAlign = 'right'; ctx.fillText(SLG[h.g][0], x0 - 10, y + 7); ctx.font = '11px Helvetica, Arial'; ctx.fillText(`Ø ${fx(h.D * 1000, 0)} mm`, x0 - 10, y + 20);
       ctx.fillStyle = '#8d8d8d'; ctx.fillRect(X(0), y, X(R.L) - X(0), 16); ctx.fillStyle = '#f19cbb'; ctx.fillRect(X(h.tc), y, X(h.tc + h.Lc) - X(h.tc), 16); ctx.fillStyle = '#f2c200'; ctx.strokeStyle = '#7a6200'; ctx.lineWidth = 1; h.ceb.forEach(c => { ctx.fillRect(X(c) - 5, y, 10, 16); ctx.strokeRect(X(c) - 5, y, 10, 16); });
-      ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(`Taco ${fx(h.tc, 2)} m${R.pas ? ' en cada extremo' : ''} · carga ${fx(h.Lc, 2)} m · ${fx(h.kg, 1)} kg · cebos a ${h.ceb.map(c => fx(c, 1)).join(' / ')} m de la boca`, x0, y + 30); });
+      ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(`Taco ${fx(h.tc, 2)} m${R.pas ? ' en boca y fondo' : ' en la boca'} · carga ${fx(h.Lc, 2)} m · ${fx(h.kg, 1)} kg · cebos a ${h.ceb.map(c => fx(c, 1)).join(' / ')} m de la boca`, x0, y + 30); });
     let lx = 16; ctx.font = '12px Helvetica, Arial'; [['#8d8d8d', 'Taco'], ['#f19cbb', 'ANFO'], ['#f2c200', 'Cebo']].forEach(([c, s]) => { ctx.fillStyle = c; ctx.fillRect(lx, Hh - 22, 12, 10); ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.fillText(s, lx + 17, Hh - 13); lx += 80; });
   }
   const slFans = R => { const m = new Map(); R.O.forEach(h => m.set(h.dn, (m.get(h.dn) || 0) + h.nc)); return [...m]; };
-  const slHead = ['Orden', 'Taladro', 'Tipo', 'Ø (mm)', 'Longitud (m)', 'Taco (m)', 'Carga (m)', 'ANFO (kg)', 'Cebos', 'Retardo', 'Tiempo (ms)', 'Tolerancia (ms)', 'Separación (ms)'];
-  const slRow = (R, h) => [h.o, h.n, SLG[h.g][0], fx(h.D * 1000, 0), fx(R.L, 2), fx(h.tc, 2) + (R.pas ? ' ×2' : ''), fx(h.Lc, 2), fx(h.kg, 1), h.nc, h.dn, h.ms, R.el ? '—' : h.w[0] + ' – ' + h.w[1], h.gap ?? '—'];
+  const slHead = ['Orden', 'Taladro', 'Tipo', 'Ø (mm)', 'Longitud (m)', 'Taco boca + fondo (m)', 'Carga (m)', 'ANFO (kg)', 'Cebos', 'Retardo', 'Tiempo (ms)', 'Tolerancia (ms)', 'Separación (ms)'];
+  const slRow = (R, h) => [h.o, h.n, SLG[h.g][0], fx(h.D * 1000, 0), fx(R.L, 2), fx(h.tc, 2) + (R.pas ? ' + ' + fx(h.tc, 2) : ''), fx(h.Lc, 2), fx(h.kg, 1), h.nc, h.dn, h.ms, R.el ? '—' : h.w[0] + ' – ' + h.w[1], h.gap ?? '—'];
   function slRender() {
     const R = slData(), C = slChecks(R), col = ['#17803a', '#b07800', '#c8371e'], txt = ['Bien', 'Cuidado', 'Corregir'];
     ls('sv-slot', { v: Object.fromEntries(SLIDS.map(k => [k, $('#' + k).value])), ov: SL.ov });
+    $('#slTipN').innerHTML = `<b>${R.tip[0]}:</b> ${R.tip[5]}`;
     $('#slTm').disabled = $('#slTac').value !== 'm';
     $('#slK').innerHTML = kp(R.H.length, 'taladros cargados') + kp(R.M.rim.length, 'rimados vacíos') + kp(fx(R.mp + R.mr, 0), 'metros perforados') + kp(fx(R.kg, 0), 'kg de ANFO') + kp(R.cebs, 'cebos y retardos') + kp(fx(R.mic, 1), 'kg máx. por retardo') + kp(fx(R.t, 0), 'toneladas') + kp(fx(R.O[R.O.length - 1].ms / 1000, 1) + ' s', 'dura el disparo');
     $('#slChk').innerHTML = '<thead><tr><th>Estado</th><th>Revisión</th><th>Valor</th><th>Qué significa</th></tr></thead><tbody>' + C.map(([l, a, b, c]) => `<tr><td><b style="color:${col[l]}">${txt[l]}</b></td><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('') + '</tbody>';
@@ -7100,7 +7108,7 @@ hook();
   }
   const slDraw = () => { const t = +$('#slT').value; $('#slTL').textContent = t + ' ms'; slPlan(SL.R, t > 0 ? t : null, $('#slC')); };
   const slStop = () => { clearInterval(SL.play); SL.play = null; $('#slPlay').textContent = '▶ Reproducir'; };
-  { const v = ls('sv-slot'); if (v && v.v) { Object.entries(v.v).forEach(([k, x]) => { const e = $('#' + k); if (e && x != null) e.value = x; }); SL.ov = v.ov || {}; } }
+  { const v = ls('sv-slot'); if (v && v.v) { if (!v.v.slTipo) v.v.slTipo = v.v.slDir === 'neg' ? 'np' : v.v.slPas === '1' ? 'pp' : 'pc'; Object.entries(v.v).forEach(([k, x]) => { const e = $('#' + k); if (e && x != null) e.value = x; }); SL.ov = v.ov || {}; } }
   SLIDS.forEach(k => $('#' + k).addEventListener('change', () => { if (['slL', 'slMal', 'slIni', 'slKi', 'slKo'].includes(k)) SL.ov = {}; slRender(); }));
   $('#slTab').addEventListener('change', e => { const k = e.target.dataset.sl; if (k == null) return; if (e.target.tagName === 'INPUT') { const v = num(e.target.value); if (v >= 0) SL.ov[k] = Math.round(v); } else SL.ov[k] = e.target.value; slRender(); });
   $('#slRe').onclick = () => { SL.ov = {}; slRender(); };
@@ -7109,9 +7117,9 @@ hook();
   const slName = R => `SLOT_${(R.lab || 'labor').replace(/[^\wáéíóúñÁÉÍÓÚÑ-]+/g, '_')}`;
   $('#slPdf').onclick = () => { slRender(); const R = SL.R, c = document.createElement('canvas'); slPlan(R, null, c);
     pdfOf(slName(R) + '_carguio.pdf', `SLOT · DISEÑO DE CARGUÍO${R.lab ? ' · ' + R.lab : ''}`, [c, $('#slC2')], [
-      { title: 'Carguío por taladro', note: `Longitud ${fx(R.L, 1)} m. Malla ${fx(R.M.W, 2)} x ${fx(R.M.H, 2)} m, ${R.M.rim.length} rimados de ${fx(R.dr * 1000, 0)} mm vacíos. ANFO ${fx(R.rho, 2)} g/cm3, ${fx(R.kg, 1)} kg en total, ${fx(R.mic, 1)} kg máx. por retardo. ${R.el ? 'Detonadores' : 'Faneles'}: ${slFans(R).map(([k, n]) => k + ': ' + n).join(' · ')}. Total ${R.cebs}.`, head: slHead, rows: R.O.map(h => slRow(R, h)) },
-      { title: 'Revisión de la malla', head: ['Estado', 'Revisión'], rows: slChecks(R).map(([l, a, b, d]) => [['Bien', 'Cuidado', 'CORREGIR'][l] + ' · ' + a, b]) }]); };
-  $('#slXlsx').onclick = () => { slRender(); const R = SL.R; xlsxOf(slName(R) + '_carguio.xlsx', [['Carguío', [slHead.concat('Cebos desde la boca (m)', 'X (m)', 'Y (m)')].concat(R.O.map(h => [h.o, h.n, SLG[h.g][0], Math.round(h.D * 1000), R.L, +h.tc.toFixed(2), +h.Lc.toFixed(2), +h.kg.toFixed(1), h.nc, h.dn, h.ms, R.el ? '' : h.w[0] + ' - ' + h.w[1], h.gap ?? '', h.ceb.map(c => c.toFixed(1)).join(' / '), h.x, h.y]))], ['Retardos', [['Retardo', 'Unidades']].concat(slFans(R))], ['Revisión', [['Estado', 'Revisión', 'Valor', 'Qué significa']].concat(slChecks(R).map(([l, a, b, d]) => [['Bien', 'Cuidado', 'Corregir'][l], a, b, d]))]]); };
+      { title: 'Carguío por taladro', note: `${R.tip[0]}. ${R.tip[5]} Longitud ${fx(R.L, 1)} m. Malla ${fx(R.M.W, 2)} x ${fx(R.M.H, 2)} m, ${R.M.rim.length} rimados de ${fx(R.dr * 1000, 0)} mm vacíos. ANFO ${fx(R.rho, 2)} g/cm3, ${fx(R.kg, 1)} kg en total, ${fx(R.mic, 1)} kg máx. por retardo. ${R.el ? 'Detonadores' : 'Faneles'}: ${slFans(R).map(([k, n]) => k + ': ' + n).join(' · ')}. Total ${R.cebs}.`, head: slHead.map(h => h === 'Taco boca + fondo (m)' ? 'Taco (m)' : h), rows: R.O.map(h => slRow(R, h)) },
+      { title: 'Revisión de la malla', head: ['Revisión', 'Valor'], rows: slChecks(R).map(([l, a, b, d]) => [['Bien', 'Cuidado', 'CORREGIR'][l] + ' · ' + a, b]) }]); };
+  $('#slXlsx').onclick = () => { slRender(); const R = SL.R; xlsxOf(slName(R) + '_carguio.xlsx', [['Carguío', [slHead.concat('Cebos desde la boca (m)', 'X (m)', 'Y (m)')].concat(R.O.map(h => [h.o, h.n, SLG[h.g][0], Math.round(h.D * 1000), R.L, R.pas ? h.tc.toFixed(2) + ' + ' + h.tc.toFixed(2) : +h.tc.toFixed(2), +h.Lc.toFixed(2), +h.kg.toFixed(1), h.nc, h.dn, h.ms, R.el ? '' : h.w[0] + ' - ' + h.w[1], h.gap ?? '', h.ceb.map(c => c.toFixed(1)).join(' / '), h.x, h.y]))], ['Retardos', [['Retardo', 'Unidades']].concat(slFans(R))], ['Revisión', [['Estado', 'Revisión', 'Valor', 'Qué significa']].concat(slChecks(R).map(([l, a, b, d]) => [['Bien', 'Cuidado', 'Corregir'][l], a, b, d]))]]); };
   A.showSlot = slRender;
   /* -------------------- NAVEGACIÓN POR PASOS (formato por módulo) -------------------- */
   const WZ = {};
