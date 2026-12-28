@@ -56,7 +56,7 @@ tr.off td{color:var(--soft);text-decoration:line-through}
 tr.click{cursor:pointer}
 .scroll{overflow-x:auto}
 .tag{display:inline-block;font-weight:700;font-size:13px;padding:1px 7px;border-radius:3px;white-space:nowrap}
-.guide{border-collapse:collapse;margin:0 0 10px;font-size:13px}.guide td{padding:3px 10px 3px 0;vertical-align:top;color:#333}.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.vtab{background:#fff;color:#222;border:1px solid #ccc;border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px;font-weight:600}.vtab.on{background:var(--brick);color:#fff;border-color:var(--brick)}.vpanel{border:1px solid #ccc;border-radius:0 8px 8px 8px;padding:10px 14px 12px;margin-bottom:8px;background:#fff}.vpanel .note{margin:0 0 8px}.qn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--brick);color:#fff;font-size:11px;font-weight:700;margin-right:6px}details.more{margin:4px 0 8px}details.more summary{cursor:pointer;color:#555;font-size:13px}.tag.pc{color:#fff;background:var(--brick)}.tag.el{color:#fff;background:#1f5fbf}.tag.pl{color:#111;background:var(--yel);border:1px solid #9a8000}
+.vrecom{border:2px solid #17803a;background:#f1f8f2;border-radius:8px;padding:10px 14px;margin:6px 0 10px;font-size:14px;line-height:1.45}.vrecom table{border-collapse:collapse;margin-top:6px;font-size:13px}.vrecom td,.vrecom th{padding:3px 10px 3px 0;text-align:left;vertical-align:top}.vrecom th{color:#555;font-weight:600}.vrecom tr.on td{font-weight:700}.vrecom button{margin-left:8px}.guide{border-collapse:collapse;margin:0 0 10px;font-size:13px}.guide td{padding:3px 10px 3px 0;vertical-align:top;color:#333}.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.vtab{background:#fff;color:#222;border:1px solid #ccc;border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px;font-weight:600}.vtab.on{background:var(--brick);color:#fff;border-color:var(--brick)}.vpanel{border:1px solid #ccc;border-radius:0 8px 8px 8px;padding:10px 14px 12px;margin-bottom:8px;background:#fff}.vpanel .note{margin:0 0 8px}.qn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--brick);color:#fff;font-size:11px;font-weight:700;margin-right:6px}details.more{margin:4px 0 8px}details.more summary{cursor:pointer;color:#555;font-size:13px}.tag.pc{color:#fff;background:var(--brick)}.tag.el{color:#fff;background:#1f5fbf}.tag.pl{color:#111;background:var(--yel);border:1px solid #9a8000}
 .rec{color:var(--ok);font-weight:700;font-size:13px;white-space:nowrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .kpis div{background:var(--panel);padding:12px 14px}.kpis b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1}.kpis span{font-size:13px;color:var(--soft)}
@@ -224,6 +224,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     </div>
     <p class="note" style="margin:0 0 6px"><b>Elige la pestaña según tu voladura y deja lo que viene marcado como recomendado.</b> Solo cambia algo si quieres comparar.</p>
     <table class="guide"><tr><td><b>Abanicos</b></td><td>Secciones radiales con cara libre adelante (lo normal: E34–E37, N65–N68…).</td></tr><tr><td><b>Zanja + abanicos</b></td><td>Hay una zanja de taladros verticales que abre la cara libre (R51–R53 + R54).</td></tr><tr><td><b>Cara libre al costado</b></td><td>Filas que tienen la cara libre a un lado (E38–E40).</td></tr><tr><td><b>Croquis TJ 135</b></td><td>Solo para repetir la forma de tu croquis de campo con varios inicios.</td></tr></table>
+    <div id="vrecom" class="vrecom" hidden></div>
     <div class="vtabs" role="tablist">
       <button type="button" class="vtab" data-v="1">Abanicos</button>
       <button type="button" class="vtab" data-v="4">Zanja + abanicos</button>
@@ -2661,6 +2662,30 @@ const SVP = (() => {
   return { home, auto, open, T };
 })();
 window.SVP = SVP;
+/* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ---------- */
+function vRecom() {
+  const box = $('#vrecom'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const rings = S.seq.map(id => ringById(id)).filter(Boolean);
+  if (!rings.length) { box.hidden = true; return; }
+  const zang = +$('#zang').value || 80, on = r => r.holes.filter(x => x.on);
+  const zr = rings.filter(r => on(r).length && on(r).every(x => Math.abs(x.inc) >= zang)), sr = rings.filter(r => r.dir === 'asc' || r.dir === 'desc');
+  const nm = a => a.length > 2 ? `${a[0].name} a ${a[a.length - 1].name}` : a.map(r => r.name).join(' y ');
+  const rec = zr.length ? '4' : sr.length ? '2' : '1';
+  const why = { 4: `las filas ${esc(nm(zr))} tienen todos sus taladros casi verticales (${zang}° o más): son una zanja que abre la cara libre, así que sale primero la zanja y luego los abanicos.`,
+    2: `a ${esc(nm(sr))} les pusiste sentido fijo (cara libre a un costado): esas salen en diagonal desde ese lado y las demás como abanicos.`,
+    1: `las filas son abanicos radiales y ninguna es zanja (ninguna tiene todos sus taladros verticales) ni tiene cara libre al costado: cada abanico sale completo, con la cara libre adelante.` }[rec];
+  // compara las formas con el mismo diseño, los mismos faneles y los mismos límites
+  const cur = $('#ver').value, c = cfg(), out = {};
+  ['1', '4', '2'].forEach(v => { $('#ver').value = v; syncPanel(v); let R = []; try { R = compute(); } catch (e) {} const ok = R.filter(r => !r.fail), b = ok.filter(r => r.mic <= c.limit).pop() || ok[0]; out[v] = b ? { k: b.k, mic: b.mic, fan: b.fan, used: b.used, n: rings.length } : null; });
+  $('#ver').value = cur; syncPanel(cur);
+  const ap = { 1: zr.length ? 'No: hay zanja, saldría sin abrir la cara libre' : 'Sí', 4: zr.length ? 'Sí' : 'No: no hay filas de zanja (saldría igual que abanicos)', 2: sr.length ? 'Sí' : 'Solo si la cara libre está a un costado: ponle «Orden en esta fila» en Elegir taladros', 3: 'Solo para repetir un croquis de campo' };
+  const row = v => { const o = out[v]; return `<tr class="${v === rec ? 'on' : ''}"><td>${v === rec ? '✔ ' : ''}${['', 'Abanicos', 'Cara libre al costado', 'Croquis TJ 135', 'Zanja + abanicos'][v]}</td><td>${ap[v]}</td><td>${v === '3' ? '—' : o ? `${o.k} de ${o.n} filas` : 'no alcanzan los faneles'}</td><td>${v === '3' || !o ? '—' : o.mic > c.limit ? `<span style="color:#c8371e">${nf(o.mic, 1)} kg (pasa ${nf(c.limit, 0)})</span>` : nf(o.mic, 1) + ' kg'}</td></tr>`; };
+  box.hidden = false;
+  box.innerHTML = `<b>Secuenciamiento recomendado: ${['', 'Abanicos', 'Cara libre al costado', 'Croquis TJ 135', 'Zanja + abanicos'][rec]}</b>${cur === rec ? ' <span class="note">(es la que está elegida)</span>' : `<button type="button" class="mini" id="vrecGo">Usar esta forma</button>`}<br>Porque ${why}
+  <div class="scroll"><table><tr><th>Forma</th><th>¿Aplica a este diseño?</th><th>Disparo recomendado</th><th>Máx. kg por retardo</th></tr>${['4', '1', '2', '3'].map(row).join('')}</table></div>
+  <span class="note">Con las filas elegidas en el paso 2, los faneles disponibles y el límite de ${nf(c.limit, 0)} kg por retardo.</span>`;
+  const g = $('#vrecGo'); if (g) g.onclick = () => showVer(rec);
+}
 function recompute() {
   applyPisoFull(); try { autoSave(); } catch (e) {}
   $('#ftnote').textContent = isEL() ? `Electrónico: un tiempo cada ${elDt()} ms; con "Máx. taladros por retardo" = 1 sale taladro por taladro.` : usable().length + ' tiempos disponibles' + ($('#ftype').value === 'ambos' ? '' : ' (solo ' + $('#ftype').value + ')') + '. Con menos tiempos, más taladros comparten retardo.';
@@ -2668,7 +2693,7 @@ function recompute() {
   $('#elbox').style.display = isEL() ? 'flex' : 'none';
   $('#modenote').textContent = modeVal() === 'largo' ? 'Ej.: con 70 %, si el taladro del otro lado mide menos del 70 % del que sigue en el lado actual, se continúa por el lado actual. En "Elegir taladros" puedes indicar otro taladro de inicio.' : '';
   renderSeq(); renderDelays();
-  S.results = compute();
+  S.results = compute(); try { vRecom(); } catch (e) { console.warn(e); }
   const c = cfg();
   const ok = S.results.filter(r => !r.fail);
   const recK = (ok.filter(r => r.mic <= c.limit).pop() || ok[0] || {}).k;
