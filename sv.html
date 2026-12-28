@@ -334,10 +334,12 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <p class="note">El PDF para campo trae primero el diseño de carguío (fila, taladro, retardo, fanel, cebos y kg, con la cantidad de faneles por serie), luego la secuencia en planta y después cada sección con su retardo: <b>MS 12 · 3c</b> = fanel MS 12, 3 cebos.</p>
     <div class="kpis" id="kpis" style="margin-top:12px"></div>
     <details id="stabBox" class="fold">
-    <summary><span class="foldBtn">Tabla de retardos y conteo de faneles</span><span class="note" style="font-weight:400;margin-left:8px">· clic para mostrar u ocultar</span></summary>
+    <summary><span class="foldBtn">Tabla de retardos</span><span class="note" style="font-weight:400;margin-left:8px">· clic para mostrar u ocultar</span></summary>
     <div class="scroll" style="margin-top:12px"><table id="stab"></table></div>
-    <h2 style="margin-top:24px;font-size:18px">Conteo de faneles por serie</h2>
-    <div class="scroll"><table id="ctab"></table></div>
+    </details>
+    <details id="ctabBox" class="fold">
+    <summary><span class="foldBtn">Conteo de faneles por serie</span><span class="note" style="font-weight:400;margin-left:8px">· clic para mostrar u ocultar</span></summary>
+    <div class="scroll" style="margin-top:12px"><table id="ctab"></table></div>
     </details>
     <h2 style="margin-top:24px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· arriba la cara libre · punto rojo = inicio de la fila</span></h2>
     <div class="scroll" id="plan" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
@@ -2667,7 +2669,7 @@ const SVP = (() => {
 window.SVP = SVP;
 /* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ----------
    solo secciones (sin zanja): Abanicos o Croquis TJ 135 · con zanja (filas de taladros verticales): Zanja + abanicos o Cara libre al costado */
-{ const d = document.getElementById('stabBox'); if (d) { try { d.open = localStorage.getItem('sv-stab') === '1'; } catch (e) {} d.addEventListener('toggle', () => { try { localStorage.setItem('sv-stab', d.open ? '1' : '0'); } catch (e) {} }); } }
+[['stabBox', 'sv-stab'], ['ctabBox', 'sv-ctab']].forEach(([id, k]) => { const d = document.getElementById(id); if (d) { try { d.open = localStorage.getItem(k) === '1'; } catch (e) {} d.addEventListener('toggle', () => { try { localStorage.setItem(k, d.open ? '1' : '0'); } catch (e) {} }); } });
 function vRecom() {
   const box = $('#vrecom'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const rings = S.seq.map(id => ringById(id)).filter(Boolean);
