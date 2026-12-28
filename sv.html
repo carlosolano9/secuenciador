@@ -56,7 +56,7 @@ tr.off td{color:var(--soft);text-decoration:line-through}
 tr.click{cursor:pointer}
 .scroll{overflow-x:auto}
 .tag{display:inline-block;font-weight:700;font-size:13px;padding:1px 7px;border-radius:3px;white-space:nowrap}
-.vrecom{border:2px solid #17803a;background:#f1f8f2;border-radius:8px;padding:10px 14px;margin:6px 0 10px;font-size:14px;line-height:1.45}.vrecom table{border-collapse:collapse;margin-top:6px;font-size:13px}.vrecom td,.vrecom th{padding:3px 10px 3px 0;text-align:left;vertical-align:top}.vrecom th{color:#555;font-weight:600}.vrecom tr.on td{font-weight:700}.vrecom button{margin-left:8px}.guide{border-collapse:collapse;margin:0 0 10px;font-size:13px}.guide td{padding:3px 10px 3px 0;vertical-align:top;color:#333}.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.vtab{background:#fff;color:#222;border:1px solid #ccc;border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px;font-weight:600}.vtab.on{background:var(--brick);color:#fff;border-color:var(--brick)}.vpanel{border:1px solid #ccc;border-radius:0 8px 8px 8px;padding:10px 14px 12px;margin-bottom:8px;background:#fff}.vpanel .note{margin:0 0 8px}.qn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--brick);color:#fff;font-size:11px;font-weight:700;margin-right:6px}details.more{margin:4px 0 8px}details.more summary{cursor:pointer;color:#555;font-size:13px}.tag.pc{color:#fff;background:var(--brick)}.tag.el{color:#fff;background:#1f5fbf}.tag.pl{color:#111;background:var(--yel);border:1px solid #9a8000}
+details.fold{margin-top:16px}details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap}details.fold>summary::-webkit-details-marker{display:none}details.fold .foldBtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line,#ccc);border-radius:6px;padding:7px 14px;font-weight:600;font-size:14.5px}details.fold .foldBtn::before{content:"▸";font-size:13px}details.fold[open] .foldBtn::before{content:"▾"}.vrecom{border:2px solid #17803a;background:#f1f8f2;border-radius:8px;padding:10px 14px;margin:6px 0 10px;font-size:14px;line-height:1.45}.vrecom table{border-collapse:collapse;margin-top:6px;font-size:13px}.vrecom td,.vrecom th{padding:3px 10px 3px 0;text-align:left;vertical-align:top}.vrecom th{color:#555;font-weight:600}.vrecom tr.on td{font-weight:700}.vrecom button{margin-left:8px}.guide{border-collapse:collapse;margin:0 0 10px;font-size:13px}.guide td{padding:3px 10px 3px 0;vertical-align:top;color:#333}.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.vtab{background:#fff;color:#222;border:1px solid #ccc;border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px;font-weight:600}.vtab.on{background:var(--brick);color:#fff;border-color:var(--brick)}.vpanel{border:1px solid #ccc;border-radius:0 8px 8px 8px;padding:10px 14px 12px;margin-bottom:8px;background:#fff}.vpanel .note{margin:0 0 8px}.qn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--brick);color:#fff;font-size:11px;font-weight:700;margin-right:6px}details.more{margin:4px 0 8px}details.more summary{cursor:pointer;color:#555;font-size:13px}.tag.pc{color:#fff;background:var(--brick)}.tag.el{color:#fff;background:#1f5fbf}.tag.pl{color:#111;background:var(--yel);border:1px solid #9a8000}
 .rec{color:var(--ok);font-weight:700;font-size:13px;white-space:nowrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .kpis div{background:var(--panel);padding:12px 14px}.kpis b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1}.kpis span{font-size:13px;color:var(--soft)}
@@ -333,9 +333,12 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <p class="note" id="dlnote"></p>
     <p class="note">El PDF para campo trae primero el diseño de carguío (fila, taladro, retardo, fanel, cebos y kg, con la cantidad de faneles por serie), luego la secuencia en planta y después cada sección con su retardo: <b>MS 12 · 3c</b> = fanel MS 12, 3 cebos.</p>
     <div class="kpis" id="kpis" style="margin-top:12px"></div>
-    <div class="scroll" style="margin-top:16px"><table id="stab"></table></div>
+    <details id="stabBox" class="fold">
+    <summary><span class="foldBtn">Tabla de retardos y conteo de faneles</span><span class="note" style="font-weight:400;margin-left:8px">· clic para mostrar u ocultar</span></summary>
+    <div class="scroll" style="margin-top:12px"><table id="stab"></table></div>
     <h2 style="margin-top:24px;font-size:18px">Conteo de faneles por serie</h2>
     <div class="scroll"><table id="ctab"></table></div>
+    </details>
     <h2 style="margin-top:24px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· arriba la cara libre · punto rojo = inicio de la fila</span></h2>
     <div class="scroll" id="plan" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
     <h2 style="margin-top:24px;font-size:18px">Secciones · <span class="tag pc">MS n</span> periodo corto · <span class="tag pl">LP n</span> periodo largo</h2>
@@ -2664,6 +2667,7 @@ const SVP = (() => {
 window.SVP = SVP;
 /* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ----------
    solo secciones (sin zanja): Abanicos o Croquis TJ 135 · con zanja (filas de taladros verticales): Zanja + abanicos o Cara libre al costado */
+{ const d = document.getElementById('stabBox'); if (d) { try { d.open = localStorage.getItem('sv-stab') === '1'; } catch (e) {} d.addEventListener('toggle', () => { try { localStorage.setItem('sv-stab', d.open ? '1' : '0'); } catch (e) {} }); } }
 function vRecom() {
   const box = $('#vrecom'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const rings = S.seq.map(id => ringById(id)).filter(Boolean);
