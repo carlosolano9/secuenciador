@@ -244,8 +244,9 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
       <div class="row"><label class="f">Atraso de cada fila<select data-b="ech"><option value="1">1 taladro</option><option value="2">2 taladros</option><option value="3">3 taladros</option></select></label><label class="f">Orden en los abanicos<select data-b="mode"><option value="v">Desde el centro (taladros verticales), abriendo a ambos lados</option><option value="largo" selected>Desde el más largo, lado a lado (recomendado)</option><option value="centro">Desde el centro del abanico</option><option value="longitud">Del más largo al más corto</option></select></label><label class="f">Faneles<select data-b="ftype"><option value="ambos" selected>PC y PL (recomendado)</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select></label></div>
     </div>
     <div class="vpanel" data-v="3" hidden>
-      <p class="note">Varios inicios a la vez (corona y unos 60° a cada lado), +1 tiempo por taladro y cada fila escalonada. Los inicios se cambian en Elegir taladros.</p>
-      <div class="row"><label class="f">Tiempos entre filas<input type="number" data-b="gap" value="2" min="1" max="6" step="1" style="width:5em"></label><label class="f">Faneles<select data-b="ftype"><option value="ambos" selected>PC y PL (recomendado)</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select></label></div>
+      <p class="note">Varias salidas (inicios) a la vez en cada fila, +1 tiempo por taladro hacia los lados y cada fila escalonada. Elige cuántas salidas y dónde; en «La mejor» se prueban todas y se queda la de menos kg por retardo y menos taladros repetidos en un mismo retardo. Los inicios de una fila también se pueden poner a mano en Elegir taladros.</p>
+      <div class="row"><label class="f">Salidas por fila<select id="cqMode"><option value="auto" selected>La mejor (se prueban todas)</option><option value="3">3: corona y ~60° a cada lado</option><option value="2L">2: el taladro más largo de cada lado</option><option value="2S">2: ~60° a cada lado (sin la corona)</option><option value="1C">1: la corona (vertical)</option><option value="1L">1: el taladro más largo</option></select></label><label class="f">Tiempos entre filas<input type="number" data-b="gap" value="2" min="1" max="6" step="1" style="width:5em"></label><label class="f">Faneles<select data-b="ftype"><option value="ambos" selected>PC y PL (recomendado)</option><option value="PC">Solo PC</option><option value="PL">Solo PL</option><option value="EL">Electrónico</option></select></label></div>
+      <div id="cqCmp" class="scroll" style="margin-top:8px"></div>
     </div>
     <span id="elbox" style="display:none;gap:10px;margin-top:6px" class="row"><label class="f">Electrónico: ms entre retardos<input type="number" id="eldt" value="25" min="8" step="1" style="width:6em"></label><label class="f">ms extra entre filas<input type="number" id="elrow" value="0" min="0" step="5" style="width:6em"></label></span>
     <details class="more"><summary>Más ajustes</summary>
@@ -2168,6 +2169,17 @@ const Core = (() => {
     pick(on.map((x, i) => i).filter(i => i < c0 - 1)); pick(on.map((x, i) => i).filter(i => i > c1 + 1));
     return st.map(i => on[i].h);
   }
+  // salidas del croquis según cuántas y dónde: 3 = corona y ~60°; 2L = el más largo de cada lado; 2S = ~60° a cada lado; 1C = corona; 1L = el más largo
+  function croquisStartsBy(on, m) {
+    if (!on.length) return []; if (m === '3' || !m) return croquisStarts({ holes: on });
+    const inc = on.map(x => +x.inc), mx = Math.max(...inc), idx = on.map((x, i) => i), crown = idx.filter(i => inc[i] >= mx - 0.5), c0 = Math.min(...crown), c1 = Math.max(...crown), cm = crown[Math.floor((crown.length - 1) / 2)];
+    const longest = a => a.length ? a.reduce((b, i) => +on[i].L > +on[b].L ? i : b, a[0]) : null;
+    if (m === '1C') return [on[cm].h];
+    if (m === '1L') return [on[longest(idx)].h];
+    if (m === '2L') return [longest(idx.filter(i => i < c0)), longest(idx.filter(i => i > c1))].filter(i => i != null).map(i => on[i].h);
+    if (m === '2S') { const cr = new Set(crown.map(i => on[i].h)), st = croquisStarts({ holes: on }).filter(h => !cr.has(h)); return st.length ? st : [on[cm].h]; }
+    return croquisStarts({ holes: on });
+  }
   function croquis(rings, nDelays, factor, gap = 2) {
     const rows = [];
     for (const [ri, r] of rings.entries()) {
@@ -2220,7 +2232,7 @@ const Core = (() => {
     return out;
   }
   const elev = phi => Math.asin(Math.max(-1, Math.min(1, Math.sin(phi * Math.PI / 180)))) * 180 / Math.PI;
-  return { parsePage, sweep, estimateLc, ruleCebos, part, plan, zanja, croquis, croquisStarts, delaysFrom, elev };
+  return { parsePage, sweep, estimateLc, ruleCebos, part, plan, zanja, croquis, croquisStarts, croquisStartsBy, delaysFrom, elev };
 })();
 
 
@@ -2513,6 +2525,7 @@ function compute() {
   const isZ = r => v4 && r.holes.filter(x => x.on).length > 0 && r.holes.filter(x => x.on).every(x => Math.abs(x.inc) >= zang);
   const crown = r => { const hs = r.holes.filter(x => x.on); if (!hs.length) return null; const m = Math.max(...hs.map(x => Math.abs(x.inc))); const c = hs.filter(x => Math.abs(x.inc) >= m - 0.5); return c[Math.floor((c.length - 1) / 2)].h; };
   const rings = S.seq.map(id => { const r = ringById(id); const z = isZ(r), vm = modeVal() === 'v' && !z; return { name: r.name, id, start: r.start || (vm ? crown(r) : null), starts: r.starts || null, dir: z ? (r.dir || $('#zside').value) : (v4 ? null : r.dir || null), tol: vm ? 0 : (+$('#tol').value || 0) / 100, holes: (pm => r.holes.filter(x => x.on).map(x => { const k = ringKgm(r) / c.factor; return { ...x, piso: pm[x.h], ceb: cebOf(x, c), LcR: x.Lc, Lc: x.Lc * k }; }))(pisoMap(r)) }; }).filter(r => r.holes.length);
+  if (modeVal() === 'croquis') cqApply(rings, D, c);
   const res = [];
   for (let k = 1; k <= rings.length; k++) {
     const sub = rings.slice(0, k), n = sub.reduce((a, r) => a + r.holes.length, 0);
@@ -2549,6 +2562,7 @@ function compute() {
   return res;
 }
 const MODE_TXT = { centro: 'centro del abanico hacia los lados', largo: 'desde el taladro más largo, luego el vecino más largo y alternando lado a lado (si el otro lado no es mucho más corto)', longitud: 'desde el taladro más largo, luego el que le sigue en longitud, hasta el menor', v: 'desde el centro de cada sección (taladros verticales) y abriendo a ambos lados, alternando lado a lado', croquis: 'como el croquis TJ 135: inicios en la corona y a ~60° de cada lado al mismo tiempo, +1 tiempo por taladro, cada fila escalonada' };
+Object.defineProperty(MODE_TXT, 'croquis', { enumerable: true, get: () => 'como el croquis TJ 135: ' + ({ 3: 'inicios en la corona y a ~60° de cada lado', '2L': 'inicios en el taladro más largo de cada lado', '2S': 'inicios a ~60° de cada lado', '1C': 'un solo inicio en la corona', '1L': 'un solo inicio en el taladro más largo' })[S.cqPick || '3'] + ' al mismo tiempo, +1 tiempo por taladro, cada fila escalonada' });
 function applyPisoFull() {
   const full = $('#pisofull').checked;
   S.rings.forEach(r => { const pm = pisoMap(r); r.holes.forEach(x => {
@@ -2668,9 +2682,24 @@ const SVP = (() => {
   return { home, auto, open, T };
 })();
 window.SVP = SVP;
+/* croquis TJ 135: cuántas salidas por fila y dónde; con «La mejor» se prueban todas sobre las filas elegidas */
+const CQ_TXT = { 3: '3 salidas: corona y ~60° a cada lado', '2L': '2 salidas: el más largo de cada lado', '2S': '2 salidas: ~60° a cada lado', '1C': '1 salida: la corona', '1L': '1 salida: el más largo' };
+function cqApply(rings, D, c) {
+  const gap = Math.max(1, +$('#gap').value || 2), free = rings.filter(r => !(r.starts && r.starts.length) && r.dir !== 'asc' && r.dir !== 'desc');
+  const test = m => { free.forEach(r => r.starts = Core.croquisStartsBy(r.holes, m)); const p = Core.croquis(rings, Infinity, c.factor, gap); if (!p) return null;
+    const per = {}; p.rows.forEach(x => per[x.slot] = (per[x.slot] || 0) + 1); const rep = p.rows.length - Object.keys(per).length, mxn = Math.max(...Object.values(per));
+    return { m, used: p.used, mic: p.mic, rep, mxn, fits: p.used <= D.length, inL: p.mic <= c.limit, st: free[0] ? free[0].starts.join(', ') : '' }; };
+  const L = ['3', '2L', '2S', '1C', '1L'].map(test).filter(Boolean);
+  const sc = o => (o.fits ? 2e9 : 0) + (o.inL ? 1e9 : 0) - o.mic * 1e4 - o.rep * 10 - o.used;
+  const best = L.reduce((a, o) => !a || sc(o) > sc(a) ? o : a, null), pick = $('#cqMode').value === 'auto' ? (best && best.m) || '3' : $('#cqMode').value;
+  free.forEach(r => r.starts = Core.croquisStartsBy(r.holes, pick)); S.cqPick = pick;
+  const box = $('#cqCmp'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  box.innerHTML = L.length ? `<table class="guide" style="font-size:13px"><tr><th style="text-align:left">Salidas por fila</th><th>Inicios (1ª fila)</th><th>Retardos usados</th><th>Máx. kg por retardo</th><th>Taladros repetidos en un retardo</th></tr>${L.map(o => `<tr${o.m === pick ? ' style="font-weight:700"' : ''}><td>${o.m === pick ? '✔ ' : ''}${CQ_TXT[o.m]}${best && o.m === best.m ? ' <span class="note">(la mejor)</span>' : ''}</td><td>${esc(o.st)}</td><td>${o.used}${o.fits ? '' : ` <span style="color:#c8371e">(hay ${D.length})</span>`}</td><td>${o.inL ? nf(o.mic, 1) : `<span style="color:#c8371e">${nf(o.mic, 1)}</span>`}</td><td>${o.rep} <span class="note">(hasta ${o.mxn} juntos)</span></td></tr>`).join('')}</table><p class="note" style="margin:2px 0 0">Con todas las filas elegidas en el paso 2${free.length < rings.length ? '; las filas con inicios puestos a mano o con sentido fijo no cambian' : ''}. Menos salidas = menos taladros juntos en un retardo, pero la secuencia es más larga y usa más retardos.</p>` : '';
+}
 /* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ----------
    solo secciones (sin zanja): Abanicos o Croquis TJ 135 · con zanja (filas de taladros verticales): Zanja + abanicos o Cara libre al costado */
 { const c = document.getElementById('secClean'); if (c) { try { const v = localStorage.getItem('sv-secClean'); if (v != null) c.checked = v === '1'; } catch (e) {} c.addEventListener('change', () => { try { localStorage.setItem('sv-secClean', c.checked ? '1' : '0'); } catch (e) {} recompute(); }); } }
+{ const q = document.getElementById('cqMode'); if (q) q.addEventListener('change', () => recompute()); }
 [['stabBox', 'sv-stab'], ['ctabBox', 'sv-ctab']].forEach(([id, k]) => { const d = document.getElementById(id); if (d) { try { d.open = localStorage.getItem(k) === '1'; } catch (e) {} d.addEventListener('toggle', () => { try { localStorage.setItem(k, d.open ? '1' : '0'); } catch (e) {} }); } });
 function vRecom() {
   const box = $('#vrecom'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
