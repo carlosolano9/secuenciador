@@ -2181,7 +2181,7 @@ const Core = (() => {
     return croquisStarts({ holes: on });
   }
   function croquis(rings, nDelays, factor, gap = 2) {
-    const rows = [];
+    const rows = [], adj = []; let prev = null;
     for (const [ri, r] of rings.entries()) {
       const base = gap * ri;
       let hs = r.holes, val = {};
@@ -2191,15 +2191,25 @@ const Core = (() => {
         ord.forEach((x, k) => val[x.h] = base + Math.abs(k - s));
       } else {
         const st = (r.starts && r.starts.length ? r.starts : croquisStarts(r)).map(h => hs.findIndex(x => x.h === h)).filter(i => i >= 0);
-        hs.forEach((x, i) => val[x.h] = base + Math.min(...st.map(s => Math.abs(s - i))));
+        const near = hs.map((x, i) => st.reduce((b, s) => Math.abs(s - i) < Math.abs(b - i) ? s : b, st[0]));
+        hs.forEach((x, i) => val[x.h] = base + Math.abs(near[i] - i));
+        // cara libre: cada taladro sale al menos 1 tiempo después del taladro de la fila de adelante que tiene su mismo ángulo (±8°);
+        // si adelante no hay taladro cargado con ese ángulo, la cara libre ya está abierta
+        if (prev && st.length) {
+          const ph = sweep(hs).phi; let ch = false;
+          hs.forEach((x, i) => { const f = prev.reduce((b, q) => Math.abs(q.phi - ph[i]) <= 8 && (!b || Math.abs(q.phi - ph[i]) < Math.abs(b.phi - ph[i])) ? q : b, null); if (!f) return; const need = f.slot + 1; if (val[x.h] < need) { val[x.h] = need; ch = true; adj.push(r.name + '-' + x.h); } });
+          if (ch) { for (let i = 0; i < hs.length; i++) if (near[i] < i) val[hs[i].h] = Math.max(val[hs[i].h], val[hs[i - 1].h] + 1);
+            for (let i = hs.length - 1; i >= 0; i--) if (near[i] > i) val[hs[i].h] = Math.max(val[hs[i].h], val[hs[i + 1].h] + 1); }
+        }
       }
       hs.forEach(x => rows.push({ ring: r.name, ...x, slot: val[x.h], rank: val[x.h] }));
+      { const ph = sweep(hs).phi; prev = hs.map((x, i) => ({ phi: ph[i], slot: val[x.h] })); }
     }
     const used = Math.max(...rows.map(x => x.slot)) + 1;
     if (used > nDelays) return null;
     const per = {}; rows.forEach(x => per[x.slot] = (per[x.slot] || 0) + x.Lc * factor);
     rows.sort((a, b) => a.slot - b.slot);
-    return { rows, used, mic: Math.max(...Object.values(per)) };
+    return { rows, used, mic: Math.max(...Object.values(per)), adj };
   }
 
 
@@ -2688,13 +2698,13 @@ function cqApply(rings, D, c) {
   const gap = Math.max(1, +$('#gap').value || 2), free = rings.filter(r => !(r.starts && r.starts.length) && r.dir !== 'asc' && r.dir !== 'desc');
   const test = m => { free.forEach(r => r.starts = Core.croquisStartsBy(r.holes, m)); const p = Core.croquis(rings, Infinity, c.factor, gap); if (!p) return null;
     const per = {}; p.rows.forEach(x => per[x.slot] = (per[x.slot] || 0) + 1); const rep = p.rows.length - Object.keys(per).length, mxn = Math.max(...Object.values(per));
-    return { m, used: p.used, mic: p.mic, rep, mxn, fits: p.used <= D.length, inL: p.mic <= c.limit, st: free[0] ? free[0].starts.join(', ') : '' }; };
+    return { m, used: p.used, mic: p.mic, rep, mxn, adj: (p.adj || []).length, fits: p.used <= D.length, inL: p.mic <= c.limit, st: free[0] ? free[0].starts.join(', ') : '' }; };
   const L = ['3', '2L', '2S', '1C', '1L'].map(test).filter(Boolean);
   const sc = o => (o.fits ? 2e9 : 0) + (o.inL ? 1e9 : 0) - o.mic * 1e4 - o.rep * 10 - o.used;
   const best = L.reduce((a, o) => !a || sc(o) > sc(a) ? o : a, null), pick = $('#cqMode').value === 'auto' ? (best && best.m) || '3' : $('#cqMode').value;
   free.forEach(r => r.starts = Core.croquisStartsBy(r.holes, pick)); S.cqPick = pick;
   const box = $('#cqCmp'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
-  box.innerHTML = L.length ? `<table class="guide" style="font-size:13px"><tr><th style="text-align:left">Salidas por fila</th><th>Inicios (1ª fila)</th><th>Retardos usados</th><th>Máx. kg por retardo</th><th>Taladros repetidos en un retardo</th></tr>${L.map(o => `<tr${o.m === pick ? ' style="font-weight:700"' : ''}><td>${o.m === pick ? '✔ ' : ''}${CQ_TXT[o.m]}${best && o.m === best.m ? ' <span class="note">(la mejor)</span>' : ''}</td><td>${esc(o.st)}</td><td>${o.used}${o.fits ? '' : ` <span style="color:#c8371e">(hay ${D.length})</span>`}</td><td>${o.inL ? nf(o.mic, 1) : `<span style="color:#c8371e">${nf(o.mic, 1)}</span>`}</td><td>${o.rep} <span class="note">(hasta ${o.mxn} juntos)</span></td></tr>`).join('')}</table><p class="note" style="margin:2px 0 0">Con todas las filas elegidas en el paso 2${free.length < rings.length ? '; las filas con inicios puestos a mano o con sentido fijo no cambian' : ''}. Menos salidas = menos taladros juntos en un retardo, pero la secuencia es más larga y usa más retardos.</p>` : '';
+  box.innerHTML = L.length ? `<table class="guide" style="font-size:13px"><tr><th style="text-align:left">Salidas por fila</th><th>Inicios (1ª fila)</th><th>Retardos usados</th><th>Máx. kg por retardo</th><th>Taladros repetidos en un retardo</th><th>Atrasados por cara libre</th></tr>${L.map(o => `<tr${o.m === pick ? ' style="font-weight:700"' : ''}><td>${o.m === pick ? '✔ ' : ''}${CQ_TXT[o.m]}${best && o.m === best.m ? ' <span class="note">(la mejor)</span>' : ''}</td><td>${esc(o.st)}</td><td>${o.used}${o.fits ? '' : ` <span style="color:#c8371e">(hay ${D.length})</span>`}</td><td>${o.inL ? nf(o.mic, 1) : `<span style="color:#c8371e">${nf(o.mic, 1)}</span>`}</td><td>${o.rep} <span class="note">(hasta ${o.mxn} juntos)</span></td><td>${o.adj}</td></tr>`).join('')}</table><p class="note" style="margin:2px 0 0">Con todas las filas elegidas en el paso 2${free.length < rings.length ? '; las filas con inicios puestos a mano o con sentido fijo no cambian' : ''}. Menos salidas = menos taladros juntos en un retardo, pero la secuencia es más larga y usa más retardos. <b>Cara libre:</b> cada taladro de una fila sale al menos 1 tiempo después del taladro de la fila de adelante con el ángulo más parecido (hasta 8° de diferencia); si con las salidas elegidas saldría antes, se atrasa (columna «Atrasados por cara libre»). Si adelante no hay taladro cargado con ese ángulo, se toma que la cara libre ya está abierta.</p>` : '';
 }
 /* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ----------
    solo secciones (sin zanja): Abanicos o Croquis TJ 135 · con zanja (filas de taladros verticales): Zanja + abanicos o Cara libre al costado */
