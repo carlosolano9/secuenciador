@@ -2798,6 +2798,22 @@ function cleanStrokes(g) {
   g.stroke = function (...a) { const c = rgb(this.strokeStyle); if (mor(c) || (this.getLineDash && this.getLineDash().length) || (rojo(c) && subs >= 3)) return; return P.stroke.apply(this, a); };
 }
 
+// flecha azul que marca la salida (el primer taladro que dispara en la fila); (dx, dy) = de dónde viene, el tamaño va con la escala del dibujo
+function salArrow(g, x, y, dx, dy, k) {
+  const L = 24 * k, hw = 4.2 * k, hl = 7.5 * k, x1 = x + dx * L, y1 = y + dy * L;
+  g.save(); g.strokeStyle = g.fillStyle = '#1f4fd8'; g.lineWidth = 2.4 * k; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x + dx * hl, y + dy * hl); g.stroke();
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx * hl - dy * hw, y + dy * hl + dx * hw); g.lineTo(x + dx * hl + dy * hw, y + dy * hl - dx * hw); g.closePath(); g.fill(); g.restore();
+}
+// textos del plano que el PDF trae con una fuente que no se puede leer (salen como ⅜ЪЮЭ…): se tapan en el plano limpio
+async function cleanGarbled(g, pg, vp) {
+  try { const tc = await pg.getTextContent(), U = pdfjsLib.Util;
+    g.save(); g.fillStyle = '#fff';
+    tc.items.forEach(it => { if (!it.str || !/[^\x20-\x7EáéíóúÁÉÍÓÚñÑüÜ°ºª²³·¿¡±×µ\u00A0\u2013-\u201E\u2022\u2026]/.test(it.str)) return;
+      const t = U.transform(vp.transform, it.transform), fh = Math.hypot(t[2], t[3]), w = (it.width || 0) * vp.scale; if (!(w > 0)) return;
+      g.fillRect(t[4] - 1, t[5] - fh * 1.05, w + 2, fh * 1.35); });
+    g.restore(); } catch (e) {}
+}
 const BAND = 34;
 async function sectionCanvas(R, ringRes, idx, scale) {
   const r = ringById(ringRes.id), map = new Map(R.rows.filter(x => x.ring === ringRes.name).map(x => [x.h, x]));
@@ -2810,18 +2826,22 @@ async function sectionCanvas(R, ringRes, idx, scale) {
     if (secClean()) cleanStrokes(g);
     await pg.render({ canvasContext: g, viewport: vp }).promise;
     ['stroke', 'fill', 'beginPath', 'moveTo'].forEach(k => delete g[k]);
+    if (secClean()) await cleanGarbled(g, pg, vp);
     const sw = Core.sweep(r.holes.filter(x => !x.added)), phi = {}; r.holes.filter(x => !x.added).forEach((x, i) => phi[x.h] = sw.phi[i]);
     const L = r.labels, tops = Object.values(L).map(l => l.y - l.hgt), minTop = Math.min(...tops);
+    const slots = [...map.values()].map(x => x.slot), s0 = slots.length ? Math.min(...slots) : null; // salida(s) de la fila: los taladros del primer retardo
+    const tw = t => { g.save(); g.font = `bold ${9 * scale}px Helvetica, Arial, sans-serif`; const w = g.measureText(t).width; g.restore(); return w; };
     for (const [h, l] of Object.entries(L)) {
       const row = map.get(+h), hole = r.holes.find(x => x.h === +h);
       const x0 = l.x * scale, x1 = (l.x + l.w) * scale, yb = l.y * scale, yt = (l.y - l.hgt) * scale, cx = (x0 + x1) / 2, p = phi[h];
       if (!row) { if (hole && !hole.on) label(g, 'No disparar', x0 - 4 * scale, yb, scale, '#777', 'right', 0, 6.5); continue; }
       const txt = nameD(row.d) + ' · ' + row.ceb + 'c', col = row.d.tipo === 'PC' ? 'pc' : row.d.tipo === 'EL' ? '#1f5fbf' : 'pl';
       const side = sw.leftStart ? (p < 90 ? 'left' : 'right') : 'right';
-      if ((l.y - l.hgt) < minTop + 25 || Math.abs(p - 90) < 6) label(g, txt, cx - 2 * scale, yt - 4 * scale, scale, col, 'left', -60);
-      else if (p < -15) label(g, txt, cx - 12 * scale, yb + 12 * scale, scale, col, 'left', 0);
-      else if (side === 'left') label(g, txt, x0 - 4 * scale, yb, scale, col, 'right', 0);
-      else label(g, txt, x1 + 4 * scale, yb, scale, col, 'left', 0);
+      const sal = row.slot === s0, k = scale, w = tw(txt) + (col === 'pl' ? 3 * k : 0);
+      if ((l.y - l.hgt) < minTop + 25 || Math.abs(p - 90) < 6) { label(g, txt, cx - 2 * scale, yt - 4 * scale, scale, col, 'left', -60); if (sal) salArrow(g, cx - 5 * k, yt - 5 * k, -0.62, -0.78, k); }
+      else if (p < -15) { label(g, txt, cx - 12 * scale, yb + 12 * scale, scale, col, 'left', 0); if (sal) salArrow(g, cx - 14 * k, yb + 8 * k, -1, 0, k); }
+      else if (side === 'left') { label(g, txt, x0 - 4 * scale, yb, scale, col, 'right', 0); if (sal) salArrow(g, x0 - 6 * k - w, yb - 3.5 * k, -1, 0, k); }
+      else { label(g, txt, x1 + 4 * scale, yb, scale, col, 'left', 0); if (sal) salArrow(g, x1 + 6 * k + w, yb - 3.5 * k, 1, 0, k); }
     }
   } else {
     schematic(g, cv, r, map, scale);
@@ -2852,6 +2872,7 @@ function legend(g, cv, R, ringRes, idx, k, r) {
   label(g, 'MS n', x, y, k, 'pc', 'left', 0, 9); g.fillStyle = '#111'; g.font = `${8.5 * k}px Helvetica`; g.fillText('periodo corto (PC)', x + 30 * k, y);
   x += 120 * k; label(g, 'LP n', x, y, k, 'pl', 'left', 0, 9); g.fillStyle = '#111'; g.font = `${8.5 * k}px Helvetica`; g.fillText('periodo largo (PL)', x + 30 * k, y);
   x += 116 * k; g.fillText('3c = 3 cebos (faneles)', x, y);
+  { x += g.measureText('3c = 3 cebos (faneles)').width + 26 * k; salArrow(g, x, y - 3.5 * k, -1, 0, k * 0.8); g.fillText('salida de la fila', x + 6 * k, y); }
   }
   const add = r.holes.filter(h => h.added && h.on).map(h => { const row = R.rows.find(q => q.ring === ringRes.name && q.h === h.h); return row ? `Tal. ${h.h} agregado = ${nameD(row.d)}` : ''; }).filter(Boolean).join(' · ');
   if (add) { x += 120 * k; g.fillStyle = '#c8371e'; g.font = `bold ${8.5 * k}px Helvetica`; g.fillText(add, x, y); }
