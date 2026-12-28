@@ -2662,29 +2662,39 @@ const SVP = (() => {
   return { home, auto, open, T };
 })();
 window.SVP = SVP;
-/* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ---------- */
+/* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ----------
+   solo secciones (sin zanja): Abanicos o Croquis TJ 135 · con zanja (filas de taladros verticales): Zanja + abanicos o Cara libre al costado */
 function vRecom() {
   const box = $('#vrecom'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const rings = S.seq.map(id => ringById(id)).filter(Boolean);
   if (!rings.length) { box.hidden = true; return; }
   const zang = +$('#zang').value || 80, on = r => r.holes.filter(x => x.on);
-  const zr = rings.filter(r => on(r).length && on(r).every(x => Math.abs(x.inc) >= zang)), sr = rings.filter(r => r.dir === 'asc' || r.dir === 'desc');
+  const zr = rings.filter(r => on(r).length && on(r).every(x => Math.abs(x.inc) >= zang)), hasZ = zr.length > 0;
   const nm = a => a.length > 2 ? `${a[0].name} a ${a[a.length - 1].name}` : a.map(r => r.name).join(' y ');
-  const rec = zr.length ? '4' : sr.length ? '2' : '1';
-  const why = { 4: `las filas ${esc(nm(zr))} tienen todos sus taladros casi verticales (${zang}° o más): son una zanja que abre la cara libre, así que sale primero la zanja y luego los abanicos.`,
-    2: `a ${esc(nm(sr))} les pusiste sentido fijo (cara libre a un costado): esas salen en diagonal desde ese lado y las demás como abanicos.`,
-    1: `las filas son abanicos radiales y ninguna es zanja (ninguna tiene todos sus taladros verticales) ni tiene cara libre al costado: cada abanico sale completo, con la cara libre adelante.` }[rec];
-  // compara las formas con el mismo diseño, los mismos faneles y los mismos límites
+  const NAME = { 1: 'Abanicos', 2: 'Cara libre al costado', 3: 'Croquis TJ 135', 4: 'Zanja + abanicos' };
+  const zsd = (document.querySelector('.vpanel[data-v="4"] [data-b="zside"]') || {}).value || 'asc';
+  const cand = hasZ ? ['4', '2'] : ['1', '3'];
+  // compara las formas que aplican con el mismo diseño, los mismos faneles y los mismos límites
   const cur = $('#ver').value, c = cfg(), out = {};
-  ['1', '4', '2'].forEach(v => { $('#ver').value = v; syncPanel(v); let R = []; try { R = compute(); } catch (e) {} const ok = R.filter(r => !r.fail), b = ok.filter(r => r.mic <= c.limit).pop() || ok[0]; out[v] = b ? { k: b.k, mic: b.mic, fan: b.fan, used: b.used, n: rings.length } : null; });
+  cand.forEach(v => { const keep = zr.map(r => r.dir); if (v === '2') zr.forEach(r => { if (r.dir !== 'asc' && r.dir !== 'desc') r.dir = zsd; });
+    $('#ver').value = v; syncPanel(v); let R = []; try { R = compute(); } catch (e) {}
+    zr.forEach((r, i) => r.dir = keep[i]);
+    const ok = R.filter(r => !r.fail), b = ok.filter(r => r.mic <= c.limit).pop() || ok.slice().sort((a, b) => a.mic - b.mic)[0];
+    out[v] = b ? { k: b.k, mic: b.mic, n: rings.length, inL: b.mic <= c.limit } : null; });
   $('#ver').value = cur; syncPanel(cur);
-  const ap = { 1: zr.length ? 'No: hay zanja, saldría sin abrir la cara libre' : 'Sí', 4: zr.length ? 'Sí' : 'No: no hay filas de zanja (saldría igual que abanicos)', 2: sr.length ? 'Sí' : 'Solo si la cara libre está a un costado: ponle «Orden en esta fila» en Elegir taladros', 3: 'Solo para repetir un croquis de campo' };
-  const row = v => { const o = out[v]; return `<tr class="${v === rec ? 'on' : ''}"><td>${v === rec ? '✔ ' : ''}${['', 'Abanicos', 'Cara libre al costado', 'Croquis TJ 135', 'Zanja + abanicos'][v]}</td><td>${ap[v]}</td><td>${v === '3' ? '—' : o ? `${o.k} de ${o.n} filas` : 'no alcanzan los faneles'}</td><td>${v === '3' || !o ? '—' : o.mic > c.limit ? `<span style="color:#c8371e">${nf(o.mic, 1)} kg (pasa ${nf(c.limit, 0)})</span>` : nf(o.mic, 1) + ' kg'}</td></tr>`; };
+  const score = o => !o ? -1e9 : (o.inL ? 1e6 : 0) + o.k * 1e3 - o.mic;
+  const rec = score(out[cand[1]]) > score(out[cand[0]]) ? cand[1] : cand[0], oth = rec === cand[0] ? cand[1] : cand[0];
+  const desc = o => o ? `${o.k} de ${o.n} filas con ${nf(o.mic, 1)} kg por retardo${o.inL ? '' : ` (pasa ${nf(c.limit, 0)} kg)`}` : 'no alcanzan los faneles';
+  const why = (hasZ ? `hay zanja: las filas ${esc(nm(zr))} tienen todos sus taladros casi verticales (${zang}° o más). Con zanja aplican <b>Zanja + abanicos</b> y <b>Cara libre al costado</b>.`
+    : `son solo secciones (ninguna fila tiene todos sus taladros verticales, no hay zanja). Sin zanja aplican <b>Abanicos</b> y <b>Croquis TJ 135</b>.`)
+    + ` ${NAME[rec]} avanza ${desc(out[rec])}; ${NAME[oth]}, ${desc(out[oth])}.`;
+  const ap = hasZ ? { 4: 'Sí', 2: 'Sí', 1: 'No: hay zanja (taladros verticales)', 3: 'No: hay zanja (taladros verticales)' } : { 1: 'Sí', 3: 'Sí', 4: 'No: no hay zanja (taladros verticales)', 2: 'No: necesita zanja + secciones' };
+  const row = v => { const o = out[v], a = cand.includes(v); return `<tr class="${v === rec ? 'on' : ''}"${a ? '' : ' style="color:#999"'}><td>${v === rec ? '✔ ' : ''}${NAME[v]}</td><td>${ap[v]}</td><td>${!a ? '—' : o ? `${o.k} de ${o.n} filas` : 'no alcanzan los faneles'}</td><td>${!a || !o ? '—' : o.inL ? nf(o.mic, 1) + ' kg' : `<span style="color:#c8371e">${nf(o.mic, 1)} kg (pasa ${nf(c.limit, 0)})</span>`}</td></tr>`; };
   box.hidden = false;
-  box.innerHTML = `<b>Secuenciamiento recomendado: ${['', 'Abanicos', 'Cara libre al costado', 'Croquis TJ 135', 'Zanja + abanicos'][rec]}</b>${cur === rec ? ' <span class="note">(es la que está elegida)</span>' : `<button type="button" class="mini" id="vrecGo">Usar esta forma</button>`}<br>Porque ${why}
-  <div class="scroll"><table><tr><th>Forma</th><th>¿Aplica a este diseño?</th><th>Disparo recomendado</th><th>Máx. kg por retardo</th></tr>${['4', '1', '2', '3'].map(row).join('')}</table></div>
-  <span class="note">Con las filas elegidas en el paso 2, los faneles disponibles y el límite de ${nf(c.limit, 0)} kg por retardo.</span>`;
-  const g = $('#vrecGo'); if (g) g.onclick = () => showVer(rec);
+  box.innerHTML = `<b>Secuenciamiento recomendado: ${NAME[rec]}</b>${cur === rec ? ' <span class="note">(es la que está elegida)</span>' : `<button type="button" class="mini" id="vrecGo">Usar esta forma</button>`}<br>Porque ${why}
+  <div class="scroll"><table><tr><th>Forma</th><th>¿Aplica a este diseño?</th><th>Disparo recomendado</th><th>Máx. kg por retardo</th></tr>${(hasZ ? ['4', '2', '1', '3'] : ['1', '3', '4', '2']).map(row).join('')}</table></div>
+  <span class="note">Con las filas elegidas en el paso 2, los faneles disponibles y el límite de ${nf(c.limit, 0)} kg por retardo.${hasZ ? ' En Cara libre al costado la zanja sale desde la ' + (zsd === 'asc' ? 'izquierda' : 'derecha') + ' (Cara libre de la zanja).' : ''}</span>`;
+  const g = $('#vrecGo'); if (g) g.onclick = () => { if (rec === '2') zr.forEach(r => { if (r.dir !== 'asc' && r.dir !== 'desc') r.dir = zsd; }); showVer(rec); };
 }
 function recompute() {
   applyPisoFull(); try { autoSave(); } catch (e) {}
