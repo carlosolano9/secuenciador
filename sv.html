@@ -344,6 +344,7 @@ body.hasside .modes,body.hasside .vsub{display:none!important}
     <h2 style="margin-top:24px;font-size:18px">Secuencia en planta <span class="note" style="font-weight:400">· arriba la cara libre · punto rojo = inicio de la fila</span></h2>
     <div class="scroll" id="plan" style="background:#fff;border:1px solid var(--line, #ddd);border-radius:8px;padding:6px"></div>
     <h2 style="margin-top:24px;font-size:18px">Secciones · <span class="tag pc">MS n</span> periodo corto · <span class="tag pl">LP n</span> periodo largo</h2>
+    <label class="row" style="gap:6px;align-items:center;margin:0 0 8px;font-size:14px;cursor:pointer"><input type="checkbox" id="secClean" checked style="width:auto"> Plano limpio: solo la malla, la labor y los taladros (quita las líneas moradas, las punteadas y los recuadros)</label>
     <div class="secs" id="secs"></div>
   </section>
   <section class="panel" id="p6" hidden>
@@ -2669,6 +2670,7 @@ const SVP = (() => {
 window.SVP = SVP;
 /* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ----------
    solo secciones (sin zanja): Abanicos o Croquis TJ 135 · con zanja (filas de taladros verticales): Zanja + abanicos o Cara libre al costado */
+{ const c = document.getElementById('secClean'); if (c) { try { const v = localStorage.getItem('sv-secClean'); if (v != null) c.checked = v === '1'; } catch (e) {} c.addEventListener('change', () => { try { localStorage.setItem('sv-secClean', c.checked ? '1' : '0'); } catch (e) {} recompute(); }); } }
 [['stabBox', 'sv-stab'], ['ctabBox', 'sv-ctab']].forEach(([id, k]) => { const d = document.getElementById(id); if (d) { try { d.open = localStorage.getItem(k) === '1'; } catch (e) {} d.addEventListener('toggle', () => { try { localStorage.setItem(k, d.open ? '1' : '0'); } catch (e) {} }); } });
 function vRecom() {
   const box = $('#vrecom'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -2754,6 +2756,19 @@ function renderDetail() {
 }
 
 /* ---------- dibujo de secciones ---------- */
+/* plano limpio: al dibujar el PDF de AEGIS no se pintan las líneas moradas/rosadas (límites y recuadros) ni las rojas punteadas
+   (cada línea punteada es un relleno o trazo rojo de muchos trozos); quedan la malla, la labor y los taladros */
+const secClean = () => { const c = document.getElementById('secClean'); return !c || c.checked; };
+function cleanStrokes(g) {
+  const P = CanvasRenderingContext2D.prototype, rgb = s => { if (typeof s !== 'string') return null; let m = /^#([0-9a-f]{6})$/i.exec(s); if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; } m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i.exec(s); return m ? [+m[1], +m[2], +m[3]] : null; };
+  const mor = c => c && c[0] - c[1] > 40 && c[2] - c[1] > 40, rojo = c => c && c[0] > 200 && c[1] < 40 && c[2] < 40;
+  let subs = 0;
+  g.beginPath = function () { subs = 0; return P.beginPath.call(this); };
+  g.moveTo = function (x, y) { subs++; return P.moveTo.call(this, x, y); };
+  g.fill = function (...a) { const c = rgb(this.fillStyle); if (mor(c) || (rojo(c) && subs >= 3 && !(a[0] instanceof Path2D))) return; return P.fill.apply(this, a); };
+  g.stroke = function (...a) { const c = rgb(this.strokeStyle); if (mor(c) || (this.getLineDash && this.getLineDash().length) || (rojo(c) && subs >= 3)) return; return P.stroke.apply(this, a); };
+}
+
 const BAND = 34;
 async function sectionCanvas(R, ringRes, idx, scale) {
   const r = ringById(ringRes.id), map = new Map(R.rows.filter(x => x.ring === ringRes.name).map(x => [x.h, x]));
@@ -2763,7 +2778,9 @@ async function sectionCanvas(R, ringRes, idx, scale) {
     const pg = await F.doc.getPage(r.page), vp = pg.getViewport({ scale });
     cv.width = vp.width; cv.height = vp.height + BAND * scale;
     g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    if (secClean()) cleanStrokes(g);
     await pg.render({ canvasContext: g, viewport: vp }).promise;
+    ['stroke', 'fill', 'beginPath', 'moveTo'].forEach(k => delete g[k]);
     const sw = Core.sweep(r.holes.filter(x => !x.added)), phi = {}; r.holes.filter(x => !x.added).forEach((x, i) => phi[x.h] = sw.phi[i]);
     const L = r.labels, tops = Object.values(L).map(l => l.y - l.hgt), minTop = Math.min(...tops);
     for (const [h, l] of Object.entries(L)) {
