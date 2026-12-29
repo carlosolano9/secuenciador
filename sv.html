@@ -2725,11 +2725,9 @@ function cqApply(rings, D, c) {
   const box = $('#cqCmp'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
   box.innerHTML = L.length ? `<table class="guide" style="font-size:13px"><tr><th style="text-align:left">Salidas por fila</th><th>Inicios (1ª fila)</th><th>Retardos usados</th><th>Máx. kg por retardo</th><th>Taladros repetidos en un retardo</th><th>Atrasados por cara libre</th></tr>${L.map(o => `<tr${o.m === pick ? ' style="font-weight:700"' : ''}><td>${o.m === pick ? '✔ ' : ''}${CQ_TXT[o.m]}${best && o.m === best.m ? ' <span class="note">(la mejor)</span>' : ''}</td><td>${esc(o.st)}</td><td>${o.used}${o.fits ? '' : ` <span style="color:#c8371e">(hay ${D.length})</span>`}</td><td>${o.inL ? nf(o.mic, 1) : `<span style="color:#c8371e">${nf(o.mic, 1)}</span>`}</td><td>${o.rep} <span class="note">(hasta ${o.mxn} juntos)</span></td><td>${o.adj}</td></tr>`).join('')}</table><p class="note" style="margin:2px 0 0">Con todas las filas elegidas en el paso 2${free.length < rings.length ? '; las filas con inicios puestos a mano o con sentido fijo no cambian' : ''}. Menos salidas = menos taladros juntos en un retardo, pero la secuencia es más larga y usa más retardos. <b>Cara libre:</b> cada taladro de una fila sale al menos 1 tiempo después del taladro de la fila de adelante con el ángulo más parecido (hasta 8° de diferencia); si con las salidas elegidas saldría antes, se atrasa (columna «Atrasados por cara libre»). Si adelante no hay taladro cargado con ese ángulo, se toma que la cara libre ya está abierta.</p>` : '';
 }
-/* ---------- secuenciamiento recomendado: cuál de las 4 formas aplica al diseño cargado ----------
-   solo secciones (sin zanja): Abanicos o Croquis TJ 135 · con zanja (filas de taladros verticales): Zanja + abanicos o Cara libre al costado */
-{ const c = document.getElementById('secClean'); if (c) { try { const v = localStorage.getItem('sv-secClean'); if (v != null) c.checked = v === '1'; } catch (e) {} c.addEventListener('change', () => { try { localStorage.setItem('sv-secClean', c.checked ? '1' : '0'); } catch (e) {} recompute(); }); } }
-{ const q = document.getElementById('cqMode'); if (q) q.addEventListener('change', () => recompute()); const a = document.getElementById('cqAll'); if (a) a.addEventListener('change', () => recompute()); }
-[['stabBox', 'sv-stab'], ['ctabBox', 'sv-ctab']].forEach(([id, k]) => { const d = document.getElementById(id); if (d) { try { d.open = localStorage.getItem(k) === '1'; } catch (e) {} d.addEventListener('toggle', () => { try { localStorage.setItem(k, d.open ? '1' : '0'); } catch (e) {} }); } });
+/* ---------- secuenciamiento recomendado: cuál forma aplica al diseño cargado y cuál conviene por vibraciones y cara libre ----------
+   solo secciones (sin zanja): Abanicos o Croquis TJ 135 (se prueban sus salidas, «usar todos los números» y los tiempos entre filas)
+   con zanja (filas de taladros verticales): Zanja + abanicos o Cara libre al costado */
 function vRecom() {
   const box = $('#vrecom'); if (!box) return; const nf = (v, d) => (+v).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const rings = S.seq.map(id => ringById(id)).filter(Boolean);
@@ -2739,28 +2737,51 @@ function vRecom() {
   const nm = a => a.length > 2 ? `${a[0].name} a ${a[a.length - 1].name}` : a.map(r => r.name).join(' y ');
   const NAME = { 1: 'Abanicos', 2: 'Cara libre al costado', 3: 'Croquis TJ 135', 4: 'Zanja + abanicos' };
   const zsd = (document.querySelector('.vpanel[data-v="4"] [data-b="zside"]') || {}).value || 'asc';
+  const c = cfg(), cur = $('#ver').value, gapEl = document.querySelector('.vpanel[data-v="3"] [data-b="gap"]'), allEl = $('#cqAll'), mEl = $('#cqMode');
+  const keep = { gap: $('#gap').value, all: allEl && allEl.checked, m: mEl && mEl.value, cmp: ($('#cqCmp') || {}).innerHTML, pick: S.cqPick };
+  const best = R => { const ok = R.filter(r => !r.fail); const b = ok.filter(r => r.mic <= c.limit).pop() || ok.slice().sort((a, b) => a.mic - b.mic)[0]; if (!b) return null;
+    const sum = b => { const n = {}; b.rows.forEach(x => n[x.slot] = (n[x.slot] || 0) + 1); return { k: b.k, mic: b.mic, inL: b.mic <= c.limit, n: rings.length, jun: Math.max(...Object.values(n)), dur: b.dur }; };
+    const o = sum(b), f = ok[ok.length - 1]; o.full = f.k > b.k ? sum(f) : null; return o; };
+  const run = v => { $('#ver').value = v; syncPanel(v); try { return best(compute()); } catch (e) { return null; } };
+  const out = {};
+  // las 3 formas de filas completas
+  ['1', '4', '2'].forEach(v => { const kd = zr.map(r => r.dir); if (v === '2') zr.forEach(r => { if (r.dir !== 'asc' && r.dir !== 'desc') r.dir = zsd; }); out[v] = run(v); zr.forEach((r, i) => r.dir = kd[i]); });
+  // croquis: se prueban las salidas, usar todos los números y los tiempos entre filas; se queda la de menos kg por retardo con más filas
+  let cq = null; const cqL = [];
+  ['1C', '1L', '2L', '3'].forEach(m => [false, true].forEach(all => ['2', '3'].forEach(gp => {
+    $('#ver').value = '3'; syncPanel('3'); $('#gap').value = gp; if (mEl) mEl.value = m; if (allEl) allEl.checked = all;
+    let o = null; try { o = best(compute()); } catch (e) {} if (!o) return; o.cfg = { m, all, gap: gp }; if (o.full) o.full.cfg = o.cfg;
+    const sc = x => (x.inL ? 1e6 : 0) + x.k * 1e3 - x.mic; if (!cq || sc(o) > sc(cq)) cq = o;
+    [o, o.full].filter(Boolean).forEach(x => cqL.push(x)); })));
+  out['3'] = cq;
+  // se deja todo como estaba
+  if (mEl) mEl.value = keep.m; if (allEl) allEl.checked = keep.all; $('#ver').value = cur; syncPanel(cur); $('#gap').value = keep.gap; if ($('#cqCmp')) $('#cqCmp').innerHTML = keep.cmp; S.cqPick = keep.pick;
   const cand = hasZ ? ['4', '2'] : ['1', '3'];
-  // compara las formas que aplican con el mismo diseño, los mismos faneles y los mismos límites
-  const cur = $('#ver').value, c = cfg(), out = {};
-  ['1', '4', '2', '3'].forEach(v => { const keep = zr.map(r => r.dir); if (v === '2') zr.forEach(r => { if (r.dir !== 'asc' && r.dir !== 'desc') r.dir = zsd; });
-    $('#ver').value = v; syncPanel(v); let R = []; try { R = compute(); } catch (e) {}
-    zr.forEach((r, i) => r.dir = keep[i]);
-    const ok = R.filter(r => !r.fail), b = ok.filter(r => r.mic <= c.limit).pop() || ok.slice().sort((a, b) => a.mic - b.mic)[0];
-    out[v] = b ? { k: b.k, mic: b.mic, n: rings.length, inL: b.mic <= c.limit } : null; });
-  $('#ver').value = cur; syncPanel(cur);
-  const score = o => !o ? -1e9 : (o.inL ? 1e6 : 0) + o.k * 1e3 - o.mic;
-  const rec = score(out[cand[1]]) > score(out[cand[0]]) ? cand[1] : cand[0], oth = rec === cand[0] ? cand[1] : cand[0];
-  const desc = o => o ? `${o.k} de ${o.n} filas con ${nf(o.mic, 1)} kg por retardo${o.inL ? '' : ` (pasa ${nf(c.limit, 0)} kg)`}` : 'no alcanzan los faneles';
-  const why = (hasZ ? `hay zanja: las filas ${esc(nm(zr))} tienen todos sus taladros casi verticales (${zang}° o más). Con zanja aplican <b>Zanja + abanicos</b> y <b>Cara libre al costado</b>.`
-    : `son solo secciones (ninguna fila tiene todos sus taladros verticales, no hay zanja). Sin zanja aplican <b>Abanicos</b> y <b>Croquis TJ 135</b>.`)
-    + ` ${NAME[rec]} avanza ${desc(out[rec])}; ${NAME[oth]}, ${desc(out[oth])}.`;
+  // vibraciones y cara libre: primero lo que queda bajo el límite de kg por retardo, luego más filas, luego menos kg; a igualdad, la fila completa (cara libre entera)
+  const full = v => v !== '3', score = v => { const o = out[v]; return !o ? -1e12 : (o.inL ? 1e9 : 0) + o.k * 1e5 - o.mic * 10 + (full(v) ? 1 : 0); };
+  const rec = cand.slice().sort((a, b) => score(b) - score(a))[0], R0 = out[rec];
+  // más filas en una voladura: entre las formas que aplican, la que saca más filas con menos kg por retardo
+  const ext = []; cand.forEach(v => { const o = out[v]; if (!o) return; if (v === '3') cqL.forEach(x => ext.push({ v, o: x })); else [o, o.full].filter(Boolean).forEach(x => ext.push({ v, o: x })); });
+  const mx = R0 ? ext.filter(e => e.o.k > R0.k).sort((a, b) => b.o.k - a.o.k || a.o.mic - b.o.mic)[0] : null;
+  const more = mx ? mx.v : null; if (mx) out.more = mx.o;
+  const vib = (o, ref) => o && ref ? Math.pow(o.mic / ref.mic, 0.8) : null; // PPV ~ (kg^0,5)^1,6 a la misma distancia
+  const cqTxt = o => o && o.cfg ? `${CQ_TXT[o.cfg.m]}${o.cfg.all ? ' · todos los números' : ''} · ${o.cfg.gap} tiempos entre filas` : '';
+  const clTxt = v => v === '3' ? 'Filas montadas: cada taladro sale después del de adelante con su mismo ángulo' : v === '1' ? 'Fila completa: la de adelante sale entera antes' : v === '4' ? 'La zanja abre primero; luego cada abanico completo' : 'Desde el costado, fila por fila';
   const ap = hasZ ? { 4: 'Sí', 2: 'Sí', 1: 'No: hay zanja (taladros verticales)', 3: 'No: hay zanja (taladros verticales)' } : { 1: 'Sí', 3: 'Sí', 4: 'No: no hay zanja (taladros verticales)', 2: 'No: necesita zanja + secciones' };
-  const row = v => { const o = out[v], a = cand.includes(v); return `<tr class="${v === rec ? 'on' : a ? '' : 'off'}"><td>${v === rec ? '✔ ' : ''}${NAME[v]}</td><td>${ap[v]}</td><td>${o ? `${o.k} de ${o.n} filas` : 'no alcanzan los faneles'}</td><td>${!o ? '—' : o.inL ? nf(o.mic, 1) + ' kg' : `<span style="color:light-dark(#c8371e,#ff7a5c)">${nf(o.mic, 1)} kg (pasa ${nf(c.limit, 0)})</span>`}</td></tr>`; };
+  const row = v => { const o = out[v], a = cand.includes(v), x = vib(o, R0); return `<tr class="${v === rec ? 'on' : a ? '' : 'off'}"><td>${v === rec ? '✔ ' : ''}${NAME[v]}${v === '3' && o ? `<br><span class="note">${esc(cqTxt(o))}</span>` : ''}</td><td>${ap[v]}</td><td>${o ? `${o.k} de ${o.n}` : 'no alcanzan los faneles'}${(() => { const f = v === '3' ? cqL.filter(x => o && x.k > o.k).sort((p, q) => q.k - p.k || p.mic - q.mic)[0] : o && o.full; return f ? `<br><span class="note">${f.k} de ${f.n}: ${nf(f.mic, 1)} kg</span>` : ''; })()}</td><td>${!o ? '—' : o.inL ? nf(o.mic, 1) + ' kg' : `<span style="color:light-dark(#c8371e,#ff7a5c)">${nf(o.mic, 1)} kg (pasa ${nf(c.limit, 0)})</span>`}</td><td>${o ? o.jun : '—'}</td><td>${!o || v === rec || !x ? '—' : '×' + nf(x, 1)}</td><td class="note">${a ? clTxt(v) : ''}</td></tr>`; };
+  const goBtn = (v, id, t, o = out[v]) => cur === v && (v !== '3' || (keep.m === o.cfg.m && keep.all === o.cfg.all && keep.gap === o.cfg.gap)) ? ' <span class="note">(es la que está elegida)</span>' : `<button type="button" class="mini" id="${id}">${t}</button>`;
   box.hidden = false;
-  box.innerHTML = `<b>Secuenciamiento recomendado: ${NAME[rec]}</b>${cur === rec ? ' <span class="note">(es la que está elegida)</span>' : `<button type="button" class="mini" id="vrecGo">Usar esta forma</button>`}<br>Porque ${why}
-  <div class="scroll"><table><tr><th>Forma</th><th>¿Aplica a este diseño?</th><th>Disparo recomendado</th><th>Máx. kg por retardo</th></tr>${(hasZ ? ['4', '2', '1', '3'] : ['1', '3', '4', '2']).map(row).join('')}</table></div>
-  <span class="note">Se analizan las 4 formas; la recomendación se elige entre las 2 que aplican al diseño (en gris, las que no aplican). Con las filas elegidas en el paso 2, los faneles disponibles y el límite de ${nf(c.limit, 0)} kg por retardo.${hasZ ? ' En Cara libre al costado la zanja sale desde la ' + (zsd === 'asc' ? 'izquierda' : 'derecha') + ' (Cara libre de la zanja).' : ''}</span>`;
-  const g = $('#vrecGo'); if (g) g.onclick = () => { if (rec === '2') zr.forEach(r => { if (r.dir !== 'asc' && r.dir !== 'desc') r.dir = zsd; }); showVer(rec); };
+  box.innerHTML = `<b>Secuenciamiento recomendado (vibraciones y cara libre): ${NAME[rec]}${rec === '3' && R0 ? ' · ' + esc(cqTxt(R0)) : ''}</b>${R0 ? goBtn(rec, 'vrecGo', 'Usar esta forma') : ''}<br>
+  ${hasZ ? `Hay zanja: las filas ${esc(nm(zr))} tienen todos sus taladros casi verticales (${zang}° o más), así que aplican <b>Zanja + abanicos</b> y <b>Cara libre al costado</b>.` : `Son solo secciones (ninguna fila tiene todos sus taladros verticales), así que aplican <b>Abanicos</b> y <b>Croquis TJ 135</b>.`}
+  ${R0 ? ` Dispara <b>${R0.k} de ${R0.n} filas</b> con <b>${nf(R0.mic, 1)} kg por retardo</b>${R0.inL ? ` (dentro del límite de ${nf(c.limit, 0)} kg)` : ` (ninguna forma baja de ${nf(c.limit, 0)} kg; es la de menor carga)`}, hasta ${R0.jun} taladro${R0.jun > 1 ? 's' : ''} por número. ${clTxt(rec)}.` : ''}
+  ${more ? `<br><b>Si necesitas más filas en una voladura:</b> ${NAME[more]}${more === '3' ? ' · ' + esc(cqTxt(out.more)) : ''} saca ${out.more.k} de ${out.more.n} filas con ${nf(out.more.mic, 1)} kg por retardo${out.more.inL ? '' : ` (pasa ${nf(c.limit, 0)} kg)`}, unas <b>${nf(vib(out.more, R0), 1)} veces la vibración</b> de la recomendada a la misma distancia (estimado).${goBtn(more, 'vrecGo2', 'Usar esta', out.more)}` : ''}
+  <div class="scroll"><table><tr><th>Forma</th><th>¿Aplica?</th><th>Filas</th><th>Máx. kg por retardo</th><th>Taladros por número</th><th>Vibración vs recomendada</th><th>Cara libre</th></tr>${(hasZ ? ['4', '2', '1', '3'] : ['1', '3', '4', '2']).map(row).join('')}</table></div>
+  <span class="note">Se analizan las 4 formas con las filas elegidas en el paso 2, los faneles disponibles y el límite de ${nf(c.limit, 0)} kg por retardo; en el Croquis TJ 135 se prueban 1, 2 y 3 salidas, con y sin «usar todos los números», con 2 y 3 tiempos entre filas. Se recomienda lo que queda bajo el límite de kg por retardo (menos vibración), luego lo que avanza más filas; a igualdad, la forma en que la fila de adelante sale completa (cara libre entera). La vibración estimada sigue PPV ∝ (kg por retardo)^0,8 a la misma distancia.</span>`;
+  const apply = (v, oo = out[v]) => { if (v === '2') zr.forEach(r => { if (r.dir !== 'asc' && r.dir !== 'desc') r.dir = zsd; });
+    if (v === '3' && oo && oo.cfg) { const o = oo.cfg; if (mEl) mEl.value = o.m; if (allEl) allEl.checked = o.all; if (gapEl) gapEl.value = o.gap; }
+    showVer(v); };
+  const g = $('#vrecGo'); if (g) g.onclick = () => apply(rec);
+  const g2 = $('#vrecGo2'); if (g2) g2.onclick = () => { apply(more, out.more); if (out.more) { S.userSel = true; S.sel = out.more.k; recompute(); } };
 }
 function recompute() {
   applyPisoFull(); try { autoSave(); } catch (e) {}
