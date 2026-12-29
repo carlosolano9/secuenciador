@@ -2677,7 +2677,7 @@ const SVP = (() => {
   // autoguardado de vetas y campo (cuerpos ya lo hace)
   const at = {}; const auto = t => { clearTimeout(at[t]); at[t] = setTimeout(() => { try { if (T[t].ok()) PDB.put(AUTO[t], T[t].snap(T[t].name())).catch(() => {}); } catch (e) {} }, 1500); };
   const card = (o, cont) => `<div class="hitem"><div class="ht"><span class="tag ${o.t}">${T[o.t].lab}</span><b>${esc(cont ? (o.P.name && o.P.name !== 'Último trabajo' ? o.P.name : 'Último trabajo') : o.k)}</b></div>
-    <span class="note">${esc(T[o.t].info(o.P))} · ${dt(o.P.date)}</span><div class="row">${cont ? `<button type="button" data-o="${esc(o.k)}">Continuar →</button>` : `<button type="button" data-o="${esc(o.k)}">Abrir</button><button type="button" class="ghost" data-s="${esc(o.k)}">Compartir</button><button type="button" class="ghost" data-d="${esc(o.k)}">Descargar .svp</button><button type="button" class="ghost" data-x="${esc(o.k)}">Borrar</button>`}</div></div>`;
+    <span class="note">${esc(T[o.t].info(o.P))} · ${dt(o.P.date)}</span><div class="row">${cont ? `<button type="button" data-o="${esc(o.k)}">Continuar →</button><button type="button" class="ghost" data-x="${esc(o.k)}" data-xn="${esc(o.P.name && o.P.name !== 'Último trabajo' ? o.P.name : 'Último trabajo')}">Borrar</button>` : `<button type="button" data-o="${esc(o.k)}">Abrir</button><button type="button" class="ghost" data-s="${esc(o.k)}">Compartir</button><button type="button" class="ghost" data-d="${esc(o.k)}">Descargar .svp</button><button type="button" class="ghost" data-x="${esc(o.k)}">Borrar</button>`}</div></div>`;
   async function home() {
     const L = await all(), U = L.filter(o => !o.auto), A = L.filter(o => o.auto).sort((a, b) => (b.P.date || '').localeCompare(a.P.date || ''));
     $('#hN').textContent = U.length; $('#hNd').textContent = ['cuerpos', 'vetas', 'campo'].map(t => `${T[t].lab} ${U.filter(o => o.t === t).length}`).join(' · ');
@@ -2690,7 +2690,7 @@ const SVP = (() => {
     if (sh) PDB.get(sh.dataset.s).then(P => share(P, sh.dataset.s)).then(m => { if (m) $('#hNote').textContent = m; });
     if (o) open(o.dataset.o).catch(er => { $('#hNote').textContent = 'No se pudo abrir: ' + er.message; });
     if (d) PDB.get(d.dataset.d).then(P => download(P, d.dataset.d));
-    if (x && confirm('¿Borrar «' + x.dataset.x + '» de este equipo?')) PDB.del(x.dataset.x).then(home); };
+    if (x && confirm(x.dataset.x.startsWith('__') ? '¿Quitar «' + (x.dataset.xn || 'Último trabajo') + '» de Continuar? Los secuenciamientos guardados no se borran.' : '¿Borrar «' + x.dataset.x + '» de este equipo?')) PDB.del(x.dataset.x).then(home); };
   $('#hCont').onclick = hb; $('#hList').onclick = hb;
   $('#hQ').addEventListener('input', home); $('#hT').addEventListener('change', home);
   document.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { setMode(b.dataset.new); window.scrollTo({ top: 0 }); });
